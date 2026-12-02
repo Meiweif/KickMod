@@ -1,5 +1,66 @@
-// "What's new" content. Describes the current version only.
+// "What's new" content. Newest release first; older ones stay listed underneath.
 const KICKMOD_UPDATES = [
+  {
+    version: "1.1.1",
+    items: {
+      en: [
+        ["Home Page Performance", "Channel chat and analytics handlers are now disabled on the Home page and directory routes, eliminating feed and mini-chat scroll lag."],
+        ["Instant scroll-to-pause", "Chat pauses on the very first wheel-up tick, with no bounce and no repeated pause flicker at the bottom."],
+        ["Alt pause respects the sidebar", "Holding Alt no longer pauses chat while the stream chat sidebar is collapsed."],
+        ["Unified reply highlights", "Role and reply borders now wrap the entire “Replying to …” card, without double borders or highlights on self-replies."],
+        ["Redesigned progression badges", "Scout, Hyper, Mod and Godmode get new metallic/neon icons and unlock at 0h, 24h, 7d and 30d."]
+      ],
+      ru: [
+        ["Оптимизация главной страницы", "Обработчики чата и аналитики теперь отключаются на главной странице и в разделах каталога — прокрутка ленты и встроенный мини-чат работают без тормозов."],
+        ["Мгновенная пауза при прокрутке", "Чат встаёт на паузу с первого щелчка колёсиком вверх: без рывков и повторного мигания кнопки паузы внизу списка."],
+        ["Alt-пауза учитывает состояние чата", "Удержание Alt больше не ставит чат на паузу, когда боковая панель чата свёрнута."],
+        ["Единая подсветка ответов", "Рамки ролей и ответов теперь охватывают всю карточку «Replying to …» целиком — без двойных контуров и без подсветки ваших собственных ответов."],
+        ["Новые значки прогресса", "Значки Scout, Hyper, Mod и Godmode получили обновлённый дизайн и открываются через 0 ч, 24 ч, 7 дн. и 30 дн."]
+      ],
+      tr: [
+        ["Ana sayfa performansı", "Sohbet ve analiz işleyicileri artık Ana Sayfa'da ve dizin sayfalarında devre dışı kalır; akış ve gömülü mini sohbet takılmadan kayar."],
+        ["Anında kaydırarak duraklatma", "Sohbet, tekerleğin ilk yukarı adımında duraklar; sekme yok, altta tekrar eden duraklatma titremesi yok."],
+        ["Alt duraklatma kenar çubuğuna uyar", "Yayın sohbeti kenar çubuğu daraltılmışken Alt'a basmak artık sohbeti duraklatmaz."],
+        ["Birleşik yanıt vurguları", "Rol ve yanıt kenarlıkları artık tüm “Replying to …” kartını sarar; çift kenarlık ve kendi yanıtlarında vurgu yok."],
+        ["Yeniden tasarlanan ilerleme rozetleri", "Scout, Hyper, Mod ve Godmode yeni metalik/neon simgeler alır; 0 sa, 24 sa, 7 gün ve 30 günde açılır."]
+      ],
+      zh: [
+        ["首页性能优化", "聊天和分析处理程序现在会在主页和目录页面停用，信息流与内嵌迷你聊天的滚动不再卡顿。"],
+        ["滚动即时暂停", "滚轮第一次向上即暂停聊天，无回弹，底部也不再反复闪烁暂停。"],
+        ["Alt 暂停遵循侧边栏", "直播聊天侧边栏折叠时，按住 Alt 不再暂停聊天。"],
+        ["统一的回复高亮", "角色和回复边框现在包裹整张“Replying to …”卡片，不再出现双重边框，自我回复也不再高亮。"],
+        ["全新进阶徽章", "Scout、Hyper、Mod 和 Godmode 换上全新的金属/霓虹图标，分别在 0 小时、24 小时、7 天和 30 天解锁。"]
+      ],
+      ja: [
+        ["ホームページの最適化", "チャットと分析のハンドラーをホームとディレクトリ画面で無効化し、フィードや埋め込みミニチャットのスクロールの重さを解消しました。"],
+        ["スクロールで即停止", "ホイールを最初に上へ回した瞬間にチャットが停止。跳ね返りがなく、下端での停止のちらつきもありません。"],
+        ["Alt 停止はサイドバーに対応", "ストリームのチャットサイドバーを閉じている間は、Alt を押してもチャットが停止しません。"],
+        ["返信ハイライトを統一", "ロールと返信の枠が「Replying to …」カード全体を囲み、二重枠や自分への返信のハイライトがなくなりました。"],
+        ["進行バッジを刷新", "Scout・Hyper・Mod・Godmode を新しいメタリック／ネオンのアイコンに変更。解放は 0時間・24時間・7日・30日です。"]
+      ],
+      es: [
+        ["Rendimiento de la página de inicio", "Los controladores del chat y de la analítica ahora se desactivan en la página de inicio y en las rutas del directorio, eliminando los tirones al desplazar el feed y el minichat integrado."],
+        ["Pausa instantánea al desplazar", "El chat se pausa con el primer giro de la rueda hacia arriba, sin rebote y sin parpadeos repetidos de pausa al final."],
+        ["Pausa con Alt respeta la barra", "Mantener Alt ya no pausa el chat cuando la barra lateral del chat del directo está contraída."],
+        ["Resaltado de respuestas unificado", "Los bordes de rol y de respuesta rodean toda la tarjeta «Replying to …», sin bordes dobles ni resaltado en autorrespuestas."],
+        ["Insignias de progreso rediseñadas", "Scout, Hyper, Mod y Godmode estrenan iconos metálicos/neón y se desbloquean a las 0 h, 24 h, 7 d y 30 d."]
+      ],
+      ar: [
+        ["تحسين أداء الصفحة الرئيسية", "أصبحت معالجات الدردشة والتحليلات معطّلة الآن في الصفحة الرئيسية وصفحات الدليل، مما يزيل بطء التمرير في الخلاصة والدردشة المصغّرة المدمجة."],
+        ["إيقاف فوري عند التمرير", "تتوقف الدردشة عند أول نقرة عجلة للأعلى، دون ارتداد ودون وميض متكرر للإيقاف في الأسفل."],
+        ["إيقاف Alt يراعي الشريط الجانبي", "لم يعد الضغط على Alt يوقف الدردشة أثناء طيّ الشريط الجانبي لدردشة البث."],
+        ["إبراز موحّد للردود", "تحيط حدود الأدوار والردود الآن ببطاقة «Replying to …» كاملة، دون حدود مزدوجة ودون إبراز للردود على النفس."],
+        ["شارات تقدّم بتصميم جديد", "تحصل Scout وHyper وMod وGodmode على أيقونات معدنية/نيون جديدة وتُفتح عند 0 س و24 س و7 أيام و30 يومًا."]
+      ],
+      pl: [
+        ["Wydajność strony głównej", "Procedury obsługi czatu i analityki są teraz wyłączane na stronie głównej i w podstronach katalogu, co usuwa przycinanie przy przewijaniu feedu i wbudowanego mini-czatu."],
+        ["Natychmiastowa pauza przy przewijaniu", "Czat zatrzymuje się przy pierwszym obrocie kółka w górę, bez odbicia i bez powtarzającego się migotania pauzy na dole."],
+        ["Pauza Alt uwzględnia panel", "Przytrzymanie Alt nie zatrzymuje już czatu, gdy boczny panel czatu streama jest zwinięty."],
+        ["Spójne podświetlenie odpowiedzi", "Ramki ról i odpowiedzi obejmują teraz całą kartę „Replying to …”, bez podwójnych ramek i bez podświetlania odpowiedzi do siebie."],
+        ["Nowe odznaki postępu", "Scout, Hyper, Mod i Godmode dostały nowe metaliczne/neonowe ikony i odblokowują się po 0 h, 24 h, 7 dniach i 30 dniach."]
+      ]
+    }
+  },
   {
     version: "1.1.0",
     items: {

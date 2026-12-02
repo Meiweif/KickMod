@@ -32,7 +32,7 @@ let highlighted = KickModLook.highlightSettings();
 
 // ------------------------------------------------------------ progress and colour
 
-/** A small "K" tile in a tier's look. */
+/** A tier's badge. */
 function tierBadge(index) {
   const badge = node("span", "km-tier");
   badge.dataset.kmTier = String(index);
@@ -51,7 +51,7 @@ function renderRoadmap(current) {
       text.append(
         node("strong", null, tier.name),
         node("small", null, t(`tierLook${index}`)),
-        node("small", "roadmap-need", tier.hours ? t("tierNeed", { h: tier.hours }) : t("tierStart"))
+        node("small", "roadmap-need", tier.seconds ? t(`tierNeed${index}`) : t("tierStart"))
       );
       const label = { current: "tierCurrent", done: "tierUnlocked", locked: "tierLocked" }[state];
       row.append(tierBadge(index), text, node("span", "roadmap-state", t(label)));
@@ -61,18 +61,17 @@ function renderRoadmap(current) {
 }
 
 function renderProgress() {
-  const hours = activeSeconds / 3600;
   const index = KickModLook.tierFor(activeSeconds);
   const tier = TIERS[index];
   const next = TIERS[index + 1];
-  const share = next ? (hours - tier.hours) / (next.hours - tier.hours) : 1;
+  const share = next ? (activeSeconds - tier.seconds) / (next.seconds - tier.seconds) : 1;
   const split = (seconds) => ({ h: Math.floor(seconds / 3600), m: Math.floor((seconds % 3600) / 60) });
   const fill = (text, values) => Object.entries(values).reduce((out, [k, v]) => out.replace(`{${k}}`, v), text);
 
   byId("tierName").textContent = tier.name;
   byId("tierTime").textContent = fill(t("progressTime"), split(activeSeconds));
   byId("tierNext").textContent = next
-    ? fill(t("progressNext"), { ...split(Math.ceil((next.hours * 3600 - activeSeconds) / 60) * 60), tier: next.name })
+    ? fill(t("progressNext"), { ...split(Math.ceil((next.seconds - activeSeconds) / 60) * 60), tier: next.name })
     : t("progressMax");
   byId("tierFill").style.width = `${Math.round(share * 100)}%`;
   byId("tierBar").setAttribute("aria-valuenow", String(Math.round(share * 100)));

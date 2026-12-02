@@ -2,7 +2,7 @@
 
 A free browser extension (Chrome, Edge, Opera) that adds moderation tools, live analytics and chat improvements to [Kick.com](https://kick.com). No account, no Kick login, no tracking.
 
-**Version 1.1.0** · Developer: Meiweif · meiweif@proton.me · https://kickmod.dev
+**Version 1.1.1** · Developer: Meiweif · meiweif@proton.me · https://kickmod.dev
 
 ---
 

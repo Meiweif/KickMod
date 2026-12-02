@@ -85,7 +85,23 @@
       showNote(target, event.detail);
     }
   });
-  document.addEventListener("wheel", onWheel, { capture: true, passive: false });
+  // A non-passive wheel listener makes every scroll on the page wait for the main thread, so it
+  // exists only while Shift is held (the only time it acts)
+  let listening = false;
+  function followShift(event) {
+    if (event.shiftKey === listening) {
+      return;
+    }
+    listening = event.shiftKey;
+    if (listening) {
+      document.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    } else {
+      document.removeEventListener("wheel", onWheel, { capture: true });
+    }
+  }
+  window.addEventListener("keydown", followShift, true);
+  window.addEventListener("keyup", followShift, true);
+  window.addEventListener("blur", () => followShift({ shiftKey: false }));
 
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])

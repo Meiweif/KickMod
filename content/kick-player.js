@@ -302,7 +302,17 @@
   }
 
   const FULLSCREEN = '[data-testid="video-player-fullscreen"]';
-  const controlBar = () => document.querySelector(FULLSCREEN)?.closest(".z-controls");
+  // first path segments on kick.com that are not channels (Home has a player of its own)
+  const NOT_CHANNELS = new Set([
+    "browse", "following", "categories", "category", "search", "settings", "dashboard",
+    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
+    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+  ]);
+  const onChannelPage = () => {
+    const first = location.pathname.split("/")[1]?.toLowerCase() || "";
+    return first !== "" && !NOT_CHANNELS.has(first);
+  };
+  const controlBar = () => (onChannelPage() ? document.querySelector(FULLSCREEN)?.closest(".z-controls") : null);
 
   /**
    * The bar's two button groups: play, volume and time on the left; clip, theatre and fullscreen

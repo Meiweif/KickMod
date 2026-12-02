@@ -14,6 +14,7 @@
   let observer = null;
   const SETTING_KEY = "kickmod:headerButton";
   let enabled = true;
+  let placed = false; // our button may be on the page
 
   const alive = () => Boolean(globalThis.chrome?.runtime?.id);
 
@@ -112,6 +113,8 @@
     const targets = new Map();
     if (enabled && channelSlug()) {
       rewardButtons().forEach((button) => targets.set(rowItem(button), button));
+    } else if (!placed) {
+      return; // Home, Browse, ...: nothing of ours is on the page, so nothing to scan for
     }
 
     // drop buttons that are no longer next to the reward button
@@ -123,8 +126,10 @@
     targets.forEach((button, item) => {
       if (item.parentElement && !item.previousElementSibling?.hasAttribute(HOST_ATTR)) {
         item.parentElement.insertBefore(createButton(button), item);
+        placed = true;
       }
     });
+    placed = targets.size > 0 || (placed && Boolean(document.querySelector(`[${HOST_ATTR}]`)));
   }
 
   function shutdown() {

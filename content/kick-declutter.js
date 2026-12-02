@@ -91,13 +91,24 @@
     });
   }
 
-  function onMutation() {
+  let pending = 0;
+
+  function onFrame() {
+    pending = 0;
     apply(); // in case the page rewrote <html>
     if (hideNewMessages) {
-      markNewMessages(); // before the next paint, so it never flashes
+      markNewMessages();
     }
-    if ((settings.followersOnly || settings.slowMode || settings.connecting) && !frame) {
-      frame = requestAnimationFrame(markNotices);
+    if ((settings.followersOnly || settings.slowMode || settings.connecting)) {
+      markNotices();
+    }
+  }
+
+  // once per frame however many mutations the page makes (Home's feed makes thousands), and still
+  // before the next paint, so nothing flashes
+  function onMutation() {
+    if (!pending) {
+      pending = requestAnimationFrame(onFrame);
     }
   }
 

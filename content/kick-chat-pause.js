@@ -75,7 +75,12 @@
 
   const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   const threadOpen = () => chatLists().some((list) => isThreadList(list) && isShown(list));
-  const canPause = () => enabled && pauseAllowedHere() && !isFullscreen() && !overlayOpen() && !threadOpen();
+  // the chat sidebar may be collapsed: its list is still in the page, but has no size
+  const chatOpen = () => {
+    const chat = mainChat();
+    return Boolean(chat) && isShown(chat);
+  };
+  const canPause = () => enabled && pauseAllowedHere() && chatOpen() && !isFullscreen() && !overlayOpen() && !threadOpen();
 
   /** Remember where the visible rows are: nearest the cursor first, else nearest the middle. */
   function capture() {

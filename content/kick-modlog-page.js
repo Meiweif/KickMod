@@ -240,6 +240,19 @@
     });
   }
 
+  // channel, popout and moderator pages only; Home's mini chat gets no notices
+  const NOT_CHANNELS = new Set([
+    "browse", "following", "categories", "category", "search", "settings", "dashboard",
+    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
+    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+  ]);
+  const onChatRoute = () => {
+    const first = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase() || "";
+    return first !== "" && !NOT_CHANNELS.has(first);
+  };
+
+  let watching = false;
+
   function schedule() {
     if (!frame && notices.length) {
       frame = requestAnimationFrame(place);
@@ -258,6 +271,7 @@
     // moderators, the broadcaster and every dashboard visitor get Kick's own notice
     if (
       !chat ||
+      !onChatRoute() ||
       !document.documentElement.hasAttribute(ENABLED) ||
       location.hostname === "dashboard.kick.com" ||
       document.querySelector(MOD_ACTIONS) ||
@@ -283,6 +297,11 @@
     });
     const atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
     notices.push({ key, sender, node: build(action), path: location.pathname });
+    if (!watching) {
+      // only once there is a notice to keep in place: Home never gets here
+      watching = true;
+      new MutationObserver(schedule).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: [ENABLED] });
+    }
     if (notices.length > MAX_NOTICES) {
       notices.shift().node.remove();
     }
@@ -419,10 +438,4 @@
     }
   });
 
-  new MutationObserver(schedule).observe(document, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: [ENABLED]
-  });
 })();

@@ -233,13 +233,37 @@
     return null;
   }
 
-  function highlight(buttons) {
+  const REPLY_COLOR = "#53fc18"; // a reply to you, from someone without a highlighted role
+
+  /** Is this reply card addressed to you? Only the part before the quote counts, in any language. */
+  function repliesTo(card, own) {
+    const header = card.querySelector(":scope > button");
+    const addressed = header?.textContent.split(":")[0] || "";
+    const escaped = own.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return Boolean(own) && new RegExp(`(^|[^a-z0-9_])@?${escaped}([^a-z0-9_]|$)`, "i").test(addressed);
+  }
+
+  function highlight(buttons, own) {
     const rows = new Map(); // message -> role; in a reply the sender's name comes last and wins
+    const anyOn = Object.values(settings.highlight).some(Boolean);
     buttons.forEach((button) => {
-      const row = button.closest(".break-words, .wrap-break-word");
-      if (row) {
-        rows.set(row, roleOf(button));
+      const line = button.closest(".break-words, .wrap-break-word");
+      // a reply: the card around "Replying to ..." and the message line, not the line alone
+      const card = line?.parentElement;
+      const reply = Boolean(card?.classList.contains("flex-col") && card.querySelector(":scope > button") && card.closest("#chatroom-messages"));
+      const row = reply ? card : line;
+      if (!row) {
+        return;
       }
+      if (own && button.textContent.trim().toLowerCase() === own) {
+        rows.set(row, null); // your own messages are never outlined
+        return;
+      }
+      let role = roleOf(button);
+      if (!role && anyOn && reply && repliesTo(card, own)) {
+        role = { id: "reply", color: REPLY_COLOR };
+      }
+      rows.set(row, role);
     });
     document.querySelectorAll(`[${ROLED}]`).forEach((row) => {
       if (!rows.get(row)) {
@@ -288,7 +312,7 @@
         paint(button, null);
       }
     });
-    highlight(buttons);
+    highlight(buttons, own);
     if (tipFor && !tipFor.isConnected) {
       hideTip();
     }
@@ -358,23 +382,57 @@
     if (changed) {
       channel = next;
       shared = false;
-      show([]);
+      show([]); // takes every decoration off the page
+    }
+    // asleep wherever there is no channel chat (Home, Browse, ...): nothing watches the page there
+    if (channel) {
+      watchPage();
+    } else {
+      sleepPage();
     }
     if (changed || ownName() !== sentName || Date.now() - syncedAt >= SYNC_MS) {
       sync();
     }
   }
 
+  /** Start decorating: directly in the callback, so a new message never shows without its badge first. */
+  /** Where the badge pictures live, for look.css (a relative address there would point at kick.com). */
+  function publishBadgeImages() {
+    ["scout", "hyper", "mod", "godmode"].forEach((name, index) => {
+      document.documentElement.style.setProperty(`--km-badge-${index}`, `url("${chrome.runtime.getURL(`icons/badges/${name}.png`)}")`);
+    });
+  }
+
+  function watchPage() {
+    if (observer) {
+      return;
+    }
+    publishBadgeImages();
+    observer = new MutationObserver(draw);
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    document.addEventListener("pointerover", onPointerOver, true);
+    document.addEventListener("scroll", onScroll, true);
+    draw();
+  }
+
+  function sleepPage() {
+    if (!observer) {
+      return;
+    }
+    observer.disconnect();
+    observer = null;
+    hideTip();
+    document.removeEventListener("pointerover", onPointerOver, true);
+    document.removeEventListener("scroll", onScroll, true);
+  }
+
   function shutdown() {
-    observer?.disconnect();
+    sleepPage();
     clearInterval(timer);
     clearTimeout(reloadTimer);
     channel = null;
     settings.highlight = {};
     show([]);
-    hideTip();
-    document.removeEventListener("pointerover", onPointerOver, true);
-    document.removeEventListener("scroll", onScroll, true);
   }
 
   async function load() {
@@ -394,14 +452,11 @@
   globalThis.KickModChat = { channel: () => channel, name: () => ownName() };
 
   function start() {
-    // directly in the callback, so a new message never shows without its badge first
-    observer = new MutationObserver(draw);
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     timer = setInterval(check, NAV_CHECK_MS);
-    document.addEventListener("pointerover", onPointerOver, true);
-    document.addEventListener("scroll", onScroll, true);
-    check();
-    draw(); // highlighting does not wait for a channel or the badge server
+    // Kick navigates without reloading: notice it at once where the browser says so
+    globalThis.navigation?.addEventListener("navigatesuccess", check);
+    window.addEventListener("popstate", check);
+    check(); // wakes the page watch when this is a channel
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {

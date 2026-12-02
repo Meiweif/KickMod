@@ -80,6 +80,7 @@
       // right edge under the button's right edge, growing to the left
       return {
         parent,
+        button,
         top: `${button.offsetTop + button.offsetHeight + 4}px`,
         left: `${button.offsetLeft + button.offsetWidth}px`,
         transform: "translateX(-100%)"
@@ -102,6 +103,32 @@
         transform: "translate(-100%, -50%)"
       };
     });
+  }
+
+  /**
+   * Whatever Kick shows under the buttons (the viewer count) must stay readable: with fewer buttons
+   * (no "Gift Subs" when logged out) the pill grows leftwards over it, so move it below that text.
+   */
+  function clearOfText(host, button) {
+    const area = button.parentElement?.parentElement?.parentElement || button.parentElement;
+    if (!area) {
+      return;
+    }
+    const below = button.getBoundingClientRect().bottom - 2;
+    const blockers = [...area.querySelectorAll("*")]
+      .filter((el) => !el.children.length && el.textContent.trim() && !host.contains(el) && !el.contains(host))
+      .map((el) => el.getBoundingClientRect())
+      .filter((box) => box.width && box.height && box.top >= below && box.height < 60);
+    for (let pass = 0; pass < 4; pass += 1) {
+      const mine = host.getBoundingClientRect();
+      const hit = blockers.find(
+        (box) => box.left < mine.right && box.right > mine.left && box.top < mine.bottom && box.bottom > mine.top
+      );
+      if (!hit) {
+        return;
+      }
+      host.style.top = `${parseFloat(host.style.top) + (hit.bottom + 4 - mine.top)}px`;
+    }
   }
 
   function places() {
@@ -139,7 +166,7 @@
       }
     });
     const text = KickModText.get(lang, "counts", { b: counts.bans, m: counts.timeouts });
-    targets.forEach(({ parent, top, left, transform }) => {
+    targets.forEach(({ parent, button, top, left, transform }) => {
       let host = parent.querySelector(`:scope > [${HOST_ATTR}]`);
       if (!host) {
         host = createBadge();
@@ -151,6 +178,9 @@
       }
       if (host.style.top !== top || host.style.left !== left || host.style.transform !== transform) {
         Object.assign(host.style, { top, left, transform });
+      }
+      if (button) {
+        clearOfText(host, button);
       }
     });
   }
@@ -193,6 +223,14 @@
   function onPageChange() {
     // a new channel (in-site navigation): ask at once instead of waiting for the next tick
     const channel = channelSlug();
+    if (!channel) {
+      // Home, Browse, ...: one last draw takes our badge away, then nothing to keep in place
+      if (counts) {
+        counts = null;
+        scheduleDraw();
+      }
+      return;
+    }
     if (channel && counts?.channel !== channel && !onPageChange.asked?.has(channel)) {
       onPageChange.asked = new Set([channel]);
       poll();

@@ -130,6 +130,17 @@
       return;
     }
     const channel = KickModChat.channel();
+    if (!channel) {
+      // Home, Browse, ...: no chat of ours; let go of the input box and clear anything shown
+      if (watched || others.length || typingIn) {
+        observer.disconnect();
+        watched = null;
+        typingIn = null;
+        others = [];
+        render();
+      }
+      return;
+    }
     const input = document.querySelector(INPUT);
     const box = input?.parentElement || null;
     if (box !== watched) {
