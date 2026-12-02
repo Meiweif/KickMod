@@ -3,7 +3,33 @@
 
   const I18N = {
     ru: {
-      pageTitle: "KickMod — Статистика",
+      cardJoined: "Дата регистрации",
+      cardJoinedHint: "по дате создания чата",
+      cardUserId: "ID пользователя",
+      cardChannelId: "ID канала",
+      cardFollowers: "Фолловеры",
+      cardLoading: "Загрузка профиля…",
+      cardNotFound: "Пользователь не найден на Kick",
+      cardFailed: "Не удалось загрузить профиль",
+      cardRetry: "Повторить",
+      copy: "Копировать",
+      copied: "Скопировано",
+      toggleAll: "Все",
+      statTotalActions: "Всего действий",
+      statModsHintAll: "выдавали баны и тайм-ауты",
+      statAvgHintAll: "действий",
+      modsLegendAll: "Количество действий",
+      statBreakdown: "Баны: {b}, Тайм-ауты: {m}",
+      thDateAll: "Дата",
+      emailCopied: "Скопировано!",
+      exportJson: "Файл JSON",
+      actionsOne: "{n} действие",
+      actionsFew: "{n} действия",
+      actionsMany: "{n} действий",
+      actionsOther: "{n} действия",
+      pageTitle: "KickMod",
+      brandSubtitle: "Аналитика чата и модерации",
+      fullName: "KickMod — Аналитика чата и модерации",
       channel: "Канал",
       connected: "Сбор данных активен",
       connecting: "Подключение…",
@@ -52,6 +78,7 @@
       empty: "Пока нет записей. Данные появятся при модерации в чате канала.",
       dash: "—",
       sessionMessages: "Сообщений в чате за сессию:",
+      uniqueChatters: "Уникальных пользователей в чате:",
       sessionTime: "Время сессии:",
       openPlayer: "Открыть плеер трансляции",
       switchChannel: "Переключить канал",
@@ -62,11 +89,48 @@
       switchInvalid: "Только латиница, цифры, _ и -",
       switchNotFound: "Канал не найден на Kick.com",
       leaveConfirm: "Вы уверены, что хотите покинуть страницу? Данные сессии будут потеряны.",
-      copyNicknames: "Скопировать никнеймы",
-      copyDone: "Скопировано"
+      export: "Экспорт",
+      exportClipboard: "В буфер обмена",
+      exportTxt: "Файл TXT",
+      exportEmpty: "Нечего экспортировать",
+      exportCopied: "Скопировано: {n}",
+      exportSaved: "Файл сохранён: {n}",
+      copyFailed: "Не удалось скопировать",
+      reconnecting: "Нет связи, переподключение…",
+      liveBadge: "LIVE",
+      openOnKick: "Открыть на Kick",
+      close: "Закрыть",
+      unitH: "ч",
+      unitM: "м",
+      unitS: "с",
+      language: "Язык"
     },
     en: {
-      pageTitle: "KickMod — Statistics",
+      cardJoined: "Joined",
+      cardJoinedHint: "chat room creation date",
+      cardUserId: "User ID",
+      cardChannelId: "Channel ID",
+      cardFollowers: "Followers",
+      cardLoading: "Loading profile…",
+      cardNotFound: "User not found on Kick",
+      cardFailed: "Could not load the profile",
+      cardRetry: "Try again",
+      copy: "Copy",
+      copied: "Copied",
+      toggleAll: "All",
+      statTotalActions: "Total actions",
+      statModsHintAll: "issued bans or timeouts",
+      statAvgHintAll: "actions",
+      modsLegendAll: "Action count",
+      statBreakdown: "Bans: {b}, Timeouts: {m}",
+      thDateAll: "Date",
+      emailCopied: "Copied!",
+      exportJson: "Save as .JSON",
+      actionsOne: "{n} action",
+      actionsOther: "{n} actions",
+      pageTitle: "KickMod",
+      brandSubtitle: "Chat & Mod Analytics",
+      fullName: "KickMod — Chat & Mod Analytics",
       channel: "Channel",
       connected: "Collecting data",
       connecting: "Connecting…",
@@ -115,6 +179,7 @@
       empty: "No entries yet. Data appears when moderators act in the channel chat.",
       dash: "—",
       sessionMessages: "Chat messages this session:",
+      uniqueChatters: "Unique chatters this session:",
       sessionTime: "Session time:",
       openPlayer: "Open stream player",
       switchChannel: "Switch channel",
@@ -125,10 +190,128 @@
       switchInvalid: "Latin letters, digits, _ and - only",
       switchNotFound: "Channel not found on Kick.com",
       leaveConfirm: "Are you sure you want to leave? Session data will be lost.",
-      copyNicknames: "Copy nicknames",
-      copyDone: "Copied"
+      export: "Export",
+      exportClipboard: "Copy to clipboard",
+      exportTxt: "Save as .TXT",
+      exportEmpty: "Nothing to export",
+      exportCopied: "Copied: {n}",
+      exportSaved: "File saved: {n}",
+      copyFailed: "Could not copy",
+      reconnecting: "Connection lost, retrying…",
+      liveBadge: "LIVE",
+      openOnKick: "Open on Kick",
+      close: "Close",
+      unitH: "h",
+      unitM: "m",
+      unitS: "s",
+      language: "Language"
+    },
+    tr: {
+      cardJoined: "Kayıt Tarihi",
+      cardJoinedHint: "sohbet odasının oluşturulma tarihi",
+      cardUserId: "Kullanıcı ID",
+      cardChannelId: "Kanal ID",
+      cardFollowers: "Takipçiler",
+      cardLoading: "Profil yükleniyor…",
+      cardNotFound: "Kullanıcı Kick'te bulunamadı",
+      cardFailed: "Profil yüklenemedi",
+      cardRetry: "Tekrar dene",
+      copy: "Kopyala",
+      copied: "Kopyalandı",
+      toggleAll: "Tümü",
+      statTotalActions: "Toplam İşlem",
+      statModsHintAll: "yasaklama veya zaman aşımı verdi",
+      statAvgHintAll: "işlem",
+      modsLegendAll: "İşlem Sayısı",
+      statBreakdown: "Yasaklamalar: {b}, Zaman Aşımları: {m}",
+      thDateAll: "Tarih",
+      emailCopied: "Kopyalandı!",
+      exportJson: ".JSON olarak indir",
+      actionsOne: "{n} işlem",
+      actionsOther: "{n} işlem",
+      pageTitle: "KickMod",
+      brandSubtitle: "Sohbet ve Moderasyon Analitiği",
+      fullName: "KickMod — Sohbet ve Moderasyon Analitiği",
+      channel: "Kanal",
+      connected: "Veri toplanıyor",
+      connecting: "Bağlanıyor…",
+      channelNotFound: "Kanal bulunamadı",
+      statTotalTimeouts: "Toplam zaman aşımı",
+      statTotalBans: "Toplam yasaklama",
+      statForSession: "bu oturumda",
+      statMods: "Aktif moderatörler",
+      statModsHint: "zaman aşımı verdi",
+      statModsHintBans: "yasaklama yaptı",
+      statAvg: "Oturum ortalaması",
+      statAvgHint: "zaman aşımı",
+      statAvgHintBans: "yasaklama",
+      statBest: "En iyi moderatör",
+      toggleBans: "Yasaklamalar",
+      toggleTimeouts: "Zaman Aşımları",
+      chartTitle: "Etkinlik",
+      legendActions: "İşlem/dk",
+      legendMessages: "Mesaj/dk",
+      legendWords: "En çok geçen kelimeler",
+      chartWordsTitle: "En çok geçen kelimeler",
+      modsChartTitle: "En aktif moderatörler",
+      modsLegend: "Zaman aşımı sayısı",
+      modsLegendBans: "Yasaklama sayısı",
+      logTitle: "İşlem günlüğü",
+      searchPlaceholder: "Ara…",
+      playerOnline: "Çevrimiçi",
+      sortNew: "En yeni",
+      sortOld: "En eski",
+      thDate: "İşlem tarihi",
+      thNickname: "Kullanıcı adı",
+      playerNotStarted: "Yayın henüz başlamadı!",
+      playerNoUrl: "Yayın bilgisi alınamadı",
+      playerLive: "Canlı yayın",
+      thModerator: "Moderatör",
+      thMessage: "Son mesaj",
+      thDuration: "Süre",
+      thStatus: "Durum",
+      statusBanned: "Yasaklı",
+      statusSuspended: "Uzaklaştırıldı",
+      statusExpired: "Süresi doldu",
+      statusUnbanned: "Yasağı kaldırıldı",
+      noMessage: "—",
+      durationBan: "kalıcı yasak",
+      durationTimeout: "{n} dk zaman aşımı",
+      empty: "Henüz kayıt yok. Kanal sohbetinde moderasyon yapıldığında veriler burada görünür.",
+      dash: "—",
+      sessionMessages: "Bu oturumdaki sohbet mesajları:",
+      uniqueChatters: "Oturumdaki benzersiz sohbet kullanıcıları:",
+      sessionTime: "Oturum süresi:",
+      openPlayer: "Yayın oynatıcısını aç",
+      switchChannel: "Kanal değiştir",
+      switchTitle: "Kanal değiştir",
+      switchConfirm: "Git",
+      switchCancel: "İptal",
+      switchPlaceholder: "kanal kullanıcı adı",
+      switchInvalid: "Yalnızca Latin harfleri, rakamlar, _ ve -",
+      switchNotFound: "Kanal Kick.com'da bulunamadı",
+      leaveConfirm: "Sayfadan ayrılmak istediğinize emin misiniz? Oturum verileri kaybolacak.",
+      export: "Dışa Aktar",
+      exportClipboard: "Panoya kopyala",
+      exportTxt: ".TXT olarak indir",
+      exportEmpty: "Dışa aktarılacak veri yok",
+      exportCopied: "Kopyalandı: {n}",
+      exportSaved: "Dosya kaydedildi: {n}",
+      copyFailed: "Kopyalanamadı",
+      reconnecting: "Bağlantı koptu, yeniden deneniyor…",
+      liveBadge: "CANLI",
+      openOnKick: "Kick'te aç",
+      close: "Kapat",
+      unitH: "sa",
+      unitM: "dk",
+      unitS: "sn",
+      language: "Dil"
     }
   };
+
+  Object.assign(I18N, window.KICKMOD_STATS_TEXT);
+  const LANG_OPTIONS = KickModLang.LANGUAGES.map(({ code, name }) => ({ value: code, label: name }));
+  const LOCALES = KickModLang.LOCALES;
 
   const SORT_OPTIONS = [
     { value: "new", key: "sortNew" },
@@ -142,8 +325,9 @@
     actions: [],
     minuteBuckets: [],
     messageCount: 0,
+    uniqueChatters: 0,
     sessionStartedAt: Date.now(),
-    statMode: "ban",
+    statMode: "all",
     search: "",
     sort: "new",
     connection: "connecting",
@@ -152,13 +336,15 @@
     chartShowActions: true,
     chartShowMessages: true,
     chartShowWords: false,
-    playerHls: null,
+    revision: 0,
+    logSignature: "",
     playerWatchTimer: null,
-    playerToastTimer: null
+    playerToastTimer: null,
+    viewerCount: null
   };
 
-  const profileCache = new Map();
-  const modProfileCache = new Map();
+  // verification is learned only from cards the user opened (no automatic lookups)
+  const verifiedUsers = new Set();
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const ui = {
@@ -177,6 +363,10 @@
     statBestLabel: document.getElementById("statBestLabel"),
     statBestValue: document.getElementById("statBestValue"),
     statBestHint: document.getElementById("statBestHint"),
+    toggleAll: document.getElementById("toggleAll"),
+    brandSubtitle: document.getElementById("brandSubtitle"),
+    copyEmailBtn: document.getElementById("copyEmailBtn"),
+    emailCopied: document.getElementById("emailCopied"),
     toggleBans: document.getElementById("toggleBans"),
     toggleTimeouts: document.getElementById("toggleTimeouts"),
     chartTitle: document.getElementById("chartTitle"),
@@ -190,8 +380,12 @@
     sortDropdown: document.getElementById("sortDropdown"),
     logBody: document.getElementById("logBody"),
     emptyLog: document.getElementById("emptyLog"),
-    copyNicknamesBtn: document.getElementById("copyNicknamesBtn"),
-    langBtns: document.querySelectorAll(".lang-btn"),
+    exportMenu: document.getElementById("exportMenu"),
+    exportBtn: document.getElementById("exportBtn"),
+    exportBtnText: document.getElementById("exportBtnText"),
+    exportClipboardBtn: document.getElementById("exportClipboardBtn"),
+    exportTxtBtn: document.getElementById("exportTxtBtn"),
+    langDropdown: document.getElementById("langDropdown"),
     thDate: document.getElementById("thDate"),
     thNickname: document.getElementById("thNickname"),
     chartTooltip: document.getElementById("chartTooltip"),
@@ -199,9 +393,11 @@
     chartCanvasWrap: document.querySelector(".chart-canvas-wrap"),
     playerDock: document.getElementById("playerDock"),
     playerDockDrag: document.getElementById("playerDockDrag"),
-    playerVideo: document.getElementById("playerVideo"),
+    playerFrame: document.getElementById("playerFrame"),
+    playerOnline: document.getElementById("playerOnline"),
+    playerLiveBadge: document.getElementById("playerLiveBadge"),
+    playerKickLink: document.getElementById("playerKickLink"),
     playerDockTitle: document.getElementById("playerDockTitle"),
-    playerError: document.getElementById("playerError"),
     playerToast: document.getElementById("playerToast"),
     closePlayerBtn: document.getElementById("closePlayerBtn"),
     thModerator: document.getElementById("thModerator"),
@@ -209,6 +405,7 @@
     thDuration: document.getElementById("thDuration"),
     thStatus: document.getElementById("thStatus"),
     sessionMessagesLine: document.getElementById("sessionMessagesLine"),
+    uniqueChattersLine: document.getElementById("uniqueChattersLine"),
     sessionTimeLine: document.getElementById("sessionTimeLine"),
     openPlayerBtn: document.getElementById("openPlayerBtn"),
     switchChannelBtn: document.getElementById("switchChannelBtn"),
@@ -235,7 +432,7 @@
     if (!Number.isFinite(n) || n < 0) {
       return null;
     }
-    return Math.floor(n).toLocaleString(state.lang === "ru" ? "ru-RU" : "en-US");
+    return Math.floor(n).toLocaleString(LOCALES[state.lang] || "en-GB");
   }
 
   function highlightSearchText(text, query) {
@@ -283,11 +480,17 @@
     return `<span class="${className}" role="img" aria-label="Verified"></span>`;
   }
 
+  function badgeFor(username) {
+    const key = normalizeKey(username);
+    const verified = verifiedUsers.has(key) || (state.channelVerified && key === state.channel);
+    return verified ? verifyBadgeHtml("verify-badge verify-badge--sm") : "";
+  }
+
   function formatDateTime(ts) {
     if (!ts) {
       return t("dash");
     }
-    return new Intl.DateTimeFormat(state.lang === "ru" ? "ru-RU" : "en-GB", {
+    return new Intl.DateTimeFormat(LOCALES[state.lang] || "en-GB", {
       timeZone: tz,
       day: "2-digit",
       month: "2-digit",
@@ -302,7 +505,7 @@
     if (!ts) {
       return t("dash");
     }
-    return new Intl.DateTimeFormat(state.lang === "ru" ? "ru-RU" : "en-GB", {
+    return new Intl.DateTimeFormat(LOCALES[state.lang] || "en-GB", {
       timeZone: tz,
       day: "2-digit",
       month: "2-digit",
@@ -318,31 +521,29 @@
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
     if (h > 0) {
-      return `${h}ч ${m}м ${s}с`;
+      return `${h}${t("unitH")} ${m}${t("unitM")} ${s}${t("unitS")}`;
     }
     if (m > 0) {
-      return `${m}м ${s}с`;
+      return `${m}${t("unitM")} ${s}${t("unitS")}`;
     }
-    return `${s}с`;
+    return `${s}${t("unitS")}`;
   }
 
   function getActionStatus(action) {
-    if (action.actionType === "unban") {
+    if (action.unbannedAt) {
       return "unbanned";
+    }
+    if (action.supersededAt) {
+      return "expired";
     }
     if (action.actionType === "ban") {
       return "banned";
     }
-    if (action.actionType === "timeout") {
-      const duration = Number(action.durationSeconds);
-      if (Number.isFinite(duration) && duration > 0) {
-        if (Date.now() >= action.createdAt + duration * 1000) {
-          return "expired";
-        }
-      }
-      return "suspended";
+    const duration = Number(action.durationSeconds);
+    if (Number.isFinite(duration) && duration > 0 && Date.now() >= action.createdAt + duration * 1000) {
+      return "expired";
     }
-    return "expired";
+    return "suspended";
   }
 
   function statusLabel(status) {
@@ -366,9 +567,6 @@
   }
 
   function formatDuration(action) {
-    if (action.actionType === "unban") {
-      return t("dash");
-    }
     if (action.actionType === "ban") {
       return t("durationBan");
     }
@@ -380,33 +578,35 @@
   }
 
   function filterByStatMode(actions) {
-    if (state.statMode === "ban") {
-      return actions.filter((a) => a.actionType === "ban" || a.actionType === "unban");
-    }
-    return actions.filter((a) => a.actionType === "timeout");
+    return state.statMode === "all" ? actions : actions.filter((a) => a.actionType === state.statMode);
   }
 
   function computeStats() {
     const relevant = filterByStatMode(state.actions);
     const mods = new Map();
+    const split = new Map();
     relevant.forEach((a) => {
-      if (a.actionType === "unban") {
-        return;
-      }
       const mod = normalizeKey(a.moderator);
       if (!mod || mod === "unknown") {
         return;
       }
       mods.set(mod, (mods.get(mod) || 0) + 1);
+      const parts = split.get(mod) || { b: 0, m: 0 };
+      parts[a.actionType === "ban" ? "b" : "m"] += 1;
+      split.set(mod, parts);
     });
 
-    const modList = [...mods.entries()].sort((a, b) => b[1] - a[1]);
+    const modList = [...mods.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => [name, count, split.get(name)]);
     const best = modList[0];
     const sessionMin = Math.max(1, (Date.now() - state.sessionStartedAt) / 60000);
-    const count = relevant.filter((a) => a.actionType !== "unban").length;
+    const count = relevant.length;
 
     return {
       total: count,
+      bans: relevant.filter((a) => a.actionType === "ban").length,
+      timeouts: relevant.filter((a) => a.actionType === "timeout").length,
       modCount: mods.size,
       avg: (count / sessionMin).toFixed(2),
       bestName: best ? best[0] : "—",
@@ -465,11 +665,9 @@
     for (let i = 0; i < elapsedMin; i++) {
       labels.push(i);
       const bucket = state.minuteBuckets.find((b) => b.minute === i);
-      if (state.statMode === "ban") {
-        actionsData.push(bucket?.bans || 0);
-      } else {
-        actionsData.push(bucket?.timeouts || 0);
-      }
+      const bans = state.statMode === "timeout" ? 0 : bucket?.bans || 0;
+      const timeouts = state.statMode === "ban" ? 0 : bucket?.timeouts || 0;
+      actionsData.push(bans + timeouts);
       messagesData.push(bucket?.messages || 0);
     }
 
@@ -480,7 +678,7 @@
     const chartH = h - pad.t - pad.b;
     const step = chartW / Math.max(1, labels.length - 1);
 
-    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
     for (let i = 0; i <= 4; i++) {
       const y = pad.t + (chartH / 4) * i;
       ctx.beginPath();
@@ -493,14 +691,14 @@
       labels.forEach((min, i) => {
         const x = pad.l + i * step;
         const barH = ((actionsData[i] || 0) / maxActions) * chartH * 0.85;
-        ctx.fillStyle = "rgba(0, 230, 118, 0.35)";
+        ctx.fillStyle = "rgba(83, 252, 24, 0.4)";
         ctx.fillRect(x - 6, pad.t + chartH - barH, 12, barH);
       });
     }
 
     if (state.chartShowMessages) {
       ctx.beginPath();
-      ctx.strokeStyle = "#f59e0b";
+      ctx.strokeStyle = "#f5a623";
       ctx.lineWidth = 2;
       labels.forEach((min, i) => {
         const x = pad.l + i * step;
@@ -514,8 +712,8 @@
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#71717a";
-    ctx.font = "10px Segoe UI, sans-serif";
+    ctx.fillStyle = "#8e98a4";
+    ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = "center";
     const tickEvery = Math.max(1, Math.floor(labels.length / 8));
     labels.forEach((min, i) => {
@@ -524,7 +722,7 @@
       }
       const x = pad.l + i * step;
       const start = new Date(state.sessionStartedAt + min * 60000);
-      const label = start.toLocaleTimeString(state.lang === "ru" ? "ru-RU" : "en-GB", {
+      const label = start.toLocaleTimeString(LOCALES[state.lang] || "en-GB", {
         timeZone: tz,
         hour: "2-digit",
         minute: "2-digit"
@@ -537,7 +735,7 @@
     state.chartPoints = labels.map((min, i) => {
       const x = pad.l + i * step;
       const timeLabel = new Date(state.sessionStartedAt + min * 60000).toLocaleTimeString(
-        state.lang === "ru" ? "ru-RU" : "en-GB",
+        LOCALES[state.lang] || "en-GB",
         { timeZone: tz, hour: "2-digit", minute: "2-digit" }
       );
       return {
@@ -595,17 +793,30 @@
     canvas.addEventListener("mouseleave", hideChartTooltip);
   }
 
-  async function renderModeratorBars(modList) {
+  function actionsText(n) {
+    const rule = new Intl.PluralRules(LOCALES[state.lang] || "en-GB").select(n);
+    const key = { one: "actionsOne", few: "actionsFew", many: "actionsMany" }[rule] || "actionsOther";
+    const known = I18N[state.lang]?.[key] ? key : "actionsOther";
+    return t(known, { n });
+  }
+
+  /** In "All" mode the total is followed by its bans and timeouts. */
+  function modCountHtml(count, parts) {
+    if (state.statMode !== "all") {
+      return `<span class="mod-count">${count}</span>`;
+    }
+    return `<span class="mod-count">${escapeHtml(actionsText(count))}<small>${escapeHtml(t("statBreakdown", parts))}</small></span>`;
+  }
+
+  function renderModeratorBars(modList) {
     const max = modList[0]?.[1] || 1;
-    const rows = await Promise.all(
-      modList.slice(0, 10).map(async ([name, count], idx) => {
-        const profile = await ensureModeratorProfile(name);
-        const verify = profile?.verified ? verifyBadgeHtml("verify-badge verify-badge--sm") : "";
+    ui.modsBars.innerHTML = modList
+      .slice(0, 10)
+      .map(([name, count, parts], idx) => {
         const pct = Math.round((count / max) * 100);
-        return `<div class="mod-row"><span class="mod-rank">${idx + 1}</span><span class="mod-name"><span class="mod-pill-inner">${verify}${escapeHtml(name)}</span></span><div class="mod-bar-track"><div class="mod-bar-fill" style="width:${pct}%"></div></div><span class="mod-count">${count}</span></div>`;
+        return `<div class="mod-row"><span class="mod-rank">${idx + 1}</span><span class="mod-name"><span class="mod-pill-inner">${badgeFor(name)}${escapeHtml(name)}</span></span><div class="mod-bar-track"><div class="mod-bar-fill" style="width:${pct}%"></div></div>${modCountHtml(count, parts)}</div>`;
       })
-    );
-    ui.modsBars.innerHTML = rows.join("");
+      .join("");
   }
 
   function renderChartWords() {
@@ -669,49 +880,13 @@
     }
   }
 
-  async function ensureModeratorProfile(username) {
-    const key = normalizeKey(username);
-    if (!key || key === "unknown" || !/^[a-z0-9][a-z0-9_.-]*$/.test(key)) {
-      return null;
-    }
-    if (modProfileCache.has(key)) {
-      return modProfileCache.get(key);
-    }
-    const res = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: "KICKMOD_FETCH_PROFILE", username: key }, resolve);
-    });
-    const profile = res?.profile || { username: key, verified: false };
-    modProfileCache.set(key, profile);
-    return profile;
-  }
-
-  async function ensureProfile(action) {
-    const key = normalizeKey(action.target);
-    if (!key || key === "unknown") {
-      return null;
-    }
-    if (action.profile && (action.profile.createdAt || action.profile.verified)) {
-      return action.profile;
-    }
-    if (profileCache.has(key)) {
-      return profileCache.get(key);
-    }
-    const res = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: "KICKMOD_FETCH_PROFILE", username: action.target }, resolve);
-    });
-    const profile = res?.profile || { username: key, createdAt: null, verified: false };
-    action.profile = profile;
-    profileCache.set(key, profile);
-    return profile;
-  }
-
-  function buildCustomSelect() {
-    const root = ui.sortDropdown;
+  function buildDropdown(root, { options, getValue, getLabel, onSelect }) {
     root.innerHTML = "";
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "custom-select-trigger";
     trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
     const label = document.createElement("span");
     const arrow = document.createElement("span");
     arrow.className = "custom-select-arrow";
@@ -721,82 +896,117 @@
     menu.className = "custom-select-menu";
     menu.setAttribute("role", "listbox");
 
-    function getOptions() {
-      return SORT_OPTIONS;
-    }
+    const setOpen = (open) => {
+      root.classList.toggle("open", open);
+      trigger.setAttribute("aria-expanded", String(open));
+    };
 
-    function renderOptions() {
-      menu.innerHTML = "";
-      getOptions().forEach((opt) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "custom-select-option";
-        btn.dataset.value = opt.value;
-        btn.textContent = t(opt.key);
-        btn.classList.toggle("active", opt.value === state.sort);
-        btn.addEventListener("click", () => {
-          state.sort = opt.value;
-          root.dataset.value = opt.value;
-          label.textContent = t(opt.key);
-          root.classList.remove("open");
-          renderLog();
-        });
-        menu.appendChild(btn);
+    const buttons = options.map((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "custom-select-option";
+      btn.dataset.value = opt.value;
+      btn.setAttribute("role", "option");
+      btn.addEventListener("click", () => {
+        setOpen(false);
+        onSelect(opt.value);
+        sync();
+        trigger.focus();
       });
-      const current = getOptions().find((o) => o.value === state.sort) || getOptions()[0];
-      label.textContent = t(current.key);
-    }
-
-    trigger.addEventListener("click", () => {
-      root.classList.toggle("open");
+      menu.appendChild(btn);
+      return btn;
     });
 
+    // single place that writes the label and the highlighted option
+    function sync() {
+      const value = getValue();
+      root.dataset.value = value;
+      buttons.forEach((btn, i) => {
+        const selected = options[i].value === value;
+        btn.textContent = getLabel(options[i]);
+        btn.classList.toggle("active", selected);
+        btn.setAttribute("aria-selected", String(selected));
+        if (selected) {
+          label.textContent = btn.textContent;
+        }
+      });
+    }
+
+    trigger.addEventListener("click", () => setOpen(!root.classList.contains("open")));
     document.addEventListener("click", (e) => {
       if (!root.contains(e.target)) {
-        root.classList.remove("open");
+        setOpen(false);
+      }
+    });
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.focus();
       }
     });
 
     root.append(trigger, menu);
-    root.renderOptions = renderOptions;
-    renderOptions();
+    root.sync = sync;
+    sync();
   }
 
-  async function renderLog() {
+  function buildSelects() {
+    buildDropdown(ui.sortDropdown, {
+      options: SORT_OPTIONS,
+      getValue: () => state.sort,
+      getLabel: (opt) => t(opt.key),
+      onSelect: (value) => {
+        state.sort = value;
+        renderLog();
+      }
+    });
+    buildDropdown(ui.langDropdown, {
+      options: LANG_OPTIONS,
+      getValue: () => state.lang,
+      getLabel: (opt) => opt.label,
+      onSelect: (value) => {
+        state.lang = value;
+        chrome.storage.local.set({ [LANG_KEY]: value });
+        localStorage.setItem(LANG_KEY, value);
+        render();
+      }
+    });
+  }
+
+  function logSignature() {
+    return `${state.revision}|${state.actions.map(getActionStatus).join(",")}`;
+  }
+
+  function renderLog() {
+    state.logSignature = logSignature();
     const rows = getFilteredLogActions();
-    ui.copyNicknamesBtn.classList.toggle("hidden", state.statMode !== "ban");
+    const focused = document.activeElement?.closest?.(".user-link")?.dataset.user;
 
-    if (!rows.length) {
-      ui.logBody.innerHTML = "";
-      ui.emptyLog.textContent = t("empty");
-      ui.emptyLog.classList.remove("hidden");
-      return;
-    }
-    ui.emptyLog.classList.add("hidden");
-
-    const html = [];
-    for (let i = 0; i < rows.length; i++) {
-      const action = rows[i];
-      const profile = (await ensureProfile(action)) || {};
-      const status = getActionStatus(action);
-      const targetVerify = profile.verified ? verifyBadgeHtml("verify-badge verify-badge--sm") : "";
-      const modProfile = (await ensureModeratorProfile(action.moderator)) || {};
-      const modName = action.moderator || t("dash");
-      const modVerify = modProfile.verified ? verifyBadgeHtml("verify-badge verify-badge--sm") : "";
-      const messageText = getActionMessage(action) || t("noMessage");
-      const messageHtml = highlightSearchText(messageText, state.search);
-      const nickHtml = highlightSearchText(action.target, state.search);
-      html.push(`<tr>
+    ui.logBody.innerHTML = rows
+      .map((action, i) => {
+        const status = getActionStatus(action);
+        const modName = action.moderator && action.moderator !== "unknown" ? action.moderator : t("dash");
+        const messageText = getActionMessage(action) || t("noMessage");
+        return `<tr>
         <td class="col-index">${i + 1}</td>
         <td class="col-date">${escapeHtml(formatDateTime(action.createdAt))}</td>
-        <td class="col-nick"><span class="mod-pill"><span class="mod-pill-inner">${targetVerify}${nickHtml}</span></span></td>
-        <td><span class="mod-pill"><span class="mod-pill-inner">${modVerify}${escapeHtml(modName)}</span></span></td>
-        <td class="col-message" title="${escapeHtml(messageText)}">${messageHtml}</td>
+        <td class="col-nick"><button type="button" class="user-link mod-pill" data-user="${escapeHtml(action.target)}" data-slug="${escapeHtml(action.targetSlug || "")}" aria-haspopup="dialog"><span class="mod-pill-inner">${badgeFor(action.target)}<span class="user-link-name">${highlightSearchText(action.target, state.search)}</span></span></button></td>
+        <td><span class="mod-pill"><span class="mod-pill-inner">${badgeFor(action.moderator)}${escapeHtml(modName)}</span></span></td>
+        <td class="col-message" title="${escapeHtml(messageText)}">${highlightSearchText(messageText, state.search)}</td>
         <td>${escapeHtml(formatDuration(action))}</td>
         <td><span class="status-pill ${statusClass(status)}">${escapeHtml(statusLabel(status))}</span></td>
-      </tr>`);
+      </tr>`;
+      })
+      .join("");
+    ui.emptyLog.textContent = t("empty");
+    ui.emptyLog.classList.toggle("hidden", rows.length > 0);
+    if (focused) {
+      findUserLink(focused)?.focus({ preventScroll: true });
     }
-    ui.logBody.innerHTML = html.join("");
+  }
+
+  function findUserLink(username) {
+    return ui.logBody.querySelector(`.user-link[data-user="${CSS.escape(username)}"]`);
   }
 
   function renderChannelLine() {
@@ -809,42 +1019,53 @@
   function applyI18n() {
     document.documentElement.lang = state.lang;
     ui.pageTitle.textContent = t("pageTitle");
+    ui.brandSubtitle.textContent = t("brandSubtitle");
+    document.title = t("fullName");
     renderChannelLine();
-    ui.statTotalLabel.textContent = state.statMode === "ban" ? t("statTotalBans") : t("statTotalTimeouts");
-    ui.statTotalHint.textContent = t("statForSession");
+    const byMode = (all, ban, timeout) => t({ all, ban, timeout }[state.statMode]);
+    ui.statTotalLabel.textContent = byMode("statTotalActions", "statTotalBans", "statTotalTimeouts");
     ui.statModsLabel.textContent = t("statMods");
-    ui.statModsHint.textContent = state.statMode === "ban" ? t("statModsHintBans") : t("statModsHint");
+    ui.statModsHint.textContent = byMode("statModsHintAll", "statModsHintBans", "statModsHint");
     ui.statAvgLabel.textContent = t("statAvg");
-    ui.statAvgHint.textContent = state.statMode === "ban" ? t("statAvgHintBans") : t("statAvgHint");
+    ui.statAvgHint.textContent = byMode("statAvgHintAll", "statAvgHintBans", "statAvgHint");
     ui.statBestLabel.textContent = t("statBest");
+    ui.toggleAll.textContent = t("toggleAll");
     ui.toggleBans.textContent = t("toggleBans");
     ui.toggleTimeouts.textContent = t("toggleTimeouts");
     ui.chartTitle.textContent = t("chartTitle");
     buildChartLegend();
     ui.modsChartTitle.textContent = t("modsChartTitle");
-    ui.modsChartLegend.textContent = state.statMode === "ban" ? t("modsLegendBans") : t("modsLegend");
+    ui.modsChartLegend.textContent = byMode("modsLegendAll", "modsLegendBans", "modsLegend");
     ui.logTitleText.textContent = t("logTitle");
     ui.searchInput.placeholder = t("searchPlaceholder");
-    ui.copyNicknamesBtn.textContent = t("copyNicknames");
-    ui.thDate.textContent = t("thDate");
+    ui.exportBtnText.textContent = t("export");
+    ui.exportClipboardBtn.textContent = t("exportClipboard");
+    ui.exportTxtBtn.textContent = t("exportTxt");
+    ui.closePlayerBtn.setAttribute("aria-label", t("close"));
+    ui.playerLiveBadge.textContent = t("liveBadge");
+    ui.playerKickLink.textContent = t("openOnKick");
+    ui.thDate.textContent = t(state.statMode === "all" ? "thDateAll" : "thDate");
     ui.thNickname.textContent = t("thNickname");
     ui.thModerator.textContent = t("thModerator");
     ui.thMessage.textContent = t("thMessage");
     ui.thDuration.textContent = t("thDuration");
+    KickModUserCard.render();
     ui.thStatus.textContent = t("thStatus");
     ui.sessionMessagesLine.innerHTML = `${escapeHtml(t("sessionMessages"))} <strong id="msgCount">${state.messageCount}</strong>`;
+    ui.uniqueChattersLine.innerHTML = `${escapeHtml(t("uniqueChatters"))} <strong id="chatterCount">${state.uniqueChatters}</strong>`;
     ui.openPlayerBtn.textContent = t("openPlayer");
     ui.switchChannelBtn.textContent = t("switchChannel");
     ui.switchModalTitle.textContent = t("switchTitle");
     ui.switchCancelBtn.textContent = t("switchCancel");
     ui.switchConfirmBtn.textContent = t("switchConfirm");
     ui.switchChannelInput.placeholder = t("switchPlaceholder");
-    ui.langBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.lang === state.lang));
-    ui.toggleBans.classList.toggle("active", state.statMode === "ban");
-    ui.toggleTimeouts.classList.toggle("active", state.statMode === "timeout");
-    if (ui.sortDropdown.renderOptions) {
-      ui.sortDropdown.renderOptions();
-    }
+    [[ui.toggleAll, "all"], [ui.toggleBans, "ban"], [ui.toggleTimeouts, "timeout"]].forEach(([btn, mode]) => {
+      btn.classList.toggle("active", state.statMode === mode);
+      btn.setAttribute("aria-pressed", String(state.statMode === mode));
+    });
+    ui.langDropdown.querySelector(".custom-select-trigger").setAttribute("aria-label", t("language"));
+    ui.sortDropdown.sync();
+    ui.langDropdown.sync();
   }
 
   function updateSessionFooter() {
@@ -854,17 +1075,32 @@
     if (msgEl) {
       msgEl.textContent = String(state.messageCount);
     }
+    const chatterEl = document.getElementById("chatterCount");
+    if (chatterEl) {
+      chatterEl.textContent = String(state.uniqueChatters);
+    }
   }
 
   function updateConnectionBadge() {
     const map = {
       connected: ["badge-ok", t("connected")],
       connecting: ["badge-warn", t("connecting")],
+      reconnecting: ["badge-warn", t("reconnecting")],
       channel_not_found: ["badge-warn", t("channelNotFound")]
     };
     const [cls, label] = map[state.connection] || map.connecting;
     ui.connectionBadge.className = `badge ${cls}`;
     ui.connectionBadge.textContent = label;
+  }
+
+  function renderStatCards(stats) {
+    ui.statTotalValue.textContent = String(stats.total);
+    ui.statModsValue.textContent = String(stats.modCount);
+    ui.statAvgValue.textContent = stats.avg;
+    ui.statBestValue.textContent = String(stats.bestCount);
+    ui.statBestHint.textContent = stats.bestName;
+    ui.statTotalHint.textContent =
+      state.statMode === "all" ? t("statBreakdown", { b: stats.bans, m: stats.timeouts }) : t("statForSession");
   }
 
   function render() {
@@ -873,11 +1109,7 @@
     updateSessionFooter();
 
     const stats = computeStats();
-    ui.statTotalValue.textContent = String(stats.total);
-    ui.statModsValue.textContent = String(stats.modCount);
-    ui.statAvgValue.textContent = stats.avg;
-    ui.statBestValue.textContent = String(stats.bestCount);
-    ui.statBestHint.textContent = stats.bestName;
+    renderStatCards(stats);
 
     drawActivityChart();
     renderModeratorBars(stats.modList);
@@ -890,45 +1122,56 @@
     }
     state.actions = data.actions || [];
     state.messageCount = data.messageCount || 0;
+    state.uniqueChatters = data.uniqueChatters || 0;
     state.minuteBuckets = data.minuteBuckets || [];
     state.topWords = data.topWords || [];
+    state.revision = data.revision || 0;
+    // the badge reflects the real socket, not just a found channel
+    if (state.connection !== "channel_not_found" && data.connection && data.connection !== "idle") {
+      state.connection = data.connection;
+    }
     if (data.startedAt) {
       state.sessionStartedAt = data.startedAt;
     }
   }
 
   function applyLiveData(data, options = {}) {
-    const prevActionLen = state.actions.length;
     applyData(data);
+    updateConnectionBadge();
     updateSessionFooter();
 
     const stats = computeStats();
-    ui.statTotalValue.textContent = String(stats.total);
-    ui.statModsValue.textContent = String(stats.modCount);
-    ui.statAvgValue.textContent = stats.avg;
-    ui.statBestValue.textContent = String(stats.bestCount);
-    ui.statBestHint.textContent = stats.bestName;
+    renderStatCards(stats);
 
     drawActivityChart();
     renderModeratorBars(stats.modList);
 
-    if (options.full || (data.actions?.length || 0) !== prevActionLen) {
+    if (options.full || logSignature() !== state.logSignature) {
       renderLog();
     }
   }
 
-  async function refreshData(full = false) {
-    const res = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: "KICKMOD_GET_CHANNEL_DATA", channel: state.channel }, resolve);
-    });
-    if (res?.ok && res.data) {
-      if (full) {
-        applyData(res.data);
-        render();
-      } else {
-        applyLiveData(res.data);
-      }
+  function refreshData(full = false) {
+    const data = KickModTracker.getChannelData(state.channel);
+    if (full) {
+      applyData(data);
+      render();
+    } else {
+      applyLiveData(data);
     }
+  }
+
+  // busy chats emit many events a second: redraw at most four times a second
+  let refreshQueued = false;
+  function queueRefresh() {
+    if (refreshQueued) {
+      return;
+    }
+    refreshQueued = true;
+    setTimeout(() => {
+      refreshQueued = false;
+      refreshData(false);
+    }, 250);
   }
 
   function resetPlayerToDefault() {
@@ -939,7 +1182,7 @@
     dock.style.left = "";
     dock.style.top = "";
     dock.style.right = "20px";
-    dock.style.bottom = "88px";
+    dock.style.bottom = "138px";
     dock.classList.remove("is-positioned");
   }
 
@@ -970,53 +1213,45 @@
     }
   }
 
-  function updatePlayerTitle(viewerCount) {
-    const title = ui.playerDockTitle;
-    if (!title) {
-      return;
-    }
+  function updatePlayerTitle() {
     const verify = state.channelVerified
       ? `<span class="channel-verify verify-badge--sm" role="img" aria-label="Verified"></span>`
       : "";
-    const viewers =
-      viewerCount != null ? ` | ${escapeHtml(t("playerOnline"))}: ${escapeHtml(formatViewerCount(viewerCount))}` : "";
-    title.innerHTML = `${verify}<span>${escapeHtml(t("playerLive"))} -- ${escapeHtml(state.channel)}${viewers}</span>`;
+    ui.playerDockTitle.innerHTML = `${verify}<span>${escapeHtml(state.channel)}</span>`;
+    const count = state.viewerCount == null ? null : formatViewerCount(state.viewerCount);
+    ui.playerOnline.textContent = `${t("playerOnline")}: ${count ?? t("dash")}`;
+  }
+
+  function fetchLiveInfo() {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: "KICKMOD_GET_LIVE_INFO", channel: state.channel }, resolve);
+    });
+  }
+
+  function applyLiveInfo(res) {
+    state.viewerCount = res?.ok ? res.viewerCount : null;
+    if (res?.ok && typeof res.verified === "boolean") {
+      state.channelVerified = res.verified;
+    }
+    updatePlayerTitle();
   }
 
   function startStreamWatch() {
     stopStreamWatch();
-    const pollLive = async () => {
+    state.playerWatchTimer = setInterval(async () => {
+      const res = await fetchLiveInfo();
       if (!isPlayerOpen()) {
         stopStreamWatch();
         return;
       }
-      const res = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({ type: "KICKMOD_GET_LIVE_INFO", channel: state.channel }, resolve);
-      });
-      if (!res?.ok || !res.live) {
+      // a failed request keeps the player; only a confirmed offline closes it
+      if (res?.ok && !res.live) {
         closePlayer();
+        showPlayerToast(t("playerNotStarted"));
         return;
       }
-      if (typeof res.verified === "boolean") {
-        state.channelVerified = res.verified;
-      }
-      updatePlayerTitle(res.viewerCount);
-    };
-
-    pollLive();
-    state.playerWatchTimer = setInterval(pollLive, 10000);
-  }
-
-  function destroyPlayer() {
-    if (state.playerHls) {
-      state.playerHls.destroy();
-      state.playerHls = null;
-    }
-    if (ui.playerVideo) {
-      ui.playerVideo.pause();
-      ui.playerVideo.removeAttribute("src");
-      ui.playerVideo.load();
-    }
+      applyLiveInfo(res);
+    }, 10000);
   }
 
   function closePlayer() {
@@ -1028,36 +1263,8 @@
     dock.classList.add("hidden");
     dock.setAttribute("aria-hidden", "true");
     dock.classList.remove("is-dragging");
-    destroyPlayer();
+    ui.playerFrame.src = "about:blank";
     resetPlayerToDefault();
-  }
-
-  function startPlayback(url) {
-    destroyPlayer();
-    const video = ui.playerVideo;
-    ui.playerError.classList.add("hidden");
-    ui.playerError.textContent = "";
-
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = url;
-      video.play().catch(() => {});
-      startStreamWatch();
-      return;
-    }
-
-    if (window.Hls && Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-      state.playerHls = hls;
-      hls.loadSource(url);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
-      hls.on(Hls.Events.ERROR, (_e, data) => {
-        if (data?.fatal) {
-          closePlayer();
-        }
-      });
-      startStreamWatch();
-    }
   }
 
   async function openPlayer() {
@@ -1066,27 +1273,24 @@
       return;
     }
 
-    const res = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: "KICKMOD_FETCH_STREAM", channel: state.channel }, resolve);
-    });
-
-    if (!res?.ok || !res.url) {
-      if (res?.error === "not_started") {
-        showPlayerToast(t("playerNotStarted"));
-      } else {
-        showPlayerToast(t("playerNoUrl"));
-      }
+    const res = await fetchLiveInfo();
+    if (!res?.ok) {
+      showPlayerToast(t("playerNoUrl"));
+      return;
+    }
+    if (!res.live) {
+      showPlayerToast(t("playerNotStarted"));
       return;
     }
 
-    if (typeof res.verified === "boolean") {
-      state.channelVerified = res.verified;
-    }
     resetPlayerToDefault();
     dock.classList.remove("hidden");
     dock.setAttribute("aria-hidden", "false");
-    updatePlayerTitle(res.viewerCount);
-    startPlayback(res.url);
+    const slug = encodeURIComponent(state.channel);
+    ui.playerFrame.src = `https://player.kick.com/${slug}`;
+    ui.playerKickLink.href = `https://kick.com/${slug}`;
+    applyLiveInfo(res);
+    startStreamWatch();
   }
 
   function initPlayerDrag() {
@@ -1122,7 +1326,7 @@
     };
 
     handle.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || e.target.closest(".player-close")) {
+      if (e.button !== 0 || e.target.closest("button, a")) {
         return;
       }
       dragging = true;
@@ -1145,7 +1349,7 @@
     handle.addEventListener(
       "touchstart",
       (e) => {
-        if (e.target.closest(".player-close")) {
+        if (e.target.closest("button, a")) {
           return;
         }
         const touch = e.touches[0];
@@ -1181,22 +1385,58 @@
     await openPlayer();
   }
 
-  function copyNicknames() {
-    const names = [
+  /** Nicknames from the filtered log, one entry each, without lifted bans. */
+  function getExportNames() {
+    return [
       ...new Set(
         getFilteredLogActions()
-          .filter((a) => a.actionType === "ban")
+          .filter((a) => !a.unbannedAt)
           .map((a) => a.target)
           .filter(Boolean)
       )
     ];
-    navigator.clipboard.writeText(names.join(", ")).then(() => {
-      const prev = ui.copyNicknamesBtn.textContent;
-      ui.copyNicknamesBtn.textContent = t("copyDone");
-      setTimeout(() => {
-        ui.copyNicknamesBtn.textContent = prev;
-      }, 1500);
-    });
+  }
+
+  function setExportOpen(open) {
+    ui.exportMenu.classList.toggle("open", open);
+    ui.exportBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  async function exportToClipboard() {
+    setExportOpen(false);
+    const names = getExportNames();
+    if (!names.length) {
+      showPlayerToast(t("exportEmpty"));
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(names.join(", "));
+      showPlayerToast(t("exportCopied", { n: names.length }));
+    } catch {
+      showPlayerToast(t("copyFailed"));
+    }
+  }
+
+  function exportToTxt() {
+    setExportOpen(false);
+    const names = getExportNames();
+    if (!names.length) {
+      showPlayerToast(t("exportEmpty"));
+      return;
+    }
+    const now = new Date();
+    const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((part) => String(part).padStart(2, "0"))
+      .join("-");
+    const url = URL.createObjectURL(new Blob([names.join("\r\n") + "\r\n"], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `kickmod_${state.channel}_${date}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showPlayerToast(t("exportSaved", { n: names.length }));
   }
 
   async function switchToChannel(raw) {
@@ -1217,54 +1457,131 @@
     location.href = `${chrome.runtime.getURL("pages/kick-statistics.html")}?channel=${encodeURIComponent(slug)}`;
   }
 
-  async function init() {
-    buildCustomSelect();
+  /** A session is being collected for a real channel, so closing the tab would lose data. */
+  function isSessionActive() {
+    return Boolean(state.channel) && state.connection !== "channel_not_found";
+  }
 
-    const params = new URLSearchParams(location.search);
-    state.channel = normalizeKey(params.get("channel"));
-
-    const langData = await chrome.storage.local.get(LANG_KEY);
-    state.lang = langData[LANG_KEY] === "ru" ? "ru" : langData[LANG_KEY] === "en" ? "en" : chrome.i18n.getUILanguage().toLowerCase().startsWith("ru") ? "ru" : "en";
-
+  // Chrome shows its "Leave site?" dialog once the user has clicked or typed in this tab.
+  function armCloseGuard() {
+    window.addEventListener("pagehide", () => {
+      if (state.channel) {
+        chrome.storage.local.remove(`kickmod:liveCounts:${state.channel}`);
+      }
+    });
+    // registered before any await, so it is in place from the first moment
     window.addEventListener("beforeunload", (e) => {
+      if (!isSessionActive()) {
+        return;
+      }
       e.preventDefault();
       e.returnValue = t("leaveConfirm");
-      return e.returnValue;
+    });
+  }
+
+  const RECENT_KEY = "kickmod:recent";
+  let emailTimer = null;
+
+  async function copyEmail() {
+    let text = t("emailCopied");
+    try {
+      await navigator.clipboard.writeText("meiweif@proton.me");
+    } catch {
+      text = t("copyFailed");
+    }
+    ui.emailCopied.textContent = text;
+    ui.emailCopied.classList.add("visible");
+    clearTimeout(emailTimer);
+    emailTimer = setTimeout(() => ui.emailCopied.classList.remove("visible"), 1800);
+  }
+
+  async function rememberChannel(channel) {
+    const data = await chrome.storage.local.get(RECENT_KEY);
+    const others = (data[RECENT_KEY] || []).filter((name) => name !== channel);
+    await chrome.storage.local.set({ [RECENT_KEY]: [channel, ...others].slice(0, 12) });
+  }
+
+  /** The popup asks each open statistics tab for its numbers; only the addressed tab answers. */
+  function answerPopup() {
+    let tabId = null;
+    chrome.tabs.getCurrent().then((tab) => {
+      tabId = tab?.id ?? null;
+    });
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message?.type !== "KICKMOD_STATS_STATUS" || message.tabId !== tabId) {
+        return false;
+      }
+      const data = KickModTracker.getChannelData(state.channel);
+      sendResponse({
+        channel: state.channel,
+        connected: data.connection === "connected",
+        bans: data.actions.filter((a) => a.actionType === "ban").length,
+        timeouts: data.actions.filter((a) => a.actionType === "timeout").length
+      });
+      return false;
+    });
+  }
+
+  async function init() {
+    state.channel = normalizeKey(new URLSearchParams(location.search).get("channel"));
+    armCloseGuard();
+    answerPopup();
+
+    // Draw the whole page before the first await, so no frame ever shows placeholders.
+    // localStorage is a synchronous copy of the language; chrome.storage stays the source of truth.
+    const uiLang = chrome.i18n.getUILanguage().toLowerCase().slice(0, 2);
+    const cached = localStorage.getItem(LANG_KEY);
+    state.lang = I18N[cached] ? cached : I18N[uiLang] ? uiLang : "en";
+    buildSelects();
+    KickModUserCard.init({
+      t,
+      formatDate: (ts) =>
+        new Intl.DateTimeFormat(LOCALES[state.lang] || "en-GB", { timeZone: tz, day: "numeric", month: "long", year: "numeric" }).format(new Date(ts)),
+      formatNumber: (n) => formatViewerCount(n) ?? t("dash"),
+      findTrigger: findUserLink,
+      onProfile: (username, profile) => {
+        if (profile.verified && !verifiedUsers.has(normalizeKey(username))) {
+          verifiedUsers.add(normalizeKey(username));
+          renderLog();
+        }
+      }
     });
 
     if (!state.channel) {
       state.connection = "channel_not_found";
+    }
+    render();
+    // transitions are switched on only after the first complete frame
+    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("preload")));
+
+    const langData = await chrome.storage.local.get(LANG_KEY);
+    if (I18N[langData[LANG_KEY]] && langData[LANG_KEY] !== state.lang) {
+      state.lang = langData[LANG_KEY];
       render();
+    }
+    localStorage.setItem(LANG_KEY, state.lang);
+    await KickModNetRules.ensure();
+
+    if (!state.channel) {
       return;
     }
 
-    const track = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: "KICKMOD_BEGIN_SESSION", channel: state.channel }, resolve);
-    });
+    const begun = KickModTracker.beginPageSession(state.channel);
+    state.sessionStartedAt = begun.startedAt;
+    KickModTracker.setUpdateListener(queueRefresh);
+    const track = await KickModTracker.startTracking(state.channel);
 
     if (track?.ok) {
-      state.connection = "connected";
+      state.connection = "connecting";
+      rememberChannel(state.channel);
       state.channelVerified = Boolean(track.verified);
-      if (track.startedAt) {
-        state.sessionStartedAt = track.startedAt;
-      }
     } else if (track?.error === "channel_not_found") {
       state.connection = "channel_not_found";
     }
 
-    await refreshData(true);
+    refreshData(true);
     bindChartHover();
     initPlayerDrag();
-
-    chrome.runtime.onMessage.addListener((msg) => {
-      if (msg?.type !== "KICKMOD_SESSION_UPDATE") {
-        return;
-      }
-      if (normalizeKey(msg.channel) !== state.channel) {
-        return;
-      }
-      refreshData(false);
-    });
 
     setInterval(() => refreshData(false), 2500);
     setInterval(() => {
@@ -1275,6 +1592,11 @@
     }, 1000);
   }
 
+  ui.copyEmailBtn.addEventListener("click", copyEmail);
+  ui.toggleAll.addEventListener("click", () => {
+    state.statMode = "all";
+    render();
+  });
   ui.toggleBans.addEventListener("click", () => {
     state.statMode = "ban";
     render();
@@ -1283,11 +1605,30 @@
     state.statMode = "timeout";
     render();
   });
+  ui.logBody.addEventListener("click", (e) => {
+    const link = e.target.closest(".user-link");
+    if (link) {
+      KickModUserCard.open(link.dataset.user, link.dataset.slug, link);
+    }
+  });
   ui.searchInput.addEventListener("input", () => {
     state.search = ui.searchInput.value;
     renderLog();
   });
-  ui.copyNicknamesBtn.addEventListener("click", copyNicknames);
+  ui.exportBtn.addEventListener("click", () => setExportOpen(!ui.exportMenu.classList.contains("open")));
+  ui.exportClipboardBtn.addEventListener("click", exportToClipboard);
+  ui.exportTxtBtn.addEventListener("click", exportToTxt);
+  document.addEventListener("click", (e) => {
+    if (!ui.exportMenu.contains(e.target)) {
+      setExportOpen(false);
+    }
+  });
+  ui.exportMenu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setExportOpen(false);
+      ui.exportBtn.focus();
+    }
+  });
   ui.openPlayerBtn.addEventListener("click", togglePlayer);
   ui.closePlayerBtn?.addEventListener("click", () => closePlayer());
   ui.switchChannelBtn.addEventListener("click", () => {
@@ -1308,14 +1649,6 @@
       switchToChannel(ui.switchChannelInput.value);
     }
   });
-  ui.langBtns.forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      state.lang = btn.dataset.lang;
-      await chrome.storage.local.set({ [LANG_KEY]: state.lang });
-      render();
-    });
-  });
-
   window.addEventListener("resize", () => {
     drawActivityChart();
     hideChartTooltip();

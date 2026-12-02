@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "KickMod — 聊天与管理分析",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "追踪任意 Kick.com 频道的管理员封禁、禁言与活动。",
+    "description": "Extension description"
+  },
+  "extShortName": {
+    "message": "KickMod",
+    "description": "Short name"
+  }
+}

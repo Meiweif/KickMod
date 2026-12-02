@@ -1,0 +1,280 @@
+/*
+ * Hold Alt to freeze the chat. Kick keeps receiving and rendering messages; we keep the rows
+ * that were on screen exactly where they were, so buttons and names stay under the cursor.
+ * Only on channel pages and the stream / moderator dashboards, and never while a dialog,
+ * menu, chat drawer or reply Thread is open, or while the player is fullscreen.
+ */
+(() => {
+  const SETTING_KEY = "kickmod:altPause";
+  const LANG_KEY = "kickmod:lang";
+  const CHAT_ID = "chatroom-messages";
+  const ROW = "[data-index]";
+
+  // first path segments on kick.com that are not channels
+  const NOT_CHANNELS = new Set([
+    "browse", "following", "categories", "category", "search", "settings", "dashboard",
+    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
+    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+  ]);
+  // Radix modals and dropdowns (also Kick's bottom-sheet drawers on narrow windows)
+  const OVERLAYS = '[role="dialog"][data-state="open"], [role="menu"][data-state="open"]';
+  // In-chat drawers. Kick keeps some of them in the page while closed, collapsed to no height.
+  const DRAWERS = [
+    // the wrapper the sliding chat panels share, and the known panels by name
+    "div.absolute.inset-x-0.z-popover.h-fit",
+    "#chat-settings-panel",
+    "#rewards-panel",
+    "#drops-panel",
+    "#gift-shop-panel",
+    "#predictions-panel",
+    "#chat-rules-panel",
+    "#chat-emotes-picker-panel",
+    '[data-testid="drops-panel"]',
+    '[data-testid="gift-shop-panel"]',
+    // "You're banned from chat / Request unban" in place of the chat input (any language)
+    "div.flex.flex-col.gap-2.p-6 > div > input.bg-transparent:disabled",
+    "div.flex.flex-col.gap-2.p-4 > div > input.bg-transparent:disabled",
+    // Chatters covers the whole chat instead of sliding up
+    "div.absolute.inset-0.z-dropdown > section"
+  ].join(", ");
+  const MIN_OPEN_PX = 8;
+
+  // Kick's "Thread" drawer re-uses the chat list, id and all, and can come first on the page:
+  // its list sits right under a titled panel, the chat's own does not
+  const isThreadList = (list) =>
+    Boolean(list.parentElement?.classList.contains("flex-1") && list.parentElement.parentElement?.querySelector(":scope > div > h2"));
+  const chatLists = () => [...document.querySelectorAll(`[id="${CHAT_ID}"]`)];
+  const mainChat = () => chatLists().find((list) => !isThreadList(list)) || null;
+
+  let enabled = true;
+  let lang = "en";
+  let session = null; // { chat, anchors, observer, frame, pill, userScroll }
+  let pointer = null;
+  let pressUsed = false; // this Alt press paused the chat, even if something has released it since
+  let returning = 0; // the pending frame of the scroll back to the newest message
+
+  const isTyping = (target) =>
+    Boolean(target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
+
+  function pauseAllowedHere() {
+    const [first = "", second] = location.pathname.split("/").filter(Boolean);
+    if (location.hostname === "dashboard.kick.com") {
+      return (first === "stream" && !second) || (first === "moderator" && Boolean(second));
+    }
+    // the home page has an embedded chat too, but is not a channel page
+    return first !== "" && !NOT_CHANNELS.has(first.toLowerCase());
+  }
+
+  function isShown(element) {
+    const box = element.getBoundingClientRect();
+    return box.width > MIN_OPEN_PX && box.height > MIN_OPEN_PX && element.checkVisibility({ checkVisibilityCSS: true });
+  }
+
+  const overlayOpen = () =>
+    Boolean(document.querySelector(OVERLAYS)) || [...document.querySelectorAll(DRAWERS)].some(isShown);
+
+  const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const threadOpen = () => chatLists().some((list) => isThreadList(list) && isShown(list));
+  const canPause = () => enabled && pauseAllowedHere() && !isFullscreen() && !overlayOpen() && !threadOpen();
+
+  /** Remember where the visible rows are: nearest the cursor first, else nearest the middle. */
+  function capture() {
+    const { chat } = session;
+    const box = chat.getBoundingClientRect();
+    const rows = [...chat.querySelectorAll(ROW)]
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.bottom > box.top && rect.top < box.bottom);
+    const aim = pointer && pointer.y >= box.top && pointer.y <= box.bottom ? pointer.y : box.top + box.height / 2;
+    const distance = (rect) => (rect.top > aim ? rect.top - aim : Math.max(0, aim - rect.bottom));
+    rows.sort((a, b) => distance(a.rect) - distance(b.rect));
+    session.anchors = rows.map(({ element, rect }) => ({ element, offset: rect.top - box.top }));
+  }
+
+  /** Move the scroll position so the first surviving anchor row is where it was. */
+  function restore() {
+    if (!session || session.userScroll) {
+      return;
+    }
+    const { chat, anchors } = session;
+    const anchor = anchors.find((item) => item.element.isConnected && chat.contains(item.element));
+    if (!anchor) {
+      capture();
+      return;
+    }
+    const delta = anchor.element.getBoundingClientRect().top - chat.getBoundingClientRect().top - anchor.offset;
+    if (Math.abs(delta) >= 0.5) {
+      chat.scrollTop += delta;
+    }
+  }
+
+  function tick() {
+    if (!session) {
+      return;
+    }
+    // also when a dialog or drawer opens, or the site navigates, while Alt is held
+    if (!session.chat.isConnected || !canPause()) {
+      resume();
+      return;
+    }
+    restore();
+    placePill();
+    session.frame = requestAnimationFrame(tick);
+  }
+
+  // the user may still scroll by hand while paused: follow them, then hold the new position
+  function onWheel() {
+    if (!session) {
+      return;
+    }
+    session.userScroll = true;
+    clearTimeout(session.wheelTimer);
+    session.wheelTimer = setTimeout(() => {
+      if (session) {
+        session.userScroll = false;
+        capture();
+      }
+    }, 120);
+  }
+
+  function createPill() {
+    const host = document.createElement("div");
+    host.setAttribute("data-kickmod-paused", "");
+    host.style.cssText = "position:fixed;z-index:2147483000;transform:translate(-50%,-100%);pointer-events:none;";
+    const root = host.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = `
+      span {
+        display: block; white-space: nowrap; padding: 4px 12px; border-radius: 9999px;
+        font: 600 12px/16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #f4f6f8; background: #1b2026; border: 1px solid rgba(83,252,24,0.45);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      }
+    `;
+    const label = document.createElement("span");
+    label.setAttribute("role", "status");
+    label.dir = "auto";
+    label.textContent = KickModText.get(lang, "paused");
+    root.append(style, label);
+    // on <body>, outside Kick's own component tree
+    document.body.appendChild(host);
+    return host;
+  }
+
+  function placePill() {
+    const box = session.chat.getBoundingClientRect();
+    session.pill.style.left = `${Math.round(box.left + box.width / 2)}px`;
+    session.pill.style.top = `${Math.round(box.bottom - 8)}px`;
+  }
+
+  function pause() {
+    const chat = mainChat();
+    if (session || !chat || !canPause()) {
+      return;
+    }
+    // Alt again before the last release has finished scrolling down: stay where we are
+    cancelAnimationFrame(returning);
+    session = { chat, anchors: [], userScroll: false, pill: createPill() };
+    capture();
+    chat.dispatchEvent(new Event("kickmod:freeze-chat", { bubbles: true }));
+    session.observer = new MutationObserver(restore);
+    session.observer.observe(chat, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    chat.addEventListener("scroll", restore);
+    chat.addEventListener("wheel", onWheel, { passive: true });
+    placePill();
+    session.frame = requestAnimationFrame(tick);
+  }
+
+  function resume() {
+    if (!session) {
+      return;
+    }
+    const { chat, observer, frame, pill, wheelTimer } = session;
+    session = null;
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    clearTimeout(wheelTimer);
+    chat.removeEventListener("scroll", restore);
+    chat.removeEventListener("wheel", onWheel);
+    pill.remove();
+    chat.dispatchEvent(new Event("kickmod:thaw-chat", { bubbles: true }));
+    // back to the newest message; repeated because the list re-measures over a few frames
+    let passes = 3;
+    const toBottom = () => {
+      if (session) {
+        return;
+      }
+      chat.scrollTop = chat.scrollHeight;
+      chat.dispatchEvent(new Event("scroll"));
+      passes -= 1;
+      if (passes > 0) {
+        returning = requestAnimationFrame(toBottom);
+      }
+    };
+    toBottom();
+  }
+
+  function onKey(event) {
+    // AltGr arrives as Ctrl+Alt and types characters: leave it alone
+    if (event.key !== "Alt" || event.ctrlKey) {
+      return;
+    }
+    const down = event.type === "keydown";
+    const usable = Boolean(session) || (Boolean(mainChat()) && canPause());
+    // where pausing is off, Alt is left to the page and the browser
+    if (!usable && (down || !pressUsed)) {
+      return;
+    }
+    pressUsed = down;
+    // stops the browser menu from taking focus when Alt is released
+    if (!isTyping(event.target)) {
+      event.preventDefault();
+    }
+    if (down) {
+      pause();
+    } else {
+      resume();
+    }
+  }
+
+  window.addEventListener("keydown", onKey, true);
+  window.addEventListener("keyup", onKey, true);
+  window.addEventListener("blur", resume);
+  // Alt already held when going fullscreen: let go at once
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((type) => {
+    document.addEventListener(type, () => isFullscreen() && resume());
+  });
+  document.addEventListener("visibilitychange", () => document.hidden && resume());
+  window.addEventListener(
+    "mousemove",
+    (event) => {
+      pointer = { y: event.clientY };
+      // the keyup can get lost (another window or frame took focus)
+      if (session && !event.altKey) {
+        resume();
+      }
+    },
+    { passive: true, capture: true }
+  );
+
+  chrome.storage.local
+    .get([SETTING_KEY, LANG_KEY])
+    .then((data) => {
+      enabled = data[SETTING_KEY] !== false;
+      lang = KickModText.language(data[LANG_KEY]);
+    })
+    .catch(() => {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") {
+      return;
+    }
+    if (changes[SETTING_KEY]) {
+      enabled = changes[SETTING_KEY].newValue !== false;
+      if (!enabled) {
+        resume();
+      }
+    }
+    if (changes[LANG_KEY]) {
+      lang = KickModText.language(changes[LANG_KEY].newValue);
+    }
+  });
+})();

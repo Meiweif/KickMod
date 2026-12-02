@@ -1,0 +1,88 @@
+/* the nickname colour someone picked in KickMod; beats Kick's inline colour while it is set */
+#chatroom-messages button[data-km-color] {
+  color: var(--km-name) !important;
+}
+
+/* the KickMod "K" badge in chat, sized like Kick's own badges; its colours are in lib/look.css */
+.kickmod-user-badge {
+  align-self: center;
+  width: calc(1em * (18 / 13));
+  height: calc(1em * (18 / 13));
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* the bubble over the badge, shaped like Kick's own badge tooltips; it floats above the page */
+.kickmod-tip {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #f1ecfc;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: #17131f;
+  font: 500 14px/20px Inter, "Inter Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.kickmod-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: var(--km-arrow, 50%);
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: #f1ecfc;
+}
+
+/* no room above: the bubble goes under the badge */
+.kickmod-tip[data-below]::after {
+  top: auto;
+  bottom: 100%;
+  border-top: 0;
+  border-bottom: 5px solid #f1ecfc;
+}
+
+/*
+ * Delete / Timeout / Ban before a name: Kick lines them up by text baseline, which lifts these
+ * text-less buttons above the badges and the name. Centre them on that line instead; the negative
+ * margin keeps the 24px buttons from making the line taller than the name, which would shift it.
+ */
+#chatroom-messages [style*="--chatroom-mod-actions-display"] {
+  align-self: center !important;
+  align-items: center;
+  margin-block: -3px;
+}
+
+/* "name is typing...", in the place and style of Kick's input placeholder */
+[data-km-typing] {
+  right: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Messages highlighted by the sender's role, outlined like Kick's own mention highlight. The 1px
+ * line is an inset shadow, so it takes no room: nothing in the message moves, on hover or off.
+ */
+#chatroom-messages [data-km-role] {
+  box-sizing: border-box;
+  border-radius: 8px !important;
+  background: color-mix(in srgb, var(--km-role) 10%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--km-role) 70%, transparent) !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+/* only the tint deepens */
+#chatroom-messages [data-km-role]:hover {
+  background: color-mix(in srgb, var(--km-role) 15%, transparent) !important;
+}

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "KickMod — Sohbet ve Moderasyon Analitiği",
+    "description": "Uzantı adı"
+  },
+  "extDescription": {
+    "message": "Kick.com kanallarında yasaklama, zaman aşımı ve moderatör etkinliği istatistikleri.",
+    "description": "Uzantı açıklaması"
+  },
+  "extShortName": {
+    "message": "KickMod",
+    "description": "Kısa ad"
+  }
+}

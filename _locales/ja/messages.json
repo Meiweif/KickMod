@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "KickMod — チャット＆モデレーション分析",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Kick.com の任意のチャンネルでBAN、タイムアウト、活動を追跡します。",
+    "description": "Extension description"
+  },
+  "extShortName": {
+    "message": "KickMod",
+    "description": "Short name"
+  }
+}

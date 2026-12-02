@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "تحليلات الدردشة والإشراف — KickMod",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "تتبّع الحظر والإيقاف المؤقت ونشاط المشرفين في أي قناة على Kick.com.",
+    "description": "Extension description"
+  },
+  "extShortName": {
+    "message": "KickMod",
+    "description": "Short name"
+  }
+}

@@ -1,7 +1,9 @@
-# KickMod — Privacy Policy / Политика конфиденциальности
+# KickMod — Chat & Mod Analytics — Privacy Policy / Политика конфиденциальности
 
-**Last updated / Дата обновления:** June 5, 2026  
-**Extension version / Версия расширения:** 1.0.0
+**Last updated / Дата обновления:** December 2, 2026  
+**Extension version / Версия расширения:** 1.1.0  
+**Developer / Разработчик:** Meiweif — meiweif@proton.me  
+**Website / Сайт:** https://kickmod.dev
 
 ---
 
@@ -9,57 +11,73 @@
 
 ### Overview
 
-KickMod (“the Extension”) is a free Chrome extension that displays moderation statistics (bans, timeouts, unbans) and chat activity for a **Kick.com channel you choose**. The Extension does **not** require payment, subscription, or login to Kick or any third-party account operated by the developer.
+KickMod — Chat & Mod Analytics (“the Extension”) is a free browser extension for Chrome, Microsoft Edge and Opera that adds moderation tools, live statistics and chat improvements to [Kick.com](https://kick.com). It needs **no payment, subscription or account**, and it **never uses your Kick login**.
 
-### Data controller
+### What the Extension reads
 
-There is **no developer-operated server** that collects or stores your data. The Extension runs entirely in your browser. Network requests go only to **Kick.com**, **Pusher** (Kick chat WebSocket), and **video CDN hosts** used for live playback.
+- **Public Kick data**: public channel information, public user profiles and the channel's public chat events (messages, bans, timeouts, unbans), requested from Kick without cookies (`credentials: "omit"`). The Extension also removes any `cookie` header from its own requests to kick.com.
+- **Kick pages you open**: it reads the visible chat and page elements to add badges, colours, notices and to hide the elements you choose. Chat text is processed in your browser only and is never sent to the developer.
+- **Your public username**: read from the avatar of the account button on kick.com (its alt text), only to show your own badge and to tell the presence server who you are.
 
-### What we store on your device
+The Extension **never reads, stores or sends cookies, passwords, session tokens or any Kick authentication data.**
 
-| Data | Where | Purpose | Retention |
-|------|--------|---------|-----------|
-| UI language (`ru` or `en`) | `chrome.storage.local` under key `kickmod:lang` | Remember your language choice | Until you clear extension data or uninstall |
-| Session statistics (bans, timeouts, message counts, charts) | In-memory in the Extension service worker | Show stats for the current browser session | Cleared when the browser restarts or the service worker stops |
-| Temporary API cache (channel info, public profiles) | In-memory only | Reduce duplicate requests to Kick | Cleared with the service worker |
+### What is stored on your device
 
-We **do not** persist moderation logs, chat messages, or channel statistics to disk beyond the language preference above.
+Everything below is stored in `chrome.storage.local` in your browser and never leaves it, except where the next section says otherwise.
 
-### What we do not collect
+| Data | Purpose |
+|------|---------|
+| Interface language, on/off switches, hidden-element choices, quick-timeout length, default ban reason, smoothness level | Remember your settings |
+| Hotkey bindings and their display names | Custom hotkeys |
+| Nickname colour/effect, badge and highlight choices | Appearance of your chat name |
+| Your Kick username (as seen on the page) | Dashboard pages have no avatar, so it is remembered |
+| Recent channels, live follower/ban/timeout counts of open statistics pages | Quick access and counters |
+| Seconds spent on Kick channel pages | Decides your badge tier (Spark → Nova) |
 
-- No accounts, passwords, or payment information  
-- No analytics or advertising SDKs  
-- No data sold to third parties  
-- No upload of your statistics to the developer  
+Chat messages and moderation logs are kept in memory while a statistics page is open and are discarded when it is closed. They are not written to disk.
 
-### Network access
+### What is sent to the KickMod server (`https://api.kickmod.dev`)
 
-The Extension may contact:
+Only while the matching features are switched on and you are on a Kick channel page:
 
-- `https://kick.com` and subdomains — channel validation, public user/channel metadata, stream URLs  
-- `wss://*.pusher.com` — public Kick chat events (moderation and messages)  
-- `https://*.live-video.net` and related CDNs — HLS playback in the built-in player  
-- `https://cdn.jsdelivr.net` — **HLS.js** library loaded on the statistics page for the player only  
+- **Presence (badge, colour, tier)**: your Kick username, the channel slug, whether your badge is shown, your chosen colour/effect and your badge tier, repeated about every 15 seconds. This lets other KickMod users see your badge. Turning the badge and colour off removes you from the server immediately; otherwise the entry expires after 90 seconds.
+- **Presence list**: a request asking which KickMod users are in the channel you are viewing.
+- **Moderator typing indicator**: if you are a moderator or the broadcaster, while you type, your username and the channel are sent with a “typing” flag. **The text you type is never sent.** The entry expires after 4 seconds.
 
-Some Kick API requests use `credentials: "include"`, which may send **cookies already stored in your browser for kick.com** if you are logged in on Kick. The Extension does not read or store those cookies separately; they remain under Kick’s control.
+The server keeps this data **in memory only** (no database, no files). Your IP address is used in memory to apply a rate limit and to limit abuse, and is not linked to your username in any stored profile. Standard web-server and Cloudflare infrastructure logs (IP address, time, request path) may be kept for a short period for security and debugging. The server does not use cookies. The server does not verify usernames, so badges are cosmetic only.
+
+Your data is **not sold, shared with third parties for advertising, or used for analytics or profiling**.
+
+### Other network access
+
+- `kick.com` and its subdomains (including `web.kick.com` and `platform.kick.com`): channel lookup, public data, chat connection, stream playlist.
+- Kick's realtime chat servers over WebSocket (`wss://*.platform.kick.com`, and the provider Kick points to, such as Pusher).
+- Kick's video CDN, for the built-in player (HLS, bundled `hls.js`; no remote code is loaded).
 
 ### Permissions
 
-- **storage** — save UI language only  
-- **tabs** — open or focus the statistics page  
-- **host permissions** — connect to Kick, Pusher, and stream CDNs as described above  
+- **storage** — save your settings (see above).
+- **tabs** — open or focus the statistics page of a channel and read the address of the extension's own statistics tabs.
+- **declarativeNetRequestWithHostAccess** — set the `Origin`/`Referer` of the Extension's own requests to Kick's realtime servers and remove cookies from them. It does not affect your normal browsing.
+- **Host access** to `*.kick.com`, `wss://*.platform.kick.com` and `https://api.kickmod.dev` — the connections described above.
+
+The Extension loads **no remote code** and uses no analytics or advertising SDK.
+
+### Your choices
+
+Every feature has a switch in the popup. Uninstalling the Extension deletes its local data. To have your presence removed from the server, switch off “Show my badge” and the nickname colour, or simply leave Kick: entries expire within 90 seconds.
 
 ### Children
 
-The Extension is not directed at children under 13. We do not knowingly collect personal information from children.
+The Extension is not directed at children under 13 and does not knowingly collect their data.
 
 ### Changes
 
-We may update this policy when the Extension changes. The “Last updated” date at the top will be revised accordingly.
+If the Extension changes how it handles data, this policy and its date will be updated.
 
 ### Contact
 
-For privacy questions about KickMod, open an issue on the project’s GitHub repository or contact the publisher listed on the Chrome Web Store listing.
+Developer: **Meiweif** — **meiweif@proton.me**
 
 ---
 
@@ -67,54 +85,70 @@ For privacy questions about KickMod, open an issue on the project’s GitHub rep
 
 ### Обзор
 
-**KickMod** («Расширение») — бесплатное расширение для Chrome, которое показывает статистику модерации (баны, тайм-ауты, разбаны) и активность чата для **канала Kick.com, который вы указываете сами**. Расширение **не требует** оплаты, подписки или входа в аккаунт Kick или любой сторонний аккаунт разработчика.
+**KickMod — Chat & Mod Analytics** («Расширение») — бесплатное расширение для Chrome, Microsoft Edge и Opera, которое добавляет инструменты модерации, живую статистику и улучшения чата на [Kick.com](https://kick.com). Оплата, подписка и аккаунт **не нужны**, а ваш вход на Kick **никогда не используется**.
 
-### Кто обрабатывает данные
+### Что читает Расширение
 
-**Серверов разработчика нет** — данные не собираются и не хранятся на стороне автора. Расширение работает в вашем браузере. Сетевые запросы идут только к **Kick.com**, **Pusher** (WebSocket чата Kick) и **CDN видеопотока** для воспроизведения эфира.
+- **Публичные данные Kick**: сведения о каналах, публичные профили и публичные события чата (сообщения, баны, тайм-ауты, разбаны). Запросы идут без cookies (`credentials: "omit"`), а заголовок `cookie` из собственных запросов расширения к kick.com удаляется.
+- **Открытые страницы Kick**: видимый чат и элементы страницы читаются, чтобы добавлять значки, цвета, уведомления и скрывать выбранные вами элементы. Текст чата обрабатывается только в браузере и разработчику не отправляется.
+- **Ваш публичный никнейм**: берётся из аватара кнопки аккаунта на kick.com (его alt-текст) — чтобы показать ваш значок и сообщить серверу присутствия, кто вы.
 
-### Что сохраняется на устройстве
+Расширение **не читает, не хранит и не отправляет cookies, пароли, токены сессии и другие данные авторизации Kick.**
 
-| Данные | Где | Зачем | Срок |
-|--------|-----|-------|------|
-| Язык интерфейса (`ru` или `en`) | `chrome.storage.local`, ключ `kickmod:lang` | Запомнить выбор языка | Пока не очистите данные расширения или не удалите его |
-| Статистика сессии (баны, тайм-ауты, счётчики, графики) | В оперативной памяти service worker | Показать статистику за текущую сессию браузера | Сбрасывается при перезапуске браузера или остановке service worker |
-| Временный кэш API (канал, публичные профили) | Только в памяти | Меньше повторных запросов к Kick | Сбрасывается вместе с service worker |
+### Что хранится на устройстве
 
-Журнал модерации, сообщения чата и статистика канала **на диск не записываются** (кроме языка интерфейса).
+Всё ниже хранится в `chrome.storage.local` вашего браузера и не покидает его, кроме случаев из следующего раздела.
 
-### Чего мы не собираем
+| Данные | Зачем |
+|--------|-------|
+| Язык, переключатели, скрытые элементы, длительность быстрого тайм-аута, причина бана по умолчанию, уровень плавности | Запомнить настройки |
+| Горячие клавиши и их названия | Свои горячие клавиши |
+| Цвет/эффект ника, настройки значка и подсветки | Внешний вид имени в чате |
+| Ваш никнейм Kick (как на странице) | В дашбордах нет аватара, поэтому ник запоминается |
+| Недавние каналы, счётчики открытых страниц статистики | Быстрый доступ и счётчики |
+| Секунды на страницах каналов Kick | Определяют уровень значка (Spark → Nova) |
 
-- Нет аккаунтов, паролей и платёжных данных  
-- Нет аналитики и рекламных SDK  
-- Данные не продаются третьим лицам  
-- Статистика не отправляется разработчику  
+Сообщения чата и журналы модерации хранятся в памяти, пока открыта страница статистики, и удаляются при её закрытии. На диск они не записываются.
 
-### Сетевой доступ
+### Что отправляется на сервер KickMod (`https://api.kickmod.dev`)
 
-Расширение может обращаться к:
+Только при включённых функциях и на странице канала Kick:
 
-- `https://kick.com` и поддоменам — проверка канала, публичные данные пользователей/каналов, ссылки на поток  
-- `wss://*.pusher.com` — публичные события чата Kick (модерация и сообщения)  
-- `https://*.live-video.net` и связанным CDN — воспроизведение HLS во встроенном плеере  
-- `https://cdn.jsdelivr.net` — библиотека **HLS.js** только на странице статистики для плеера  
+- **Присутствие (значок, цвет, уровень)**: ваш никнейм Kick, канал, показывается ли значок, выбранный цвет/эффект и уровень значка — примерно каждые 15 секунд. Так другие пользователи KickMod видят ваш значок. При выключении значка и цвета запись удаляется сразу, иначе — через 90 секунд.
+- **Список присутствующих**: запрос, какие пользователи KickMod сейчас на просматриваемом канале.
+- **Индикатор набора у модераторов**: если вы модератор или стример, во время набора отправляются ваш никнейм и канал с пометкой «печатает». **Сам текст не отправляется.** Запись живёт 4 секунды.
 
-Часть запросов к Kick использует `credentials: "include"` — в браузере могут отправляться **cookies kick.com**, если вы уже вошли на Kick. Расширение отдельно не читает и не сохраняет эти cookies; ими управляет Kick.
+Сервер хранит эти данные **только в памяти** (без базы данных и файлов). IP-адрес используется в памяти для ограничения частоты запросов и защиты от злоупотреблений и не привязывается к профилю. Стандартные журналы веб-сервера и Cloudflare (IP, время, путь запроса) могут храниться короткое время для безопасности и отладки. Cookies сервер не использует. Сервер не проверяет никнеймы, поэтому значки носят декоративный характер.
+
+Данные **не продаются, не передаются третьим лицам для рекламы и не используются для аналитики или профилирования**.
+
+### Прочий сетевой доступ
+
+- `kick.com` и поддомены (включая `web.kick.com` и `platform.kick.com`): поиск канала, публичные данные, подключение к чату, плейлист потока.
+- Realtime-серверы чата Kick по WebSocket (`wss://*.platform.kick.com` и провайдер, на который указывает Kick, например Pusher).
+- Видео-CDN Kick для встроенного плеера (HLS, `hls.js` входит в пакет; удалённый код не загружается).
 
 ### Разрешения
 
-- **storage** — только язык интерфейса  
-- **tabs** — открытие и фокус страницы статистики  
-- **host_permissions** — доступ к Kick, Pusher и CDN потока, как описано выше  
+- **storage** — хранение настроек.
+- **tabs** — открыть или показать страницу статистики канала и прочитать адрес собственных вкладок статистики.
+- **declarativeNetRequestWithHostAccess** — задать `Origin`/`Referer` собственным запросам к realtime-серверам Kick и убрать из них cookies. На обычный просмотр не влияет.
+- **Доступ к хостам** `*.kick.com`, `wss://*.platform.kick.com` и `https://api.kickmod.dev` — описанные выше соединения.
+
+Удалённый код **не загружается**, аналитических и рекламных SDK нет.
+
+### Ваш выбор
+
+У каждой функции есть переключатель в окне расширения. При удалении расширения локальные данные стираются. Чтобы убрать себя с сервера, выключите «Показывать мой значок» и цвет ника или просто покиньте Kick: записи удаляются в течение 90 секунд.
 
 ### Дети
 
-Расширение не предназначено для детей младше 13 лет. Мы сознательно не собираем персональные данные детей.
+Расширение не предназначено для детей младше 13 лет и не собирает их данные сознательно.
 
 ### Изменения
 
-Политика может обновляться при изменении Расширения. Дата «Дата обновления» в начале документа будет меняться соответственно.
+При изменении обработки данных эта политика и её дата будут обновлены.
 
 ### Контакты
 
-По вопросам конфиденциальности KickMod создайте issue в репозитории GitHub проекта или свяжитесь с издателем, указанным в карточке Chrome Web Store.
+Разработчик: **Meiweif** — **meiweif@proton.me**

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "KickMod — Analiza czatu i moderacji",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Śledź bany, wyciszenia i aktywność moderatorów na dowolnym kanale Kick.com.",
+    "description": "Extension description"
+  },
+  "extShortName": {
+    "message": "KickMod",
+    "description": "Short name"
+  }
+}

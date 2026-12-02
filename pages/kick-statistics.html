@@ -1,10 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="preload">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KickMod Statistics</title>
+  <title>KickMod — Chat &amp; Mod Analytics</title>
+  <meta name="color-scheme" content="dark">
+  <!-- painted before the stylesheet arrives: no white or washed-out first frame -->
+  <style>html, body { background-color: #14181d; color: #f4f6f8; }</style>
+  <link rel="preload" href="../icons/icon128.png" as="image">
   <link rel="stylesheet" href="kick-statistics.css">
+  <!-- hold the first paint until the scripts below have filled in the page -->
+  <link rel="expect" href="#pageReady" blocking="render">
 </head>
 <body>
   <div class="app">
@@ -13,15 +19,13 @@
         <span class="brand-icon" aria-hidden="true"></span>
         <div>
           <h1 id="pageTitle">KickMod</h1>
+          <p id="brandSubtitle" class="brand-subtitle"></p>
           <p id="channelLine" class="channel-line">—</p>
         </div>
       </div>
       <div class="top-actions">
         <span id="connectionBadge" class="badge badge-warn">—</span>
-        <div class="lang-switch">
-          <button type="button" class="lang-btn" data-lang="ru">RU</button>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-        </div>
+        <div id="langDropdown" class="custom-select lang-select" data-value="en"></div>
       </div>
     </header>
 
@@ -30,7 +34,8 @@
         <div class="stat-card-head">
           <span id="statTotalLabel">—</span>
           <div class="toggle" role="group" aria-label="Action type">
-            <button type="button" id="toggleBans" class="toggle-btn active">—</button>
+            <button type="button" id="toggleAll" class="toggle-btn active">—</button>
+            <button type="button" id="toggleBans" class="toggle-btn">—</button>
             <button type="button" id="toggleTimeouts" class="toggle-btn">—</button>
           </div>
         </div>
@@ -82,7 +87,16 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <span id="logTitleText">—</span>
         </h2>
-        <button type="button" id="copyNicknamesBtn" class="ghost-btn hidden">—</button>
+        <div id="exportMenu" class="export-menu">
+          <button type="button" id="exportBtn" class="ghost-btn" aria-haspopup="menu" aria-expanded="false">
+            <span id="exportBtnText">—</span>
+            <span class="custom-select-arrow" aria-hidden="true"></span>
+          </button>
+          <div class="export-list" role="menu">
+            <button type="button" id="exportClipboardBtn" class="custom-select-option" role="menuitem">—</button>
+            <button type="button" id="exportTxtBtn" class="custom-select-option" role="menuitem">—</button>
+          </div>
+        </div>
       </div>
       <div class="log-toolbar">
         <label class="search-field">
@@ -111,20 +125,42 @@
     </section>
   </div>
 
+  <aside id="userCard" class="user-card hidden" role="dialog" aria-labelledby="userCardTitle" aria-hidden="true">
+    <div id="userCardHead" class="user-card-head">
+      <span id="userCardTitle">—</span>
+      <button type="button" id="userCardClose" class="player-close" aria-label="Close">×</button>
+    </div>
+    <div id="userCardBody" class="user-card-body"></div>
+  </aside>
+
   <div id="playerToast" class="player-toast hidden" role="status"></div>
 
   <aside id="playerDock" class="player-dock hidden" aria-hidden="true">
     <div id="playerDockDrag" class="player-dock-head">
       <span id="playerDockTitle">—</span>
+      <span id="playerLiveBadge" class="player-live">LIVE</span>
       <button type="button" id="closePlayerBtn" class="player-close" aria-label="Close">×</button>
     </div>
-    <video id="playerVideo" controls playsinline></video>
-    <p id="playerError" class="player-error hidden"></p>
+    <iframe id="playerFrame" class="player-frame" credentialless title="Kick player" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <div class="player-meta">
+      <span id="playerOnline" class="player-online" aria-live="polite">—</span>
+      <a id="playerKickLink" class="player-link" target="_blank" rel="noopener">—</a>
+    </div>
   </aside>
 
   <footer class="bottom-bar">
     <div class="bottom-left">
+      <div class="project-links">
+        <a id="githubLink" class="icon-link" href="https://github.com/Meiweif/KickMod" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+          <span class="icon-mask icon-mask--github" aria-hidden="true"></span>
+        </a>
+        <button type="button" id="copyEmailBtn" class="icon-link" aria-label="meiweif@proton.me" title="meiweif@proton.me">
+          <span class="icon-mask icon-mask--mail" aria-hidden="true"></span>
+        </button>
+        <span id="emailCopied" class="copy-bubble" role="status"></span>
+      </div>
       <p id="sessionMessagesLine">—</p>
+      <p id="uniqueChattersLine">—</p>
       <p id="sessionTimeLine">—</p>
     </div>
     <div class="bottom-right">
@@ -146,7 +182,15 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
+  <script src="../lib/constants.js"></script>
+  <script src="../lib/languages.js"></script>
+  <script src="../lib/net-rules.js"></script>
+  <script src="../lib/kick-api.js"></script>
+  <script src="../lib/moderation-parser.js"></script>
+  <script src="../lib/tracker.js"></script>
+  <script src="user-card.js"></script>
+  <script src="kick-statistics-i18n.js"></script>
   <script src="kick-statistics.js"></script>
+  <div id="pageReady" hidden></div>
 </body>
 </html>

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "KickMod — Análisis de chat y moderación",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Sigue baneos, expulsiones y actividad de moderadores en cualquier canal de Kick.com.",
+    "description": "Extension description"
+  },
+  "extShortName": {
+    "message": "KickMod",
+    "description": "Short name"
+  }
+}

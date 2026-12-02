@@ -1,0 +1,93 @@
+/*
+ * Optional hiding of Kick interface elements. kick-declutter.js switches each item on by
+ * setting an attribute on <html>; without the attribute nothing here applies.
+ */
+
+/* channel header buttons */
+html[data-km-hide-follow] [data-testid="follow-button"],
+html[data-km-hide-follow] [data-testid="unfollow-button"],
+html[data-km-hide-giftsubs] [data-testid="gift-sub-button"],
+html[data-km-hide-subscribe] [data-testid="sub-button"] {
+  display: none !important;
+}
+
+/* chat input icons */
+html[data-km-hide-channelpoints] [data-testid="channel-points-button"],
+html[data-km-hide-channelpoints] [data-testid="channel-points-loading-button"],
+html[data-km-hide-channelpoints] [data-testid="channel-points-error-button"],
+html[data-km-hide-kicks] [data-testid="gift-shop-button"],
+html[data-km-hide-drops] [data-testid="drops-panel-button"] {
+  display: none !important;
+}
+
+/* chat mode notes above the input (marked by the script) */
+html[data-km-hide-followersonly] [data-km-mode-notice="followers"],
+html[data-km-hide-slowmode] [data-km-mode-notice="slow"],
+html[data-km-hide-connecting] [data-km-mode-notice="connecting"] {
+  display: none !important;
+}
+
+/* pinned chat message and its minimised pin button; both float above the chat */
+html[data-km-hide-pinnedbanner] [data-testid="pinned-message-modal"],
+html[data-km-hide-pinnedbanner] div.z-absolute.h-fit.w-fit[data-variant] {
+  display: none !important;
+}
+
+/* hover actions on a message: Pin and Delete (the inline "Delete message" icon is different) */
+html[data-km-hide-pinicon] #chatroom-messages button[aria-label="Pin"],
+html[data-km-hide-pinicon] #chatroom-messages button[aria-label="Закрепить"],
+html[data-km-hide-pinicon] #chatroom-messages button[aria-label="Sabitle"],
+html[data-km-hide-pinicon] #chatroom-messages button[title="Pin"],
+html[data-km-hide-deleteicon] #chatroom-messages button[aria-label="Delete"],
+html[data-km-hide-deleteicon] #chatroom-messages button[aria-label="Удалить"],
+html[data-km-hide-deleteicon] #chatroom-messages button[aria-label="Sil"],
+html[data-km-hide-deleteicon] #chatroom-messages button[title="Delete"] {
+  display: none !important;
+}
+
+/* left sidebar sections, told apart by their channel rows' test ids (the same in every language) */
+html[data-km-hide-similarchannels] section[class*="group/section"]:has([data-testid^="sidebar-similar-channel-"]),
+html[data-km-hide-recommended] section[class*="group/section"]:has([data-testid^="sidebar-recommended-channel-"]),
+/* its "Show more / Collapse" row sits outside the section */
+html[data-km-hide-recommended] div:has(> [data-testid^="sidebar-show-more-recommended"]),
+html[data-km-hide-recommended] div:has(> [data-testid="sidebar-show-less-recommended"]) {
+  display: none !important;
+}
+
+/* prediction banner above the chat, with its card */
+html[data-km-hide-prediction] div.bg-surface-bg-highest:has(> [aria-controls="prediction-details"]),
+html[data-km-hide-prediction] [role="button"][aria-controls="prediction-details"],
+html[data-km-hide-prediction] div.flex.min-h-\[56px\].w-full.items-center.justify-between.gap-2.overflow-hidden.p-4 {
+  display: none !important;
+}
+
+/* strip of recently sent KICKs */
+html[data-km-hide-kicksbanner] div:has(> div.group > div button[class*="max-w-[106px]"]),
+html[data-km-hide-kicksbanner] button.relative.flex.h-\[36px\][class*="max-w-[106px]"] {
+  display: none !important;
+}
+
+/* top gifters strip */
+html[data-km-hide-gifterboard] div:has(> button[aria-label="Expand leaderboard"]),
+html[data-km-hide-gifterboard] div.flex.w-max.min-w-full.flex-row.flex-nowrap.items-center.justify-center.gap-4 {
+  display: none !important;
+}
+
+/* the floating "N new messages" button; the chat still scrolls and catches up on its own */
+html[data-km-hide-newmessages] button[data-km-new-messages] {
+  display: none !important;
+}
+
+/*
+ * Quick emotes above the chat input. Kick animates a wrapper to 28px plus padding around the row,
+ * so the wrapper goes too (and anything that holds nothing but it): no gap is left behind.
+ */
+html[data-km-hide-quickemotes] #quick-emotes-holder,
+html[data-km-hide-quickemotes] div:has(> #quick-emotes-holder:only-child),
+html[data-km-hide-quickemotes] div.flex.h-7.max-h-7.w-full.max-w-full.flex-wrap.items-center.overflow-hidden {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
