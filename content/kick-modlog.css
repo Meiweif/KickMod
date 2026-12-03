@@ -1,0 +1,22 @@
+/* the "Public moderation feed": restored deleted messages */
+
+/* Kick's "Deleted by a moderator" gives way to the message itself */
+#chatroom-messages [data-km-replaced] {
+  display: none !important;
+}
+
+#chatroom-messages [data-km-deleted] > .line-through {
+  opacity: 0.6;
+}
+
+/* a removed link stays readable but cannot be followed */
+#chatroom-messages [data-km-deleted] > .line-through a {
+  pointer-events: none;
+}
+
+#chatroom-messages [data-km-deleted] > [data-km-label] {
+  margin-left: 4px;
+  font-size: calc(var(--chatroom-font-size) - 2px);
+  font-weight: 600;
+  white-space: nowrap;
+}

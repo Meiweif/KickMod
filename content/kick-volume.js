@@ -13,7 +13,7 @@
   const NOTE_MS = 1000;
   const FADE_MS = 250;
 
-  let enabled = true;
+  let enabled = false;
   let lang = "en";
   let travelled = 0;
   let target = null; // the video being adjusted
@@ -106,7 +106,7 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
-      enabled = data[SETTING_KEY] !== false;
+      enabled = data[SETTING_KEY] === true;
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {});
@@ -115,7 +115,7 @@
       return;
     }
     if (changes[SETTING_KEY]) {
-      enabled = changes[SETTING_KEY].newValue !== false;
+      enabled = changes[SETTING_KEY].newValue === true;
     }
     if (changes[LANG_KEY]) {
       lang = KickModText.language(changes[LANG_KEY].newValue);

@@ -21,7 +21,7 @@
   ]);
 
   const HIDE_KEY = "kickmod:hide";
-  let enabled = true;
+  let enabled = false;
   let followHidden = false; // the popup hides Follow: use the top bar at once
   let lang = "en";
   let counts = null; // { channel, bans, timeouts }
@@ -243,7 +243,7 @@
   async function start() {
     try {
       const data = await chrome.storage.local.get([SETTING_KEY, LANG_KEY, HIDE_KEY]);
-      enabled = data[SETTING_KEY] !== false;
+      enabled = data[SETTING_KEY] === true;
       followHidden = hidesFollow(data[HIDE_KEY]);
       lang = KickModText.language(data[LANG_KEY]);
     } catch {
@@ -269,7 +269,7 @@
         draw();
       }
       if (changes[SETTING_KEY]) {
-        enabled = changes[SETTING_KEY].newValue !== false;
+        enabled = changes[SETTING_KEY].newValue === true;
         poll();
       }
       if (changes[LANG_KEY]) {

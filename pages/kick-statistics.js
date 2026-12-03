@@ -72,6 +72,7 @@
       statusSuspended: "Отстранен",
       statusExpired: "Истек",
       statusUnbanned: "Разбанен",
+      statusDeleted: "Удалено",
       noMessage: "—",
       durationBan: "перманентный бан",
       durationTimeout: "тайм-аут на {n} мин",
@@ -173,6 +174,7 @@
       statusSuspended: "Suspended",
       statusExpired: "Expired",
       statusUnbanned: "Unbanned",
+      statusDeleted: "Deleted",
       noMessage: "—",
       durationBan: "permanent ban",
       durationTimeout: "timeout for {n} min",
@@ -274,6 +276,7 @@
       statusSuspended: "Uzaklaştırıldı",
       statusExpired: "Süresi doldu",
       statusUnbanned: "Yasağı kaldırıldı",
+      statusDeleted: "Silindi",
       noMessage: "—",
       durationBan: "kalıcı yasak",
       durationTimeout: "{n} dk zaman aşımı",
@@ -323,6 +326,7 @@
     channelVerified: false,
     lang: "en",
     actions: [],
+    deletions: [],
     minuteBuckets: [],
     messageCount: 0,
     uniqueChatters: 0,
@@ -530,6 +534,9 @@
   }
 
   function getActionStatus(action) {
+    if (action.actionType === "delete") {
+      return "deleted";
+    }
     if (action.unbannedAt) {
       return "unbanned";
     }
@@ -551,7 +558,8 @@
       banned: "statusBanned",
       suspended: "statusSuspended",
       expired: "statusExpired",
-      unbanned: "statusUnbanned"
+      unbanned: "statusUnbanned",
+      deleted: "statusDeleted"
     };
     return t(map[status] || "statusExpired");
   }
@@ -561,7 +569,8 @@
       banned: "status-banned",
       suspended: "status-suspended",
       expired: "status-expired",
-      unbanned: "status-unbanned"
+      unbanned: "status-unbanned",
+      deleted: "status-deleted"
     };
     return map[status] || "status-expired";
   }
@@ -570,7 +579,7 @@
     if (action.actionType === "ban") {
       return t("durationBan");
     }
-    const sec = Number(action.durationSeconds);
+    const sec = Number(action.durationSeconds); // a deleted message has none
     if (!Number.isFinite(sec) || sec <= 0) {
       return t("dash");
     }
@@ -616,7 +625,8 @@
   }
 
   function getFilteredLogActions() {
-    let list = filterByStatMode([...state.actions]);
+    // deleted messages are listed under "All" only; the numbers above count bans and timeouts
+    let list = state.statMode === "all" ? [...state.actions, ...state.deletions] : filterByStatMode(state.actions);
     const q = state.search.trim().toLowerCase();
 
     if (q) {
@@ -1121,6 +1131,7 @@
       return;
     }
     state.actions = data.actions || [];
+    state.deletions = data.deletions || [];
     state.messageCount = data.messageCount || 0;
     state.uniqueChatters = data.uniqueChatters || 0;
     state.minuteBuckets = data.minuteBuckets || [];
@@ -1390,7 +1401,7 @@
     return [
       ...new Set(
         getFilteredLogActions()
-          .filter((a) => !a.unbannedAt)
+          .filter((a) => !a.unbannedAt && a.actionType !== "delete")
           .map((a) => a.target)
           .filter(Boolean)
       )

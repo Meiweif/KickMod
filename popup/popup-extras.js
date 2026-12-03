@@ -16,6 +16,7 @@ const EXTRA_KEYS = {
   wheelVolume: "kickmod:wheelVolume",
   modLog: "kickmod:modLog",
   typing: "kickmod:typingIndicator",
+  sevenTv: "kickmod:sevenTv",
   activeSeconds: "kickmod:activeSeconds"
 };
 
@@ -197,14 +198,15 @@ function renderColor() {
 function applyExtras(data) {
   const fallback = data[EXTRA_KEYS.oldBadge] !== false;
   byId("playerToggle").checked = data[EXTRA_KEYS.player] !== false;
-  byId("wheelVolumeToggle").checked = data[EXTRA_KEYS.wheelVolume] !== false;
-  byId("hideNewToggle").checked = data[EXTRA_KEYS.hideNew] === true;
+  byId("wheelVolumeToggle").checked = data[EXTRA_KEYS.wheelVolume] === true;
+  byId("hideNewToggle").checked = data[EXTRA_KEYS.hideNew] !== false;
   byId("smoothToggle").checked = data[EXTRA_KEYS.smooth] === true;
   const level = Number.isInteger(data[EXTRA_KEYS.smoothLevel]) ? data[EXTRA_KEYS.smoothLevel] : 5;
   byId("smoothLevel").value = String(Math.min(10, Math.max(1, level)));
   renderSmooth();
-  byId("modLogToggle").checked = data[EXTRA_KEYS.modLog] !== false;
-  byId("typingToggle").checked = data[EXTRA_KEYS.typing] !== false;
+  byId("sevenTvToggle").checked = data[EXTRA_KEYS.sevenTv] !== false;
+  byId("modLogToggle").checked = data[EXTRA_KEYS.modLog] === true;
+  byId("typingToggle").checked = data[EXTRA_KEYS.typing] === true;
   byId("showOwnToggle").checked = data[EXTRA_KEYS.showOwn] ?? fallback;
   byId("showOthersToggle").checked = data[EXTRA_KEYS.showOthers] ?? fallback;
   byId("colorToggle").checked = Boolean(data[EXTRA_KEYS.colorOn]);
@@ -227,6 +229,7 @@ function renderExtraText() {
     hideNewLabel: "hideNew",
     smoothLabel: "smooth",
     wheelVolumeLabel: "wheelVolume",
+    sevenTvLabel: "sevenTv",
     modLogLabel: "modLog",
     typingLabel: "typing",
     typingHint: "typingHint",
@@ -283,11 +286,12 @@ const BACKUP = {
   },
   chat: {
     "kickmod:altPause": flag(true),
-    "kickmod:hideNewMessages": flag(false),
+    "kickmod:hideNewMessages": flag(true),
     "kickmod:smooth": flag(false),
+    "kickmod:sevenTv": flag(true),
     "kickmod:smoothLevel": { fallback: 5, valid: (value) => Number.isInteger(value) && value >= 1 && value <= 10 },
     "kickmod:headerButton": flag(true),
-    "kickmod:followCounter": flag(true),
+    "kickmod:followCounter": flag(false),
     "kickmod:highlight": {
       fallback: {},
       valid: (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.values(value).every(isBoolean),
@@ -300,8 +304,8 @@ const BACKUP = {
       valid: (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 10080)
     },
     "kickmod:banReason": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 100 },
-    "kickmod:modLog": flag(true),
-    "kickmod:typingIndicator": flag(true)
+    "kickmod:modLog": flag(false),
+    "kickmod:typingIndicator": flag(false)
   },
   badge: {
     "kickmod:badgeShowOwn": flag(true),
@@ -318,7 +322,7 @@ const BACKUP = {
   },
   player: {
     "kickmod:playerControls": flag(true),
-    "kickmod:wheelVolume": flag(true),
+    "kickmod:wheelVolume": flag(false),
     "kickmod:lang": { fallback: "en", valid: (value) => Object.hasOwn(KickModLang.LOCALES, value) }
   }
 };
@@ -421,6 +425,7 @@ function wireExtras() {
     wheelVolumeToggle: EXTRA_KEYS.wheelVolume,
     modLogToggle: EXTRA_KEYS.modLog,
     typingToggle: EXTRA_KEYS.typing,
+    sevenTvToggle: EXTRA_KEYS.sevenTv,
     showOwnToggle: EXTRA_KEYS.showOwn,
     showOthersToggle: EXTRA_KEYS.showOthers,
     colorToggle: EXTRA_KEYS.colorOn

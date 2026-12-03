@@ -61,6 +61,15 @@
   margin-block: -3px;
 }
 
+/*
+ * Kick's "(Deleted)" / "(Banned)" label stays where Kick puts it, right after the message's last
+ * word; we only keep it in one piece and without a box behind it.
+ */
+#chatroom-messages span.line-through + span.font-semibold {
+  background: transparent !important;
+  white-space: nowrap;
+}
+
 /* "name is typing...", in the place and style of Kick's input placeholder */
 [data-km-typing] {
   right: 8px;
@@ -73,7 +82,7 @@
  * Messages highlighted by the sender's role, outlined like Kick's own mention highlight. The 1px
  * line is an inset shadow, so it takes no room: nothing in the message moves, on hover or off.
  */
-#chatroom-messages [data-km-role] {
+html:not([data-km-home]) #chatroom-messages [data-km-role] {
   box-sizing: border-box;
   border-radius: 8px !important;
   background: color-mix(in srgb, var(--km-role) 10%, transparent) !important;
@@ -84,6 +93,6 @@
 }
 
 /* only the tint deepens */
-#chatroom-messages [data-km-role]:hover {
+html:not([data-km-home]) #chatroom-messages [data-km-role]:hover {
   background: color-mix(in srgb, var(--km-role) 15%, transparent) !important;
 }

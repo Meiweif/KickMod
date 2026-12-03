@@ -2,13 +2,14 @@
  * Hold Alt to freeze the chat. Kick keeps receiving and rendering messages; we keep the rows
  * that were on screen exactly where they were, so buttons and names stay under the cursor.
  * Only on channel pages and the stream / moderator dashboards, and never while a dialog,
- * menu, chat drawer or reply Thread is open, or while the player is fullscreen.
+ * menu, chat drawer, reply Thread or KickMod's emote picker is open, or while the player is fullscreen.
  */
 (() => {
   const SETTING_KEY = "kickmod:altPause";
   const LANG_KEY = "kickmod:lang";
   const CHAT_ID = "chatroom-messages";
   const ROW = "[data-index]";
+  const BOTTOM_PX = 10; // what Kick itself counts as the bottom
 
   // first path segments on kick.com that are not channels
   const NOT_CHANNELS = new Set([
@@ -16,8 +17,8 @@
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
     "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
-  // Radix modals and dropdowns (also Kick's bottom-sheet drawers on narrow windows)
-  const OVERLAYS = '[role="dialog"][data-state="open"], [role="menu"][data-state="open"]';
+  // Radix modals and dropdowns (also Kick's bottom-sheet drawers on narrow windows), and our emote picker
+  const OVERLAYS = '[role="dialog"][data-state="open"], [role="menu"][data-state="open"], .km-7tv-panel';
   // In-chat drawers. Kick keeps some of them in the page while closed, collapsed to no height.
   const DRAWERS = [
     // the wrapper the sliding chat panels share, and the known panels by name
@@ -38,6 +39,7 @@
     "div.absolute.inset-0.z-dropdown > section"
   ].join(", ");
   const MIN_OPEN_PX = 8;
+  const CHECK_MS = 100; // how often a held pause looks for a dialog, drawer or navigation
 
   // Kick's "Thread" drawer re-uses the chat list, id and all, and can come first on the page:
   // its list sits right under a titled panel, the chat's own does not
@@ -48,7 +50,8 @@
 
   let enabled = true;
   let lang = "en";
-  let session = null; // { chat, anchors, observer, frame, pill, userScroll }
+  let session = null; // { chat, anchors, observer, frame, checkedAt, userScroll, held }
+  let pill = null; // { host, label, left, top }: made once, then only shown and hidden
   let pointer = null;
   let pressUsed = false; // this Alt press paused the chat, even if something has released it since
   let returning = 0; // the pending frame of the scroll back to the newest message
@@ -112,14 +115,19 @@
     }
   }
 
-  function tick() {
+  function tick(now) {
     if (!session) {
       return;
     }
     // also when a dialog or drawer opens, or the site navigates, while Alt is held
-    if (!session.chat.isConnected || !canPause()) {
+    // (searching the whole page for those costs too much to do on every frame)
+    const check = now - session.checkedAt >= CHECK_MS;
+    if (!session.chat.isConnected || (check && !canPause())) {
       resume();
       return;
+    }
+    if (check) {
+      session.checkedAt = now;
     }
     restore();
     placePill();
@@ -144,7 +152,7 @@
   function createPill() {
     const host = document.createElement("div");
     host.setAttribute("data-kickmod-paused", "");
-    host.style.cssText = "position:fixed;z-index:2147483000;transform:translate(-50%,-100%);pointer-events:none;";
+    host.style.cssText = "position:fixed;z-index:2147483000;transform:translate(-50%,-100%);pointer-events:none;visibility:hidden;";
     const root = host.attachShadow({ mode: "open" });
     const style = document.createElement("style");
     style.textContent = `
@@ -158,17 +166,35 @@
     const label = document.createElement("span");
     label.setAttribute("role", "status");
     label.dir = "auto";
-    label.textContent = KickModText.get(lang, "paused");
     root.append(style, label);
-    // on <body>, outside Kick's own component tree
-    document.body.appendChild(host);
-    return host;
+    return { host, label, left: "", top: "" };
   }
 
+  // written only on a change: with DevTools open every DOM write is costly
   function placePill() {
     const box = session.chat.getBoundingClientRect();
-    session.pill.style.left = `${Math.round(box.left + box.width / 2)}px`;
-    session.pill.style.top = `${Math.round(box.bottom - 8)}px`;
+    const left = `${Math.round(box.left + box.width / 2)}px`;
+    const top = `${Math.round(box.bottom - 8)}px`;
+    if (pill.left !== left) {
+      pill.host.style.left = pill.left = left;
+    }
+    if (pill.top !== top) {
+      pill.host.style.top = pill.top = top;
+    }
+  }
+
+  function showPill() {
+    pill ||= createPill();
+    const text = KickModText.get(lang, "paused");
+    if (pill.label.textContent !== text) {
+      pill.label.textContent = text;
+    }
+    // on <body>, outside Kick's own component tree; it stays there between presses
+    if (!pill.host.isConnected) {
+      document.body.appendChild(pill.host);
+    }
+    placePill();
+    pill.host.style.visibility = "visible";
   }
 
   function pause() {
@@ -178,14 +204,16 @@
     }
     // Alt again before the last release has finished scrolling down: stay where we are
     cancelAnimationFrame(returning);
-    session = { chat, anchors: [], userScroll: false, pill: createPill() };
+    // how the list stood, so a release with nothing new can leave it exactly there
+    const held = { top: chat.scrollTop, height: chat.scrollHeight, client: chat.clientHeight };
+    session = { chat, anchors: [], userScroll: false, checkedAt: performance.now(), held };
     capture();
     chat.dispatchEvent(new Event("kickmod:freeze-chat", { bubbles: true }));
     session.observer = new MutationObserver(restore);
     session.observer.observe(chat, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
     chat.addEventListener("scroll", restore);
     chat.addEventListener("wheel", onWheel, { passive: true });
-    placePill();
+    showPill();
     session.frame = requestAnimationFrame(tick);
   }
 
@@ -193,15 +221,26 @@
     if (!session) {
       return;
     }
-    const { chat, observer, frame, pill, wheelTimer } = session;
+    const { chat, observer, frame, wheelTimer, held } = session;
     session = null;
     observer.disconnect();
     cancelAnimationFrame(frame);
     clearTimeout(wheelTimer);
     chat.removeEventListener("scroll", restore);
     chat.removeEventListener("wheel", onWheel);
-    pill.remove();
+    pill.host.style.visibility = "hidden";
     chat.dispatchEvent(new Event("kickmod:thaw-chat", { bubbles: true }));
+    // At the bottom before and nothing has changed: do not scroll. The list can rest a few pixels
+    // short of its very end (a row that grew after Kick scrolled), and snapping there is a jump.
+    // The same test is in kick-chat-pause-page.js, which holds Kick back from doing it too.
+    const still =
+      held.height - held.top - held.client < BOTTOM_PX &&
+      Math.abs(chat.scrollTop - held.top) < 1 &&
+      chat.scrollHeight === held.height &&
+      chat.clientHeight === held.client;
+    if (still) {
+      return;
+    }
     // back to the newest message; repeated because the list re-measures over a few frames
     let passes = 3;
     const toBottom = () => {
@@ -252,6 +291,10 @@
   window.addEventListener(
     "mousemove",
     (event) => {
+      // Home, Browse, ...: nothing to pause, nothing to remember
+      if (!session && !pauseAllowedHere()) {
+        return;
+      }
       pointer = { y: event.clientY };
       // the keyup can get lost (another window or frame took focus)
       if (session && !event.altKey) {

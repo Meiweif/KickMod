@@ -1,10 +1,15 @@
-importScripts(
-  "../lib/constants.js",
-  "../lib/languages.js",
-  "../lib/net-rules.js",
-  "../lib/kick-api.js",
-  "../lib/moderation-parser.js"
-);
+// Chrome, Edge and Opera run this as a service worker and load the rest here. Firefox runs it as a
+// background page, which has no importScripts: its manifest lists these files itself.
+if (typeof importScripts === "function") {
+  importScripts(
+    "../lib/constants.js",
+    "../lib/languages.js",
+    "../lib/net-rules.js",
+    "../lib/kick-api.js",
+    "../lib/moderation-parser.js",
+    "seventv.js"
+  );
+}
 
 const openingChannels = new Set();
 
@@ -108,6 +113,11 @@ async function channelCounts(channel) {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const type = message?.type;
 
+  if (type === "KICKMOD_7TV_SETS") {
+    KickMod7tv.sets(message.channel).then(sendResponse, () => sendResponse(null));
+    return true;
+  }
+
   if (type === "KICKMOD_BADGE_SYNC") {
     badgeSync(message).then(sendResponse);
     return true;
@@ -207,7 +217,41 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   return false;
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+// Several switches now start off. People who had KickMod before keep what they were seeing: on
+// the update, whatever they never saved is written down once with the old default.
+const DEFAULTS_KEY = "kickmod:defaultsVersion";
+const OLD_DEFAULTS = {
+  "kickmod:followCounter": true,
+  "kickmod:wheelVolume": true,
+  "kickmod:modLog": true,
+  "kickmod:typingIndicator": true,
+  "kickmod:hideNewMessages": false
+};
+const OLD_HIGHLIGHT = { staff: true, broadcaster: true, moderator: true, vip: true, og: true, founder: false, verified: false };
+const HIGHLIGHT_KEY = "kickmod:highlight";
+
+async function keepOldDefaults(reason) {
+  if (reason !== "install" && reason !== "update") {
+    return;
+  }
+  const data = await chrome.storage.local.get([DEFAULTS_KEY, HIGHLIGHT_KEY, ...Object.keys(OLD_DEFAULTS)]);
+  if (data[DEFAULTS_KEY]) {
+    return;
+  }
+  const write = { [DEFAULTS_KEY]: 2 };
+  if (reason === "update") {
+    Object.entries(OLD_DEFAULTS).forEach(([key, value]) => {
+      if (data[key] === undefined) {
+        write[key] = value;
+      }
+    });
+    write[HIGHLIGHT_KEY] = { ...OLD_HIGHLIGHT, ...data[HIGHLIGHT_KEY] };
+  }
+  await chrome.storage.local.set(write);
+}
+
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  keepOldDefaults(reason).catch(() => {});
   chrome.storage.local.get(KickModConstants.LANG_KEY, (data) => {
     if (!data[KickModConstants.LANG_KEY]) {
       const lang = KickModLang.resolve(chrome.i18n.getUILanguage());

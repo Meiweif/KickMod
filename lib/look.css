@@ -1,0 +1,102 @@
+/* Shared by chat and the popup; see look.js. */
+
+/* ---------- nickname effects ---------- */
+/* each gradient holds its colour run twice, so sliding it by one run loops without a seam */
+[data-km-fx="aurora"], [data-fx-swatch="aurora"] {
+  --km-fx: linear-gradient(100deg, #2dffc4, #b4ff5a, #6f86ff, #2dffc4, #b4ff5a, #6f86ff, #2dffc4);
+  --km-glow: rgba(45, 255, 196, 0.45);
+}
+[data-km-fx="ember"], [data-fx-swatch="ember"] {
+  --km-fx: linear-gradient(100deg, #ff4d6d, #ff9f1c, #ffe66d, #ff4d6d, #ff9f1c, #ffe66d, #ff4d6d);
+  --km-glow: rgba(255, 128, 60, 0.5);
+}
+[data-km-fx="tide"], [data-fx-swatch="tide"] {
+  --km-fx: linear-gradient(100deg, #19e3ff, #4d7cff, #b07bff, #19e3ff, #4d7cff, #b07bff, #19e3ff);
+  --km-glow: rgba(77, 124, 255, 0.5);
+}
+[data-km-fx="orchid"], [data-fx-swatch="orchid"] {
+  --km-fx: linear-gradient(100deg, #ff5fd2, #ffc1ee, #9a7bff, #ff5fd2, #ffc1ee, #9a7bff, #ff5fd2);
+  --km-glow: rgba(255, 95, 210, 0.45);
+}
+[data-km-fx="ultraviolet"], [data-fx-swatch="ultraviolet"] {
+  --km-fx: linear-gradient(100deg, #8b6cff, #f45cff, #54f2f2, #8b6cff, #f45cff, #54f2f2, #8b6cff);
+  --km-glow: rgba(160, 108, 255, 0.65);
+}
+[data-km-fx="glacier"], [data-fx-swatch="glacier"] {
+  --km-fx: linear-gradient(100deg, #ffffff, #a9d8ff, #5fa8e8, #ffffff, #a9d8ff, #5fa8e8, #ffffff);
+  --km-glow: rgba(150, 205, 255, 0.45);
+}
+
+[data-km-fx] {
+  background-image: var(--km-fx) !important;
+  background-size: 200% 100%;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 4px var(--km-glow));
+  animation: km-name-flow 4s linear infinite;
+}
+
+/* a slower, breathing glow */
+[data-km-fx="ultraviolet"] {
+  animation: km-name-flow 5s linear infinite, km-name-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes km-name-flow {
+  from { background-position: 0 0; }
+  to { background-position: 100% 0; }
+}
+
+@keyframes km-name-pulse {
+  50% { filter: drop-shadow(0 0 8px var(--km-glow)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-km-fx] { animation: none !important; }
+}
+
+/* ---------- the badge, one transparent PNG per tier (icons/badges; see scripts/extract-badges.py) ----------
+ * On kick.com a relative url() would resolve against the page, so kick-user-badge.js sets
+ * --km-badge-N to the extension's own addresses; the popup uses the relative fallback. */
+.km-tier {
+  display: inline-block;
+  flex: none;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+/* Scout */
+.km-tier[data-km-tier="0"] {
+  background-image: var(--km-badge-0, url("../icons/badges/scout.png"));
+}
+
+/* Hyper */
+.km-tier[data-km-tier="1"] {
+  background-image: var(--km-badge-1, url("../icons/badges/hyper.png"));
+}
+
+/* Mod */
+.km-tier[data-km-tier="2"] {
+  background-image: var(--km-badge-2, url("../icons/badges/mod.png"));
+}
+
+/* Godmode */
+.km-tier[data-km-tier="3"] {
+  background-image: var(--km-badge-3, url("../icons/badges/godmode.png"));
+}
+
+/* Godmode: a slow warm shimmer */
+.km-tier[data-km-tier="3"] {
+  animation: km-badge-shimmer 3.6s ease-in-out infinite;
+}
+
+@keyframes km-badge-shimmer {
+  50% { filter: brightness(1.12) drop-shadow(0 0 2px rgba(255, 150, 0, 0.5)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .km-tier[data-km-tier="3"] { animation: none; }
+}

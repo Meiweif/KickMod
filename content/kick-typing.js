@@ -2,9 +2,10 @@
  * "name is typing..." for moderators and the channel owner. While one of them writes, their name
  * and the channel (never the text) go to the badge server; the others see it in their empty chat
  * box, where "Send a message" stands. Channel and username come from kick-user-badge.js.
+ * With the switch off nothing is sent and nothing is asked for or shown.
  */
 (() => {
-  const SETTING_KEY = "kickmod:typingIndicator"; // whether to show others
+  const SETTING_KEY = "kickmod:typingIndicator"; // the switch: show others, and tell them about you
   const LANG_KEY = "kickmod:lang";
   const INPUT = '[data-testid="chat-input"]';
   // Kick renders these only for people who can moderate the chat
@@ -16,7 +17,7 @@
   const POLL_MS = 4000; // the server allows 45 requests a minute
   const MAX_NAMES = 3;
 
-  let show = true;
+  let show = false;
   let lang = "en";
   let others = [];
   let lastText = "";
@@ -41,7 +42,12 @@
 
   const send = (message) => chrome.runtime.sendMessage(message).catch(() => null);
 
+  /** The only place your own typing leaves the browser. */
   function report(channel, typing) {
+    if (!show) {
+      typingIn = null; // not even a "stopped": the server forgets an old one by itself
+      return;
+    }
     const username = KickModChat.name();
     if (username) {
       send({ type: "KICKMOD_TYPING_SEND", channel, username, typing });
@@ -166,7 +172,7 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
-      show = data[SETTING_KEY] !== false;
+      show = data[SETTING_KEY] === true;
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {});
@@ -175,7 +181,7 @@
       return;
     }
     if (changes[SETTING_KEY]) {
-      show = changes[SETTING_KEY].newValue !== false;
+      show = changes[SETTING_KEY].newValue === true;
       render();
     }
     if (changes[LANG_KEY]) {

@@ -58,6 +58,11 @@
 
   const validName = (name) => (/^[A-Za-z0-9_.-]{2,40}$/.test(name || "") ? name : "");
 
+  // Home's featured mini-chat gets no role outlines. The flag on <html> lets the stylesheet hold
+  // them off too, in the moment between Kick navigating and the next redraw.
+  const onHome = () => location.pathname === "/";
+  const flagHome = () => document.documentElement.toggleAttribute("data-km-home", onHome());
+
   /**
    * Your username. kick.com shows it on the account avatar, which is also remembered, because the
    * dashboards have no such avatar. Other avatars there belong to other people, so only the
@@ -243,10 +248,19 @@
     return Boolean(own) && new RegExp(`(^|[^a-z0-9_])@?${escaped}([^a-z0-9_]|$)`, "i").test(addressed);
   }
 
+  // Kick's "Thread" drawer re-uses the chat list, id and all: its list sits right under a titled
+  // panel, the chat's own does not. The same test in any language.
+  function inThread(element) {
+    const box = element.closest("#chatroom-messages")?.parentElement;
+    return Boolean(box?.classList.contains("flex-1") && box.parentElement?.querySelector(":scope > div > h2"));
+  }
+
   function highlight(buttons, own) {
     const rows = new Map(); // message -> role; in a reply the sender's name comes last and wins
     const anyOn = Object.values(settings.highlight).some(Boolean);
-    buttons.forEach((button) => {
+    // none on Home or in the "Thread" drawer; rows left out here also lose an outline they have
+    const outlined = onHome() ? [] : buttons.filter((button) => !inThread(button));
+    outlined.forEach((button) => {
       const line = button.closest(".break-words, .wrap-break-word");
       // a reply: the card around "Replying to ..." and the message line, not the line alone
       const card = line?.parentElement;
@@ -281,6 +295,7 @@
 
   /** Make the chat match. Kick reuses chat rows, so stale decorations are removed too. */
   function draw() {
+    flagHome();
     const own = channel ? ownName().toLowerCase() : "";
     const buttons = [...document.querySelectorAll(NAME_BUTTON)].filter((button) => !button.closest(SYSTEM_NOTICE));
     const senders = new Set(buttons);
@@ -377,6 +392,11 @@
       return;
     }
     rememberName();
+    flagHome();
+    // nothing watches the page on Home, so take off anything left over from where you came from
+    if (onHome() && document.querySelector(`[${ROLED}]`)) {
+      highlight([], "");
+    }
     const next = currentChannel();
     const changed = next !== channel;
     if (changed) {

@@ -1247,6 +1247,153 @@ button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+/* search under "What's New" */
+.search {
+  position: relative;
+  flex: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 9px 34px 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--recessed);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-line);
+}
+
+.search-clear {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 6px;
+  width: 22px;
+  height: 22px;
+  margin: auto 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.search-empty {
+  text-align: center;
+  padding: 12px 0;
+}
+
+.search-miss {
+  display: none !important;
+}
+
+.settings > .setting.search-first {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* while searching, the Hide list sits open inside its row instead of in a popover */
+.searching .hide-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.searching .hide-row .pill-btn {
+  display: none;
+}
+
+.searching .hide-menu {
+  position: static;
+  width: 100%;
+  max-height: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: none;
+}
+
+.searching .hide-collapse {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: none;
+}
+
+.searching .hide-chevron {
+  transform: rotate(45deg);
+}
+
+/* the "i" next to an experimental option, and its note (at body level, so no menu clips it) */
+.hide-line {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+  border-radius: var(--radius-xs);
+}
+
+.hide-line:hover {
+  background: var(--panel-2);
+}
+
+.hide-line .hide-item {
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.info-btn {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--specular);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font: italic 700 0.62rem/1 Georgia, serif;
+  cursor: help;
+}
+
+.info-btn:hover,
+.info-btn:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.info-tip {
+  position: fixed;
+  z-index: 40;
+  width: 236px;
+  padding: 8px 10px;
+  border: 1px solid var(--specular);
+  border-radius: var(--radius-control);
+  background: var(--panel-2);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.info-tip.open {
+  visibility: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

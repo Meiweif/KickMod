@@ -1,6 +1,91 @@
 // "What's new" content. Newest release first; older ones stay listed underneath.
 const KICKMOD_UPDATES = [
   {
+    version: "1.1.2",
+    items: {
+      en: [
+        ["7TV emotes in chat", "Global and channel 7TV emotes now show as pictures in chat, with their own switch in the popup."],
+        ["Emote and emoji picker", "A new button by the message box opens 7TV emotes and emoji, with search and recently used."],
+        ["Deleted messages stay readable", "With the public moderation feed on, deleted messages are shown struck through, and the statistics log lists them."],
+        ["Steady reading position", "When bans remove messages while you read older ones, the chat stays put, even under a pinned message, with no flicker."],
+        ["Settings search", "Find any switch in the popup by typing its name."],
+        ["Cleaner Home page", "Hide the live viewers pill or the category stream rows, and select mini-chat text without losing the highlight."],
+        ["Smoother chat pause", "Releasing a pause with no new messages no longer nudges the chat."],
+        ["Calmer defaults", "New installs start with fewer features switched on; your existing settings stay as they are."]
+      ],
+      ru: [
+        ["Смайлы 7TV в чате", "Глобальные и канальные смайлы 7TV теперь показываются картинками в чате; для них есть отдельный переключатель."],
+        ["Выбор смайлов и эмодзи", "Новая кнопка у поля сообщения открывает смайлы 7TV и эмодзи с поиском и недавними."],
+        ["Удалённые сообщения остаются читаемыми", "При включённой публичной ленте модерации удалённые сообщения видны зачёркнутыми и попадают в журнал статистики."],
+        ["Позиция чтения не сбивается", "Когда баны убирают сообщения, пока вы читаете старые, чат остаётся на месте, даже под закреплённым сообщением, и не мигает."],
+        ["Поиск по настройкам", "Найдите любой переключатель в окне расширения по названию."],
+        ["Чище главная страница", "Скрывайте счётчик зрителей или ряды стримов по категориям и выделяйте текст в мини-чате без сброса выделения."],
+        ["Мягче пауза чата", "Снятие паузы без новых сообщений больше не сдвигает чат."],
+        ["Спокойные настройки по умолчанию", "При новой установке включено меньше функций; ваши настройки сохраняются как есть."]
+      ],
+      tr: [
+        ["Sohbette 7TV ifadeleri", "Genel ve kanala özel 7TV ifadeleri artık sohbette resim olarak görünür; açılır pencerede kendi anahtarı vardır."],
+        ["İfade ve emoji seçici", "Mesaj kutusunun yanındaki yeni düğme, arama ve son kullanılanlarla 7TV ifadelerini ve emojileri açar."],
+        ["Silinen mesajlar okunabilir", "Herkese açık moderasyon akışı açıkken silinen mesajlar üstü çizili görünür ve istatistik kaydında listelenir."],
+        ["Okuma konumu sabit kalır", "Eski mesajları okurken banlar mesajları kaldırsa da sohbet, sabitlenmiş mesajın altında bile yerinde kalır; titreme olmaz."],
+        ["Ayarlarda arama", "Açılır pencerede istediğiniz anahtarı adını yazarak bulun."],
+        ["Daha temiz ana sayfa", "İzleyici sayacını veya kategori yayın sıralarını gizleyin ve mini sohbette seçimi kaybetmeden metin seçin."],
+        ["Daha yumuşak duraklatma", "Yeni mesaj yokken duraklatmayı bırakmak artık sohbeti kaydırmaz."],
+        ["Sade varsayılanlar", "Yeni kurulumlarda daha az özellik açık gelir; mevcut ayarlarınız olduğu gibi kalır."]
+      ],
+      zh: [
+        ["聊天中的 7TV 表情", "全局和频道的 7TV 表情现在会以图片显示在聊天中，弹窗里有独立开关。"],
+        ["表情与 Emoji 选择器", "消息框旁的新按钮可打开 7TV 表情和 Emoji，支持搜索和最近使用。"],
+        ["已删除消息仍可阅读", "开启公开管理动态后，已删除的消息以删除线显示，并列入统计日志。"],
+        ["阅读位置保持稳定", "阅读旧消息时，即使封禁移除了消息，聊天也保持原位（置顶消息下方也是如此），不再闪烁。"],
+        ["设置搜索", "在弹窗中输入名称即可找到任意开关。"],
+        ["更清爽的首页", "可隐藏直播观众浮标或分类直播行，在迷你聊天中选择文字时高亮不再丢失。"],
+        ["更平滑的聊天暂停", "没有新消息时解除暂停，聊天不再轻微跳动。"],
+        ["更克制的默认设置", "新安装默认开启的功能更少；现有设置保持不变。"]
+      ],
+      ja: [
+        ["チャットで7TVエモート", "グローバルとチャンネルの7TVエモートがチャットに画像で表示されます。ポップアップに専用スイッチがあります。"],
+        ["エモート・絵文字ピッカー", "メッセージ欄の新しいボタンから、検索と最近使ったもの付きで7TVエモートと絵文字を開けます。"],
+        ["削除されたメッセージも読める", "公開モデレーションフィードがオンなら、削除されたメッセージは取り消し線付きで表示され、統計ログにも載ります。"],
+        ["読んでいる位置を保持", "過去のメッセージを読んでいる間にBANで削除があっても、固定メッセージの下でもチャットは動かず、ちらつきません。"],
+        ["設定の検索", "ポップアップのどのスイッチも名前を入力して見つけられます。"],
+        ["すっきりしたホーム", "視聴者数の表示やカテゴリ別の配信列を隠せます。ミニチャットの文字選択も消えません。"],
+        ["なめらかな一時停止", "新着がないまま停止を解除しても、チャットがずれなくなりました。"],
+        ["控えめな初期設定", "新規インストールではオンになる機能が少なくなりました。今の設定はそのままです。"]
+      ],
+      es: [
+        ["Emotes de 7TV en el chat", "Los emotes globales y de canal de 7TV se ven como imágenes en el chat, con su propio interruptor en el popup."],
+        ["Selector de emotes y emojis", "Un botón nuevo junto al cuadro de mensaje abre emotes de 7TV y emojis, con búsqueda y usados recientemente."],
+        ["Mensajes borrados legibles", "Con el registro público de moderación activado, los mensajes borrados se ven tachados y aparecen en el registro de estadísticas."],
+        ["Posición de lectura estable", "Si los bans quitan mensajes mientras lees los antiguos, el chat no se mueve, ni bajo un mensaje fijado, y no parpadea."],
+        ["Búsqueda de ajustes", "Encuentra cualquier interruptor del popup escribiendo su nombre."],
+        ["Inicio más limpio", "Oculta el contador de espectadores o las filas de directos por categoría y selecciona texto del minichat sin perder el resaltado."],
+        ["Pausa más suave", "Soltar la pausa sin mensajes nuevos ya no mueve el chat."],
+        ["Ajustes iniciales discretos", "Las instalaciones nuevas empiezan con menos funciones activadas; tus ajustes se mantienen."]
+      ],
+      ar: [
+        ["رموز 7TV في الدردشة", "تظهر رموز 7TV العامة ورموز القناة كصور في الدردشة، ولها مفتاح خاص في النافذة."],
+        ["منتقي الرموز والإيموجي", "زر جديد بجانب مربع الرسالة يفتح رموز 7TV والإيموجي مع البحث والمستخدمة مؤخرًا."],
+        ["الرسائل المحذوفة تبقى مقروءة", "عند تشغيل سجل الإشراف العام تظهر الرسائل المحذوفة مشطوبة وتُدرج في سجل الإحصاءات."],
+        ["موضع القراءة ثابت", "إذا أزال الحظر رسائل أثناء قراءتك للقديمة تبقى الدردشة في مكانها، حتى تحت رسالة مثبتة، دون وميض."],
+        ["البحث في الإعدادات", "اعثر على أي مفتاح في النافذة بكتابة اسمه."],
+        ["صفحة رئيسية أنظف", "أخفِ عدّاد المشاهدين أو صفوف البث حسب الفئة، وحدّد نص الدردشة المصغّرة دون أن يضيع التحديد."],
+        ["إيقاف مؤقت أكثر سلاسة", "إنهاء الإيقاف دون رسائل جديدة لم يعد يحرّك الدردشة."],
+        ["إعدادات افتراضية أهدأ", "تبدأ التثبيتات الجديدة بميزات مفعّلة أقل، وتبقى إعداداتك الحالية كما هي."]
+      ],
+      pl: [
+        ["Emotki 7TV na czacie", "Globalne i kanałowe emotki 7TV są teraz obrazkami na czacie i mają własny przełącznik w okienku."],
+        ["Wybór emotek i emoji", "Nowy przycisk przy polu wiadomości otwiera emotki 7TV i emoji, z wyszukiwarką i ostatnio używanymi."],
+        ["Usunięte wiadomości do odczytu", "Przy włączonym publicznym podglądzie moderacji usunięte wiadomości są przekreślone i trafiają do dziennika statystyk."],
+        ["Stabilne miejsce czytania", "Gdy bany usuwają wiadomości, a czytasz starsze, czat stoi w miejscu, także pod przypiętą wiadomością, i nie miga."],
+        ["Wyszukiwarka ustawień", "Znajdź dowolny przełącznik w okienku, wpisując jego nazwę."],
+        ["Czystsza strona główna", "Ukryj licznik widzów lub rzędy streamów z kategorii i zaznaczaj tekst w mini-czacie bez utraty zaznaczenia."],
+        ["Płynniejsza pauza", "Zwolnienie pauzy bez nowych wiadomości nie przesuwa już czatu."],
+        ["Spokojniejsze ustawienia domyślne", "Nowe instalacje startują z mniejszą liczbą włączonych funkcji; Twoje ustawienia zostają."]
+      ]
+    }
+  },
+  {
     version: "1.1.1",
     items: {
       en: [

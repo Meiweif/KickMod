@@ -1,7 +1,7 @@
 # KickMod — Chat & Mod Analytics — Privacy Policy / Политика конфиденциальности
 
-**Last updated / Дата обновления:** December 2, 2026  
-**Extension version / Версия расширения:** 1.1.0  
+**Last updated / Дата обновления:** December 3, 2026  
+**Extension version / Версия расширения:** 1.1.2  
 **Developer / Разработчик:** Meiweif — meiweif@proton.me  
 **Website / Сайт:** https://kickmod.dev
 
@@ -11,7 +11,7 @@
 
 ### Overview
 
-KickMod — Chat & Mod Analytics (“the Extension”) is a free browser extension for Chrome, Microsoft Edge and Opera that adds moderation tools, live statistics and chat improvements to [Kick.com](https://kick.com). It needs **no payment, subscription or account**, and it **never uses your Kick login**.
+KickMod — Chat & Mod Analytics (“the Extension”) is a free browser extension for Chrome, Microsoft Edge, Opera and Firefox that adds moderation tools, live statistics and chat improvements to [Kick.com](https://kick.com). It needs **no payment, subscription or account**, and it **never uses your Kick login**.
 
 ### What the Extension reads
 
@@ -32,7 +32,8 @@ Everything below is stored in `chrome.storage.local` in your browser and never l
 | Nickname colour/effect, badge and highlight choices | Appearance of your chat name |
 | Your Kick username (as seen on the page) | Dashboard pages have no avatar, so it is remembered |
 | Recent channels, live follower/ban/timeout counts of open statistics pages | Quick access and counters |
-| Seconds spent on Kick channel pages | Decides your badge tier (Spark → Nova) |
+| Seconds spent on Kick channel pages | Decides your badge tier (Scout → Godmode) |
+| Copies of 7TV emote lists, recently used emotes and emoji | Show emotes quickly and fill the picker |
 
 Chat messages and moderation logs are kept in memory while a statistics page is open and are discarded when it is closed. They are not written to disk.
 
@@ -48,11 +49,14 @@ The server keeps this data **in memory only** (no database, no files). Your IP a
 
 Your data is **not sold, shared with third parties for advertising, or used for analytics or profiling**.
 
+### 7TV emotes
+
+While “7TV emotes” is on (it is on by default) and you are on a page with a channel chat, the Extension requests the global emote set and the channel's set from `https://7tv.io` (by the channel owner's public Kick user id), and your browser loads emote pictures from `https://cdn.7tv.app`. No username, message text or cookie is sent by the Extension; as with any web request, 7TV sees your IP address. 7TV is a third-party service with its own privacy policy. Switching the option off stops these requests.
+
 ### Other network access
 
-- `kick.com` and its subdomains (including `web.kick.com` and `platform.kick.com`): channel lookup, public data, chat connection, stream playlist.
+- `kick.com` and its subdomains (including `web.kick.com` and `platform.kick.com`): channel lookup, public data, chat connection and Kick's own embedded player on the statistics page.
 - Kick's realtime chat servers over WebSocket (`wss://*.platform.kick.com`, and the provider Kick points to, such as Pusher).
-- Kick's video CDN, for the built-in player (HLS, bundled `hls.js`; no remote code is loaded).
 
 ### Permissions
 
@@ -85,7 +89,7 @@ Developer: **Meiweif** — **meiweif@proton.me**
 
 ### Обзор
 
-**KickMod — Chat & Mod Analytics** («Расширение») — бесплатное расширение для Chrome, Microsoft Edge и Opera, которое добавляет инструменты модерации, живую статистику и улучшения чата на [Kick.com](https://kick.com). Оплата, подписка и аккаунт **не нужны**, а ваш вход на Kick **никогда не используется**.
+**KickMod — Chat & Mod Analytics** («Расширение») — бесплатное расширение для Chrome, Microsoft Edge, Opera и Firefox, которое добавляет инструменты модерации, живую статистику и улучшения чата на [Kick.com](https://kick.com). Оплата, подписка и аккаунт **не нужны**, а ваш вход на Kick **никогда не используется**.
 
 ### Что читает Расширение
 
@@ -106,7 +110,8 @@ Developer: **Meiweif** — **meiweif@proton.me**
 | Цвет/эффект ника, настройки значка и подсветки | Внешний вид имени в чате |
 | Ваш никнейм Kick (как на странице) | В дашбордах нет аватара, поэтому ник запоминается |
 | Недавние каналы, счётчики открытых страниц статистики | Быстрый доступ и счётчики |
-| Секунды на страницах каналов Kick | Определяют уровень значка (Spark → Nova) |
+| Секунды на страницах каналов Kick | Определяют уровень значка (Scout → Godmode) |
+| Копии списков смайлов 7TV, недавние смайлы и эмодзи | Быстрый показ смайлов и заполнение окна выбора |
 
 Сообщения чата и журналы модерации хранятся в памяти, пока открыта страница статистики, и удаляются при её закрытии. На диск они не записываются.
 
@@ -122,11 +127,14 @@ Developer: **Meiweif** — **meiweif@proton.me**
 
 Данные **не продаются, не передаются третьим лицам для рекламы и не используются для аналитики или профилирования**.
 
+### Смайлы 7TV
+
+Пока включены «Смайлы 7TV» (по умолчанию включены) и вы на странице с чатом канала, расширение запрашивает у `https://7tv.io` общий набор смайлов и набор канала (по публичному ID владельца канала на Kick), а браузер загружает картинки смайлов с `https://cdn.7tv.app`. Расширение не отправляет никнейм, текст сообщений и cookies; как при любом веб-запросе, 7TV видит ваш IP-адрес. 7TV — сторонний сервис со своей политикой конфиденциальности. Выключение опции прекращает эти запросы.
+
 ### Прочий сетевой доступ
 
-- `kick.com` и поддомены (включая `web.kick.com` и `platform.kick.com`): поиск канала, публичные данные, подключение к чату, плейлист потока.
+- `kick.com` и поддомены (включая `web.kick.com` и `platform.kick.com`): поиск канала, публичные данные, подключение к чату и встроенный плеер Kick на странице статистики.
 - Realtime-серверы чата Kick по WebSocket (`wss://*.platform.kick.com` и провайдер, на который указывает Kick, например Pusher).
-- Видео-CDN Kick для встроенного плеера (HLS, `hls.js` входит в пакет; удалённый код не загружается).
 
 ### Разрешения
 

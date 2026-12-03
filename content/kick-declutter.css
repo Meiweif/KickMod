@@ -45,6 +45,19 @@ html[data-km-hide-deleteicon] #chatroom-messages button[title="Delete"] {
   display: none !important;
 }
 
+/* Home: the floating "N watching, N channels live" pill */
+html[data-km-hide-livestats] [data-testid="live-totals"] {
+  display: none !important;
+}
+
+/*
+ * Home: the rows of live stream cards, one per category. Kick gives its other Home sections (top
+ * categories, leaderboards, gifted subs) a test id; the featured block has no card row.
+ */
+html[data-km-hide-categoryrows] section[class*="group/browse-section"]:not([data-testid]):has([data-row-cards]) {
+  display: none !important;
+}
+
 /* left sidebar sections, told apart by their channel rows' test ids (the same in every language) */
 html[data-km-hide-similarchannels] section[class*="group/section"]:has([data-testid^="sidebar-similar-channel-"]),
 html[data-km-hide-recommended] section[class*="group/section"]:has([data-testid^="sidebar-recommended-channel-"]),

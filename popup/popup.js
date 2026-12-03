@@ -235,6 +235,7 @@ function applyLang() {
   renderActive();
   renderRecent();
   renderUpdates();
+  KickModSearch.refresh(); // popup-search.js: the labels just changed
   ui.langBtns.forEach((btn) => {
     const selected = btn.dataset.lang === lang;
     btn.classList.toggle("active", selected);
@@ -366,6 +367,9 @@ function storePageUrl() {
   if (/OPR\//.test(agent)) {
     return "https://addons.opera.com/extensions/search/?query=KickMod";
   }
+  if (/Firefox\//.test(agent)) {
+    return "https://addons.mozilla.org/firefox/search/?q=KickMod";
+  }
   if (/Edg\//.test(agent)) {
     return `https://microsoftedge.microsoft.com/addons/detail/${chrome.runtime.id}`;
   }
@@ -417,6 +421,12 @@ function renderStaticText() {
   byId("banReasonLabel").textContent = t("banReasonLabel");
   byId("banReasonInput").placeholder = t("banReasonPlaceholder");
   byId("rateLink").setAttribute("aria-label", t("rate"));
+  byId("searchInput").placeholder = t("searchPlaceholder");
+  byId("searchInput").setAttribute("aria-label", t("searchPlaceholder"));
+  byId("searchClear").setAttribute("aria-label", t("searchClear"));
+  byId("searchEmpty").textContent = t("searchEmpty");
+  byId("categoryRowsInfo").setAttribute("aria-label", t("experimentalLabel"));
+  byId("infoTip").textContent = t("experimentalNote");
 }
 
 function openChannel(channel) {
@@ -632,7 +642,7 @@ async function reloadSettings() {
   byId("altPauseToggle").checked = data[ALT_KEY] !== false;
   byId("timeoutInput").value = String(data[TIMEOUT_KEY] ?? KICK_TIMEOUT_MIN);
   byId("banReasonInput").value = data[BAN_REASON_KEY] || "";
-  byId("counterToggle").checked = data[COUNTER_KEY] !== false;
+  byId("counterToggle").checked = data[COUNTER_KEY] === true;
   byId("headerToggle").checked = data[HEADER_KEY] !== false;
   recentChannels = data[RECENT_KEY] || [];
   applyExtras(data);

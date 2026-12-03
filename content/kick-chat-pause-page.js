@@ -13,6 +13,7 @@
   const METHODS = ["scrollTo", "scroll", "scrollBy"];
   const BOTTOM_PX = 10; // what Kick itself counts as the bottom
   const LEAVE_MS = 1000; // longest wait for Kick's button to animate away
+  const SETTLE_MS = 200; // how long after a release with nothing new Kick may not scroll
 
   let returning = null; // { frame, chat } while Kick's button is leaving after a release
   let scrolledUp = null; // the wheel listener of the current hold
@@ -46,6 +47,38 @@
     }
   }
 
+  let held = null; // { top, height, client } of the list when it was frozen
+  let endSettling = null;
+
+  /**
+   * Un-pausing makes Kick scroll to its newest line. When there is none new, that only moves a list
+   * resting a few pixels short of its end, so it is ignored until a message arrives or for a moment.
+   */
+  function holdWhileSettling(chat, height) {
+    const before = Object.getOwnPropertyDescriptor(chat, "scrollTo");
+    const end = () => {
+      clearTimeout(timer);
+      endSettling = null;
+      if (Object.getOwnPropertyDescriptor(chat, "scrollTo")?.value !== guard) {
+        return;
+      }
+      if (before) {
+        Object.defineProperty(chat, "scrollTo", before);
+      } else {
+        delete chat.scrollTo;
+      }
+    };
+    const guard = (...args) => {
+      if (chat.scrollHeight !== height) {
+        end();
+        chat.scrollTo(...args);
+      }
+    };
+    Object.defineProperty(chat, "scrollTo", { configurable: true, writable: true, value: guard });
+    const timer = setTimeout(end, SETTLE_MS);
+    endSettling = end;
+  }
+
   /** Show the strip again only once the button in it has gone, or it would flash on release. */
   function showWhenGone(chat) {
     const since = performance.now();
@@ -65,6 +98,8 @@
     (event) => {
       const chat = event.target;
       const native = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+      endSettling?.();
+      held = { top: native.get.call(chat), height: chat.scrollHeight, client: chat.clientHeight };
       // stops a smooth scroll that is still running, from releasing Alt a moment ago
       Element.prototype.scrollTo.call(chat, { top: native.get.call(chat), behavior: "instant" });
       const again = returning?.chat === chat; // Alt again while the last release is finishing
@@ -107,6 +142,17 @@
       ["scrollTop", ...METHODS].forEach((name) => delete event.target[name]);
       const chat = event.target;
       chat.removeEventListener("wheel", scrolledUp);
+      const still =
+        held &&
+        held.height - held.top - held.client < BOTTOM_PX &&
+        Math.abs(chat.scrollTop - held.top) < 1 &&
+        chat.scrollHeight === held.height &&
+        chat.clientHeight === held.client;
+      if (still) {
+        // queued before React's own work, and after the other listeners of this event
+        const { height } = held;
+        queueMicrotask(() => holdWhileSettling(chat, height));
+      }
       kickPause(chat)?.setIsPaused(false);
       showWhenGone(chat);
     },

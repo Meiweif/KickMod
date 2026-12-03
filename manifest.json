@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
   "description": "__MSG_extDescription__",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "default_locale": "en",
   "icons": {
     "16": "icons/icon16.png",
@@ -50,7 +50,7 @@
     },
     {
       "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
-      "js": ["content/kick-timeout-page.js", "content/kick-chat-pause-page.js", "content/kick-modlog-page.js", "content/kick-chat-flow-page.js"],
+      "js": ["content/kick-timeout-page.js", "content/kick-chat-pause-page.js", "content/kick-modlog-page.js", "content/kick-deleted-page.js", "content/kick-chat-flow-page.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
@@ -63,18 +63,18 @@
     {
       "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
       "js": ["lib/languages.js", "content/kick-i18n.js", "content/kick-declutter.js", "content/kick-timeout.js", "content/kick-relay.js"],
-      "css": ["content/kick-declutter.css"],
+      "css": ["content/kick-declutter.css", "content/kick-modlog.css"],
       "run_at": "document_start"
     },
     {
       "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
-      "js": ["content/kick-chat-pause.js"],
+      "js": ["content/kick-chat-pause.js", "content/kick-home-selection.js"],
       "run_at": "document_end"
     },
     {
       "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
-      "js": ["lib/look.js", "content/kick-user-badge.js", "content/kick-typing.js"],
-      "css": ["lib/look.css", "content/kick-user-badge.css"],
+      "js": ["lib/look.js", "content/kick-user-badge.js", "content/kick-typing.js", "content/kick-emotes.js", "content/kick-emoji-data.js", "content/kick-emote-picker.js"],
+      "css": ["lib/look.css", "content/kick-user-badge.css", "content/kick-emotes.css"],
       "run_at": "document_end"
     },
     {

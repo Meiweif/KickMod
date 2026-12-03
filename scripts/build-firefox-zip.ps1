@@ -22,11 +22,15 @@ m.pop('minimum_chrome_version', None)
 m['background'] = {
     'service_worker': m['background']['service_worker'],
     'scripts': ['lib/constants.js', 'lib/languages.js', 'lib/net-rules.js', 'lib/kick-api.js',
-                'lib/moderation-parser.js', 'background/background.js'],
+                'lib/moderation-parser.js', 'background/seventv.js', 'background/background.js'],
 }
+# What leaves the browser for api.kickmod.dev while "Show my badge" (on by default) works: the public Kick
+# username (personallyIdentifyingInfo), the channel being watched (browsingActivity) and, for moderators,
+# an "is typing" flag (websiteActivity, while the typing indicator is on). Firefox shows these at install. 140 is the first desktop version
+# with data_collection_permissions. No gecko_android: the add-on is offered for desktop Firefox only.
 m['browser_specific_settings'] = {'gecko': {
-    'id': 'kickmod@kickmod.dev', 'strict_min_version': '128.0',
-    'data_collection_permissions': {'required': ['none'], 'optional': ['personallyIdentifyingInfo']}}}
+    'id': 'kickmod@kickmod.dev', 'strict_min_version': '140.0',
+    'data_collection_permissions': {'required': ['personallyIdentifyingInfo', 'browsingActivity', 'websiteActivity']}}}
 if os.path.exists(out):
     os.remove(out)
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:

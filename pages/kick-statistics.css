@@ -507,7 +507,8 @@ body {
   background:var(--danger-bg);
 }
 
-.status-expired {
+.status-expired,
+.status-deleted {
   color:var(--muted);
   border-color:var(--specular);
 }

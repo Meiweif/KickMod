@@ -1,0 +1,261 @@
+/* 7TV emotes in chat (kick-emotes.js): the same box as a Kick emote, so line height never changes */
+#chatroom-messages .km-emote {
+  position: relative;
+  display: inline-block;
+  height: 1.2em;
+  width: calc(var(--chatroom-font-size, 14px) * 28 / 13 * var(--km-ratio, 1));
+  margin: 0 1px;
+  vertical-align: middle;
+}
+
+#chatroom-messages .km-emote img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: calc(var(--chatroom-font-size, 14px) * 28 / 13);
+  max-width: none;
+  object-fit: contain;
+}
+
+/* zero-width: centred over the emote under it, at its own width */
+#chatroom-messages .km-emote img.km-emote-over {
+  width: auto;
+  pointer-events: none;
+}
+
+/* pictures take no line-through, so a deleted message's emotes fade instead */
+#chatroom-messages .line-through .km-emote {
+  opacity: 0.45;
+}
+
+.km-emote-tip {
+  pointer-events: none;
+}
+
+/* the button copies Kick's own button classes, hover and press included; only the icon is ours */
+#chat-input-wrapper .km-7tv-button {
+  cursor: pointer;
+}
+
+#chat-input-wrapper .km-7tv-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the picker, above the chat input */
+.km-7tv-panel {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #14181d;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  color: #f4f6f8;
+  font: 500 13px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.km-7tv-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 8px 8px 4px;
+}
+
+.km-7tv-tab {
+  flex: 1;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #8e98a4;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.km-7tv-tab:hover {
+  color: #f4f6f8;
+}
+
+.km-7tv-tab[aria-selected="true"] {
+  background: #24292f;
+  color: #53fc18;
+}
+
+.km-7tv-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.km-7tv-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 36px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 0;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.km-7tv-nav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #8e98a4;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.km-7tv-nav:hover {
+  background: #24292f;
+  color: #f4f6f8;
+}
+
+.km-7tv-nav[aria-current] {
+  background: #24292f;
+  color: #53fc18;
+}
+
+.km-7tv-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.km-7tv-body {
+  position: relative; /* the rail scrolls to a section's offsetTop */
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #3a424d transparent;
+}
+
+.km-7tv-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 4px 6px;
+  border: 0;
+  background: #14181d;
+  color: #8e98a4;
+  font: 700 11px/14px inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: start;
+  cursor: pointer;
+}
+
+.km-7tv-head::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 2px solid #53fc18;
+  border-bottom: 2px solid #53fc18;
+  transform: rotate(45deg);
+}
+
+.km-7tv-head[aria-expanded="false"]::before {
+  transform: rotate(-45deg);
+}
+
+.km-7tv-count {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.km-7tv-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+/* collapsed, unless a search needs to look inside */
+.km-7tv-panel:not([data-searching]) .km-7tv-head[aria-expanded="false"] ~ * {
+  display: none;
+}
+
+.km-7tv-cell {
+  display: inline-flex;
+  flex: 1 0 40px;
+  max-width: 76px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.km-7tv-emoji {
+  flex-basis: 36px;
+  max-width: 44px;
+  height: 36px;
+  font: 22px/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.km-7tv-cell[hidden],
+.km-7tv-section[hidden],
+.km-7tv-note[hidden] {
+  display: none;
+}
+
+.km-7tv-cell img {
+  max-width: 100%;
+  height: 32px;
+  object-fit: contain;
+}
+
+.km-7tv-cell:hover,
+.km-7tv-cell:focus-visible {
+  background: #24292f;
+}
+
+.km-7tv-note {
+  margin: 0;
+  padding: 4px 4px 8px;
+  color: #8e98a4;
+  font-size: 12px;
+}
+
+.km-7tv-search {
+  box-sizing: border-box;
+  flex: none;
+  margin: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: #0b0e11;
+  color: #f4f6f8;
+  font: inherit;
+  outline: none;
+}
+
+.km-7tv-search:focus {
+  border-color: #53fc18;
+}

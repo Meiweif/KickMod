@@ -17,7 +17,8 @@
     "pinIcon", "deleteIcon",
     "similarChannels", "recommended",
     "prediction", "kicksBanner", "gifterBoard",
-    "quickEmotes"
+    "quickEmotes",
+    "liveStats", "categoryRows"
   ];
   // 1.9.0 stored one switch per group
   const OLD_GROUPS = {
@@ -38,7 +39,7 @@
 
   let settings = {};
   let hideNewMessages = false;
-  let modLog = true;
+  let modLog = false;
   let smooth = 0; // 0 off, else the level 1-10
   let frame = 0;
 
@@ -95,7 +96,6 @@
 
   function onFrame() {
     pending = 0;
-    apply(); // in case the page rewrote <html>
     if (hideNewMessages) {
       markNewMessages();
     }
@@ -107,10 +107,33 @@
   // once per frame however many mutations the page makes (Home's feed makes thousands), and still
   // before the next paint, so nothing flashes
   function onMutation() {
-    if (!pending) {
+    if (selecting) {
+      missed = true;
+    } else if (!pending) {
       pending = requestAnimationFrame(onFrame);
     }
   }
+
+  // While the primary button is held on Home (selecting text), the pass waits for the release
+  let selecting = false;
+  let missed = false;
+
+  function release() {
+    selecting = false;
+    if (missed) {
+      missed = false;
+      onMutation();
+    }
+  }
+
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      selecting = event.button === 0 && location.pathname === "/";
+    },
+    true
+  );
+  ["pointerup", "pointercancel", "dragend", "blur"].forEach((type) => window.addEventListener(type, release, true));
 
   function load(value) {
     settings = { ...value };
@@ -122,6 +145,7 @@
       }
     });
     apply();
+    watch();
     markNotices();
   }
 
@@ -129,8 +153,8 @@
     .get([SETTING_KEY, NEW_MESSAGES_KEY, MODLOG_KEY, ...SMOOTH_KEYS])
     .then((data) => {
       smooth = data[SMOOTH_KEYS[0]] === true ? levelOf(data[SMOOTH_KEYS[1]]) : 0;
-      hideNewMessages = data[NEW_MESSAGES_KEY] === true;
-      modLog = data[MODLOG_KEY] !== false;
+      hideNewMessages = data[NEW_MESSAGES_KEY] !== false;
+      modLog = data[MODLOG_KEY] === true;
       load(data[SETTING_KEY]);
       markNewMessages();
     })
@@ -143,8 +167,9 @@
       load(changes[SETTING_KEY].newValue);
     }
     if (changes[NEW_MESSAGES_KEY]) {
-      hideNewMessages = changes[NEW_MESSAGES_KEY].newValue === true;
+      hideNewMessages = changes[NEW_MESSAGES_KEY].newValue !== false;
       apply();
+      watch();
       markNewMessages();
     }
     if (SMOOTH_KEYS.some((key) => changes[key])) {
@@ -154,15 +179,33 @@
       });
     }
     if (changes[MODLOG_KEY]) {
-      modLog = changes[MODLOG_KEY].newValue !== false;
+      modLog = changes[MODLOG_KEY].newValue === true;
       apply();
     }
   });
 
-  new MutationObserver(onMutation).observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["aria-label", "class"]
-  });
+  // in case the page rewrote <html>
+  new MutationObserver(apply).observe(document.documentElement, { attributes: true });
+
+  // Hiding is plain CSS. The whole page is watched only while an option needs elements marked first.
+  const pageObserver = new MutationObserver(onMutation);
+  let watching = false;
+
+  function watch() {
+    const needed = Boolean(hideNewMessages || settings.followersOnly || settings.slowMode || settings.connecting);
+    if (needed === watching) {
+      return;
+    }
+    watching = needed;
+    if (needed) {
+      pageObserver.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["aria-label", "class"]
+      });
+    } else {
+      pageObserver.disconnect();
+    }
+  }
 })();
