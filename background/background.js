@@ -110,8 +110,192 @@ async function channelCounts(channel) {
   return status ? { found: true, bans: status.bans, timeouts: status.timeouts } : { found: false };
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+/*
+ * Drops widget (content/kick-drops-tracker.js). Kick's campaign list is public; the viewer's own
+ * progress is not (it needs the Kick login), so the page side keeps its own watch-time estimate.
+ */
+const DROPS_URL = "https://web.kick.com/api/v1/drops/campaigns";
+const DROPS_TTL_MS = 5 * 60 * 1000;
+let dropsCache = { at: 0, list: null };
+
+async function dropCampaigns() {
+  if (dropsCache.list && Date.now() - dropsCache.at < DROPS_TTL_MS) {
+    return { ok: true, campaigns: dropsCache.list };
+  }
+  const json = await KickModApi.fetchJson(DROPS_URL);
+  if (!Array.isArray(json?.data)) {
+    return dropsCache.list ? { ok: true, campaigns: dropsCache.list } : { ok: false };
+  }
+  const now = Date.now();
+  const list = json.data
+    .filter((c) => c && typeof c.id === "string" && Date.parse(c.ends_at) > now && c.status !== "expired")
+    .map((c) => ({
+      id: c.id,
+      name: String(c.name || ""),
+      startsAt: Date.parse(c.starts_at) || 0,
+      endsAt: Date.parse(c.ends_at),
+      category: {
+        id: Number(c.category?.id) || 0,
+        slug: c.category?.slug || "",
+        name: c.category?.name || "",
+        image: c.category?.image_url || ""
+      },
+      organization: { name: c.organization?.name || "", logo: c.organization?.logo_url || "" },
+      channels: (Array.isArray(c.channels) ? c.channels : []).map((ch) => String(ch?.slug || "").toLowerCase()).filter(Boolean),
+      url: c.connect_url || c.url || "",
+      rewards: (Array.isArray(c.rewards) ? c.rewards : []).map((r) => ({
+        id: String(r?.id || ""),
+        name: String(r?.name || ""),
+        image: String(r?.image_url || ""),
+        minutes: Number(r?.required_units) || 0
+      }))
+    }));
+  dropsCache = { at: now, list };
+  return { ok: true, campaigns: list };
+}
+
+/*
+ * Events widget (content/kick-events-tracker.js): Kick's live events, as its Events page lists them.
+ */
+const EVENTS_TTL_MS = 3 * 60 * 1000;
+const EVENTS_PAGES = 3; // 20 a page
+const eventsCache = new Map(); // language -> { at, list }
+
+async function liveEvents(language) {
+  const lang = /^[a-z]{2}$/.test(language || "") ? language : "en";
+  const cached = eventsCache.get(lang);
+  if (cached && Date.now() - cached.at < EVENTS_TTL_MS) {
+    return { ok: true, events: cached.list };
+  }
+  const list = [];
+  let cursor = "";
+  for (let page = 0; page < EVENTS_PAGES; page += 1) {
+    const url = `https://web.kick.com/api/v1/events/browse?status=live&cursor=${encodeURIComponent(cursor)}&display_language=${lang}`;
+    const json = await KickModApi.fetchJson(url);
+    const events = json?.data?.events;
+    if (!Array.isArray(events)) {
+      if (page === 0) {
+        return cached ? { ok: true, events: cached.list } : { ok: false };
+      }
+      break;
+    }
+    list.push(...events);
+    cursor = json.data.next_cursor || "";
+    if (!cursor) {
+      break;
+    }
+  }
+  const mapped = list
+    .filter((e) => e && typeof e.id === "string" && typeof e.slug === "string")
+    .map((e) => ({
+      id: e.id,
+      slug: e.slug,
+      title: String(e.translated_title || e.title || ""),
+      endsAt: Date.parse(e.end_time) || 0,
+      viewers: Number(e.view_count) || 0,
+      streams: Number(e.num_livestreams) || 0,
+      image: e.assets?.thumbnail || e.category?.image_url || "",
+      host: e.organiser?.user?.username || "",
+      category: { id: Number(e.category?.id ?? e.category_id) || 0, slug: e.category?.slug || "", name: e.category?.name || "" }
+    }));
+  eventsCache.set(lang, { at: Date.now(), list: mapped });
+  return { ok: true, events: mapped };
+}
+
+/*
+ * Live numbers for a category: viewers from Kick's category data, live streams counted by paging
+ * through its public live list (100 a page, at most STATS_PAGES pages; more shows as "1500+").
+ */
+const STATS_TTL_MS = 3 * 60 * 1000;
+const STATS_PAGES = 15;
+const statsCache = new Map(); // id -> { at, value } | { at, pending }
+
+async function countCategory(id, slug) {
+  let streams = 0;
+  let summed = 0;
+  let after = "";
+  let capped = false;
+  for (let page = 0; page < STATS_PAGES; page += 1) {
+    const query = `limit=100&sort=viewer_count_desc&category_id=${id}${after ? `&after=${encodeURIComponent(after)}` : ""}`;
+    const json = await KickModApi.fetchJson(`https://web.kick.com/api/v1/livestreams?${query}`);
+    const list = json?.data?.livestreams;
+    if (!Array.isArray(list)) {
+      if (page === 0) {
+        return null;
+      }
+      break;
+    }
+    streams += list.length;
+    summed += list.reduce((sum, stream) => sum + (Number(stream?.viewer_count) || 0), 0);
+    after = json.data.pagination?.next_cursor || "";
+    if (list.length < 100 || !after) {
+      break;
+    }
+    capped = page === STATS_PAGES - 1;
+  }
+  const category = slug ? await KickModApi.fetchJson(`https://kick.com/api/v1/subcategories/${encodeURIComponent(slug)}`) : null;
+  const viewers = Number(category?.viewers);
+  return { streams, capped, viewers: Number.isFinite(viewers) && viewers > 0 ? viewers : summed };
+}
+
+async function categoryStats(categories) {
+  const now = Date.now();
+  const wanted = (Array.isArray(categories) ? categories : [])
+    .filter((c) => Number.isInteger(c?.id) && c.id > 0)
+    .slice(0, 20);
+  const entries = await Promise.all(
+    wanted.map(async ({ id, slug }) => {
+      const cached = statsCache.get(id);
+      if (cached && now - cached.at < STATS_TTL_MS) {
+        return [id, cached.value ?? (await cached.pending)];
+      }
+      const pending = countCategory(id, /^[a-z0-9-]{1,80}$/.test(slug || "") ? slug : "").catch(() => null);
+      statsCache.set(id, { at: now, pending });
+      const value = await pending;
+      statsCache.set(id, value ? { at: Date.now(), value } : { at: 0, value: null });
+      return [id, value];
+    })
+  );
+  return { ok: true, stats: Object.fromEntries(entries.filter(([, value]) => value)) };
+}
+
+/** What a channel is streaming now, from its public page data. */
+async function dropsChannel(slug) {
+  const key = KickModApi.normalizeSlug(slug);
+  if (!KickModApi.isLatinSlug(key)) {
+    return { ok: false };
+  }
+  const data = await KickModApi.fetchJson(`https://kick.com/api/v2/channels/${encodeURIComponent(key)}`);
+  if (!data) {
+    return { ok: false };
+  }
+  const stream = data.livestream;
+  const category = stream?.categories?.[0] || stream?.category || null;
+  return { ok: true, slug: key, live: Boolean(stream?.is_live ?? stream), category: category?.slug || "" };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const type = message?.type;
+
+  if (type === "KICKMOD_DROPS_CAMPAIGNS") {
+    dropCampaigns().then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+
+  if (type === "KICKMOD_EVENTS_LIST") {
+    liveEvents(message.lang).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+
+  if (type === "KICKMOD_EVENTS_STATS") {
+    categoryStats(message.categories).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+
+  if (type === "KICKMOD_DROPS_CHANNEL") {
+    dropsChannel(message.channel).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
 
   if (type === "KICKMOD_7TV_SETS") {
     KickMod7tv.sets(message.channel).then(sendResponse, () => sendResponse(null));
@@ -250,8 +434,12 @@ async function keepOldDefaults(reason) {
   await chrome.storage.local.set(write);
 }
 
+// removed features: their stored values are dropped
+const RETIRED_KEYS = ["kickmod:sevenTvRecent", "kickmod:7tvRecentSent"];
+
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   keepOldDefaults(reason).catch(() => {});
+  chrome.storage.local.remove(RETIRED_KEYS).catch(() => {});
   chrome.storage.local.get(KickModConstants.LANG_KEY, (data) => {
     if (!data[KickModConstants.LANG_KEY]) {
       const lang = KickModLang.resolve(chrome.i18n.getUILanguage());

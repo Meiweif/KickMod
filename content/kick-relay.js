@@ -64,5 +64,6 @@
     }
   });
 
-  setInterval(publish, 3000); // let a finished request lapse
+  // let a finished request lapse; stops for good once the extension is reloaded or updated
+  const lapseTimer = setInterval(() => (alive() ? publish() : clearInterval(lapseTimer)), 3000);
 })();

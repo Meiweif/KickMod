@@ -2,13 +2,15 @@
  * Runs in the page's own world and changes only the body of Kick's own ban request:
  *  - the hourglass icon always times out for 5 minutes; with another duration set in the popup,
  *    the request that click produces gets that duration;
- *  - a permanent ban sent without a reason gets the popup's default reason.
+ *  - a permanent ban sent without a reason gets the popup's default ban reason, and a timeout
+ *    (the hourglass's or any other) sent without one gets its default timeout reason.
  * Headers (including the login) pass through untouched and are never read.
  */
 (() => {
   // both set by kick-timeout.js
   const SETTING_ATTR = "data-km-quick-timeout";
   const REASON_ATTR = "data-km-ban-reason";
+  const TIMEOUT_REASON_ATTR = "data-km-timeout-reason";
   const ROW_OF_ICONS = '[style*="--chatroom-mod-actions-display"]';
   const TIMEOUT_LABELS = new Set(["Timeout the user", "Timeout user", "Дать таймаут пользователю", "Отправить пользователя в тайм-аут"]);
   const KICK_MINUTES = 5;
@@ -76,12 +78,22 @@
       }
       body.reason = reason;
     } else {
-      // only the exact timeout the hourglass icon makes
-      if (!armed || Date.now() > armed.until || body.permanent !== false || Number(body.duration) !== KICK_MINUTES) {
+      let changed = false;
+      // only the exact timeout the hourglass icon makes gets the popup's duration
+      if (armed && Date.now() <= armed.until && body.permanent === false && Number(body.duration) === KICK_MINUTES) {
+        body.duration = armed.minutes;
+        armed = null; // one click, one request
+        changed = true;
+      }
+      const reason = document.documentElement.getAttribute(TIMEOUT_REASON_ATTR);
+      // a reason typed by the moderator always wins
+      if (reason && body.permanent !== true && !String(body.reason ?? "").trim()) {
+        body.reason = reason;
+        changed = true;
+      }
+      if (!changed) {
         return null;
       }
-      body.duration = armed.minutes;
-      armed = null; // one click, one request
     }
     return JSON.stringify(body);
   }

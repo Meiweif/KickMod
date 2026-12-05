@@ -217,6 +217,31 @@
   max-width: 44px;
   height: 36px;
   font: 22px/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  /* ~1600 colour glyphs: only the ones near the view are laid out and painted */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 36px auto 36px;
+}
+
+/* an Emoji category is only styled and laid out near the view; until then the picker gives it
+   the height its cells will take (contain-intrinsic-block-size, set in kick-emote-picker.js) */
+.km-7tv-section[data-sized] {
+  content-visibility: auto;
+}
+
+/* glyphs drawn once, unseen, so the Emoji tab's first screen is ready (kick-emote-picker.js) */
+.km-7tv-warm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  display: block;
+  width: max-content;
+  max-width: none;
+  height: auto;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  content-visibility: visible;
 }
 
 .km-7tv-cell[hidden],

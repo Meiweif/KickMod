@@ -6,6 +6,7 @@
   const SETTING_KEY = "kickmod:hide";
   const NEW_MESSAGES_KEY = "kickmod:hideNewMessages";
   const MODLOG_KEY = "kickmod:modLog";
+  const KEEP_BANNED_KEY = "kickmod:keepBanned"; // banned / timed-out people's messages stay (kick-modlog-page.js)
   const SMOOTH_KEYS = ["kickmod:smooth", "kickmod:smoothLevel"];
   // Kick's "3 new messages ↓", in any language: a count and the arrow
   const NEW_MESSAGES = /^(?=[^]*\p{Nd})[^]*↓\s*$/u;
@@ -40,6 +41,7 @@
   let settings = {};
   let hideNewMessages = false;
   let modLog = false;
+  let keepBanned = true;
   let smooth = 0; // 0 off, else the level 1-10
   let frame = 0;
 
@@ -81,6 +83,7 @@
     const root = document.documentElement;
     flag("data-km-hide-newmessages", hideNewMessages);
     flag("data-km-modlog", modLog);
+    flag("data-km-keep-banned", keepBanned);
     if (smooth ? root.getAttribute("data-km-smooth") !== String(smooth) : root.hasAttribute("data-km-smooth")) {
       smooth ? root.setAttribute("data-km-smooth", String(smooth)) : root.removeAttribute("data-km-smooth");
     }
@@ -150,11 +153,12 @@
   }
 
   chrome.storage.local
-    .get([SETTING_KEY, NEW_MESSAGES_KEY, MODLOG_KEY, ...SMOOTH_KEYS])
+    .get([SETTING_KEY, NEW_MESSAGES_KEY, MODLOG_KEY, KEEP_BANNED_KEY, ...SMOOTH_KEYS])
     .then((data) => {
       smooth = data[SMOOTH_KEYS[0]] === true ? levelOf(data[SMOOTH_KEYS[1]]) : 0;
       hideNewMessages = data[NEW_MESSAGES_KEY] !== false;
       modLog = data[MODLOG_KEY] === true;
+      keepBanned = data[KEEP_BANNED_KEY] !== false;
       load(data[SETTING_KEY]);
       markNewMessages();
     })
@@ -180,6 +184,10 @@
     }
     if (changes[MODLOG_KEY]) {
       modLog = changes[MODLOG_KEY].newValue === true;
+      apply();
+    }
+    if (changes[KEEP_BANNED_KEY]) {
+      keepBanned = changes[KEEP_BANNED_KEY].newValue !== false;
       apply();
     }
   });

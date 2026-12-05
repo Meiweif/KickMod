@@ -43,6 +43,8 @@
       if (typeof state?.addEntry === "function" && typeof state.handleBanUserEvent === "function") {
         chatStore = api;
         api.subscribe(holdPlace); // before React does: the list still shows what it had
+        keepBannedMessages(api);
+        api.subscribe(() => keepBannedMessages(api)); // a reset may bring Kick's own handler back
         if (Object.assign === assign) {
           Object.assign = nativeAssign; // nothing else to learn
         }
@@ -53,6 +55,45 @@
   Object.assign = assign;
 
   const BOTTOM_PX = 10; // what Kick itself counts as the bottom
+
+  /*
+   * "Keep banned users' messages". Kick's ban handler treats people differently: for moderators it
+   * keeps the banned or timed-out person's messages and marks them (ui_metadata.deleted
+   * "mod_ban" / "mod_timeout"), and Kick draws them struck through with "(Banned)" or
+   * "(Timed out)"; for everyone else it drops them from the chat. With the switch on, everyone
+   * gets the moderators' way: the messages stay, marked, and Kick draws them itself. Only Kick's
+   * data is changed, never the chat's DOM, so a row Kick re-uses for another message cannot keep
+   * the mark. Switched off, or for moderators, Kick's own handler runs untouched.
+   */
+  const KEEP_BANNED = "data-km-keep-banned"; // set on <html> by kick-declutter.js
+  const WRAPPED = Symbol("kickmod keep banned");
+
+  function keepBannedMessages(api) {
+    const current = api.getState().handleBanUserEvent;
+    if (typeof current !== "function" || current[WRAPPED]) {
+      return;
+    }
+    const original = current;
+    function handleBanUserEvent(event, ...rest) {
+      const state = api.getState();
+      const id = event?.user?.id;
+      if (!document.documentElement.hasAttribute(KEEP_BANNED) || state.userCanModerate || id == null) {
+        return original.call(this, event, ...rest);
+      }
+      // the same test and the same marks as Kick's moderator branch
+      const mark = event.expires_at ? "mod_timeout" : "mod_ban";
+      api.setState((now) => ({
+        entries: now.entries.map((entry) =>
+          entry?.type === "message" && entry.data?.sender?.id === id && !entry.data.ui_metadata?.deleted
+            ? { ...entry, data: { ...entry.data, ui_metadata: { ...entry.data.ui_metadata, deleted: mark } } }
+            : entry
+        )
+      }));
+      return undefined;
+    }
+    handleBanUserEvent[WRAPPED] = true;
+    api.setState({ handleBanUserEvent });
+  }
 
   // Kick's "Thread" drawer re-uses the chat list's id: its list sits right under a titled panel
   const isThreadList = (list) =>

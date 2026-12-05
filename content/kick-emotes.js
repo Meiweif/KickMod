@@ -340,7 +340,13 @@
     .then((data) => {
       enabled = data[KEY] !== false;
       check();
-      setInterval(check, CHECK_MS);
+      // check() itself stops the emotes once the extension is gone; the timer then stops too
+      const checkTimer = setInterval(() => {
+        check();
+        if (!globalThis.chrome?.runtime?.id) {
+          clearInterval(checkTimer);
+        }
+      }, CHECK_MS);
       globalThis.navigation?.addEventListener("navigatesuccess", check);
       window.addEventListener("popstate", check);
     })

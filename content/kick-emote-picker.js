@@ -15,6 +15,13 @@
   const NEAR_PX = 200; // pictures this close to the visible part of the grid are asked for
   const DWELL_MS = 150; // while scrolling, a cell has to stay there this long, so one that flies past is not asked for
   const RETRY_MS = 2000; // before a picture that failed twice is asked for once more
+  // the Emoji grid's measures in kick-emotes.css: cell height and flex-basis, gap, body padding, head
+  const EMOJI_PX = 36;
+  const EMOJI_GAP_PX = 2;
+  const BODY_PAD_PX = 8;
+  const HEAD_PX = 28;
+  const WARM_GLYPHS = 160; // about the Emoji tab's first screen and a half
+  const WARM_BATCH = 40; // glyphs drawn per idle moment
   const WRAPPER = "#chat-input-wrapper";
   const NATIVE = '[data-ds-icon="Smile"]'; // the icon of Kick's own emote button
   const EDITOR = '[data-lexical-editor="true"][contenteditable="true"]';
@@ -40,6 +47,8 @@
   let recent = [];
   let emojiRecent = [];
   let emojiSets = null; // the Emoji tab's data, parsed when first shown
+  let emojiCache = null; // { lang, names, sections }: the Emoji tab's category grids, kept between switches
+  let emojiWarm = false; // the glyphs of the Emoji tab's first screen have been drawn once on this page
   let mode = "emotes";
   let panel = null; // { root, tabs, body, rail, search, button, sections, shown, loader, aim }
   let caret = null; // where the cursor last was in Kick's input
@@ -248,8 +257,9 @@
   }
 
   /** A titled grid, and its button in the rail. */
-  function section({ id, title, icon, svg, cells, emptyText }) {
+  function section({ id, title, icon, svg, cells, emptyText, sized }) {
     const root = element("section", "km-7tv-section");
+    root.toggleAttribute("data-sized", Boolean(sized));
     const head = element("button", "km-7tv-head");
     head.type = "button";
     const count = element("span", "km-7tv-count", String(cells.length));
@@ -260,6 +270,7 @@
         collapsed.add(id);
       }
       head.setAttribute("aria-expanded", String(!collapsed.has(id)));
+      sizeSections();
       mark();
     });
     const grid = element("div", "km-7tv-grid");
@@ -278,10 +289,11 @@
     } else {
       nav.textContent = icon;
     }
-    const made = { root, count, cells, note, nav };
+    const made = { id, root, count, cells, note, nav, found: cells.length };
     nav.addEventListener("click", () => {
       if (collapsed.delete(id)) {
         head.setAttribute("aria-expanded", "true");
+        sizeSections();
       }
       panel.aim = made;
       panel.body.scrollTo({ top: root.offsetTop, behavior: "smooth" });
@@ -317,16 +329,41 @@
     });
   }
 
+  /*
+   * An Emoji category off screen is not laid out (content-visibility), so it is given the height
+   * its shown cells will take: the rail scrolls to offsetTop, and the scrollbar has to be right.
+   */
+  function sizeSections() {
+    const sized = panel?.sections.filter((item) => item.root.hasAttribute("data-sized"));
+    if (!sized?.length) {
+      return;
+    }
+    const searching = panel.root.hasAttribute("data-searching");
+    const width = panel.body.clientWidth - BODY_PAD_PX * 2;
+    const perRow = Math.max(1, Math.floor((width + EMOJI_GAP_PX) / (EMOJI_PX + EMOJI_GAP_PX)));
+    const head = panel.body.querySelector(".km-7tv-section:not([hidden]) .km-7tv-head")?.offsetHeight || HEAD_PX;
+    sized.forEach(({ id, root, found }) => {
+      const rows = !searching && collapsed.has(id) ? 0 : Math.ceil(found / perRow);
+      const grid = rows ? rows * EMOJI_PX + (rows - 1) * EMOJI_GAP_PX : 0;
+      root.style.containIntrinsicBlockSize = `${head + grid}px`;
+    });
+  }
+
   function filter() {
     const query = panel.search.value.trim().toLowerCase();
     panel.root.toggleAttribute("data-searching", Boolean(query));
     let any = false;
-    panel.sections.forEach(({ root, count, cells, note }) => {
+    panel.sections.forEach((item) => {
+      const { root, count, cells, note } = item;
       let found = 0;
-      cells.forEach((item) => {
-        item.hidden = Boolean(query) && !item.dataset.name.includes(query);
-        found += item.hidden ? 0 : 1;
+      cells.forEach((cell) => {
+        const hide = Boolean(query) && !cell.dataset.name.includes(query);
+        if (cell.hidden !== hide) {
+          cell.hidden = hide; // most stay as they are: no style work for those
+        }
+        found += hide ? 0 : 1;
       });
+      item.found = found;
       count.textContent = String(found);
       note.hidden = Boolean(query) || cells.length > 0;
       root.hidden = Boolean(query) && !found;
@@ -335,6 +372,7 @@
     if (panel.noMatch) {
       panel.noMatch.hidden = !query || any;
     }
+    sizeSections();
     mark();
   }
 
@@ -363,16 +401,77 @@
     return emojiSets;
   }
 
+  /*
+   * The ~1600 emoji cells never change, so their sections are built once (while the picker sits
+   * idle on the Emotes tab) and moved back in on every switch, not made again. Only Recent is new.
+   */
+  function emojiCategories() {
+    if (emojiCache?.lang !== lang) {
+      const all = parseEmoji();
+      emojiCache = {
+        lang,
+        names: new Map(all.flatMap((set) => set.items.map((item) => [item.emoji, item.names]))),
+        sections: all.map((set) =>
+          section({
+            id: `e:${set.id}`,
+            title: t(`emoji_${set.id}`),
+            icon: set.icon,
+            cells: set.items.map(emojiCell),
+            emptyText: "",
+            sized: true
+          })
+        )
+      };
+    }
+    return emojiCache;
+  }
+
   function emojiSections() {
-    const all = parseEmoji();
-    const names = new Map(all.flatMap((set) => set.items.map((item) => [item.emoji, item.names])));
+    const { names, sections } = emojiCategories();
     const used = emojiRecent.filter((emoji) => names.has(emoji)).map((emoji) => ({ emoji, names: names.get(emoji) }));
     return [
       section({ id: "e:recent", title: t("stvRecent"), svg: RAIL_ICONS.recent, cells: used.map(emojiCell), emptyText: t("emojiNoRecent") }),
-      ...all.map((set) =>
-        section({ id: `e:${set.id}`, title: t(`emoji_${set.id}`), icon: set.icon, cells: set.items.map(emojiCell), emptyText: "" })
-      )
+      ...sections
     ];
+  }
+
+  const whenIdle = (work) =>
+    globalThis.requestIdleCallback ? requestIdleCallback(work, { timeout: 2000 }) : setTimeout(work, 200);
+
+  /*
+   * While the Emotes tab is shown: build the Emoji sections, and draw the glyphs of the Emoji tab's
+   * first screen once, unseen and a few at a time. A colour glyph is slow only the first time a page
+   * draws it, so the switch then has nothing left to do.
+   */
+  function prepareEmoji() {
+    const waiting = () => panel && mode === "emotes";
+    if (emojiCache?.lang !== lang) {
+      whenIdle(() => waiting() && emojiCategories());
+    }
+    if (emojiWarm) {
+      return;
+    }
+    const glyphs = [...emojiRecent, ...parseEmoji()[0].items.slice(0, WARM_GLYPHS).map((item) => item.emoji)];
+    let done = 0;
+    const step = () => {
+      if (!waiting()) {
+        return; // the Emoji tab draws them itself, or the picker closed: the next one goes on
+      }
+      const probe = element("span", "km-7tv-emoji km-7tv-warm", glyphs.slice(done, (done += WARM_BATCH)).join(""));
+      probe.setAttribute("aria-hidden", "true");
+      panel.root.appendChild(probe);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          probe.remove();
+          if (done < glyphs.length) {
+            whenIdle(step);
+          } else {
+            emojiWarm = true;
+          }
+        })
+      );
+    };
+    whenIdle(step);
   }
 
   function fill() {
@@ -464,6 +563,7 @@
     fill();
     window.addEventListener("resize", place);
     search.focus({ preventScroll: true });
+    prepareEmoji();
   }
 
   function close() {

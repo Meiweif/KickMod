@@ -17,6 +17,7 @@
 
   let returning = null; // { frame, chat } while Kick's button is leaving after a release
   let scrolledUp = null; // the wheel listener of the current hold
+  const frozen = new WeakSet(); // lists held by Alt right now: only these may carry our overrides
 
   /** The pause state of the list and its switch, from the React component that owns them. */
   function kickPause(chat) {
@@ -93,6 +94,77 @@
     returning = { chat, frame: requestAnimationFrame(check) };
   }
 
+  /*
+   * Kick's chat is a virtual list (TanStack Virtual): each row is placed with translateY from the
+   * height it measured for that row. If a row grows and the new height is not measured (it was seen
+   * in moderators' fast chats while scrolling), its text runs over the next rows. After scrolling
+   * settles the visible rows are checked; where one overlaps the next, Kick's own list is asked to
+   * measure them again, which puts every row back in its place. Nothing is changed otherwise.
+   */
+  const ROW = "[data-index]";
+  const REPAIR_MS = 150;
+  const OVERLAP_PX = 2;
+  let repairTimer = 0;
+
+  /** Kick's virtualizer instance, from the React hooks of the list or the component around it. */
+  function virtualizerOf(chat) {
+    const key = Object.keys(chat).find((name) => name.startsWith("__reactFiber$"));
+    for (let fiber = key && chat[key], depth = 0; fiber && depth < 6; fiber = fiber.return, depth += 1) {
+      for (let hook = fiber.memoizedState, count = 0; hook && count < 60; hook = hook.next, count += 1) {
+        const value = hook.memoizedState;
+        for (const candidate of [value, value?.current]) {
+          if (candidate && typeof candidate.measureElement === "function" && "measurementsCache" in candidate) {
+            return candidate;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function overlapping(chat) {
+    const rows = [...chat.querySelectorAll(`:scope > * > ${ROW}, :scope > ${ROW}`)];
+    if (rows.length < 2) {
+      return null;
+    }
+    const placed = rows
+      .map((row) => ({ row, index: Number(row.dataset.index), box: row.getBoundingClientRect() }))
+      .sort((a, b) => a.index - b.index);
+    for (let i = 1; i < placed.length; i += 1) {
+      const above = placed[i - 1];
+      const below = placed[i];
+      if (below.index === above.index + 1 && above.box.bottom - below.box.top > OVERLAP_PX) {
+        return rows;
+      }
+    }
+    return null;
+  }
+
+  function repairRows(chat) {
+    // our Alt hold ended without its release reaching here: give the list back to Kick
+    if (!frozen.has(chat) && Object.prototype.hasOwnProperty.call(chat, "scrollTop")) {
+      ["scrollTop", ...METHODS].forEach((name) => delete chat[name]);
+    }
+    const rows = chat.isConnected && overlapping(chat);
+    if (!rows) {
+      return;
+    }
+    const virtualizer = virtualizerOf(chat);
+    rows.forEach((row) => virtualizer?.measureElement(row));
+  }
+
+  document.addEventListener(
+    "scroll",
+    (event) => {
+      const chat = event.target;
+      if (chat instanceof Element && chat.id === "chatroom-messages") {
+        clearTimeout(repairTimer);
+        repairTimer = setTimeout(() => repairRows(chat), REPAIR_MS);
+      }
+    },
+    { capture: true, passive: true }
+  );
+
   document.addEventListener(
     FREEZE,
     (event) => {
@@ -111,6 +183,7 @@
       scrolledUp = (wheel) => wheel.deltaY < 0 && showIndicators(chat, true);
       chat.addEventListener("wheel", scrolledUp, { passive: true });
       kick?.setIsPaused(true);
+      frozen.add(chat);
       Object.defineProperty(chat, "scrollTop", {
         configurable: true,
         get() {
@@ -141,6 +214,8 @@
       // removing the own properties uncovers the normal ones again
       ["scrollTop", ...METHODS].forEach((name) => delete event.target[name]);
       const chat = event.target;
+      frozen.delete(chat);
+      queueMicrotask(() => repairRows(chat));
       chat.removeEventListener("wheel", scrolledUp);
       const still =
         held &&

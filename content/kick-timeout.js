@@ -1,4 +1,4 @@
-/* Hands the popup's quick-timeout duration and default ban reason to kick-timeout-page.js through attributes. */
+/* Hands the popup's quick-timeout duration and default ban and timeout reasons to kick-timeout-page.js through attributes. */
 (() => {
   const SETTINGS = {
     "kickmod:quickTimeout": {
@@ -9,6 +9,10 @@
     "kickmod:banReason": {
       attr: "data-km-ban-reason",
       // null: Kick's request stays as it is
+      read: (reason) => (typeof reason === "string" && reason.trim() ? reason.trim() : null)
+    },
+    "kickmod:timeoutReason": {
+      attr: "data-km-timeout-reason",
       read: (reason) => (typeof reason === "string" && reason.trim() ? reason.trim() : null)
     }
   };

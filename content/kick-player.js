@@ -397,9 +397,26 @@
     stopHolding();
     observer.disconnect();
     resizes.disconnect();
+    cancelAnimationFrame(frame);
+    frame = 0;
     backToNormal();
     hosts().forEach((host) => host.remove());
   }
+
+  // a region-restricted / 403 page has no player: everything rests there (kick-page-state.js)
+  const restricted = () => globalThis.KickModPageState?.blocked === true;
+  let loaded = false;
+
+  function resume() {
+    if (!loaded || restricted() || !alive()) {
+      return;
+    }
+    document.addEventListener("pointerdown", onPressOutside, true);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    sync();
+  }
+
+  globalThis.KickModPageState?.onChange((blocked) => (blocked ? shutdown() : resume()));
 
   document.addEventListener("pointerdown", onPressOutside, true);
   // media events do not bubble: listen on the way down
@@ -434,7 +451,9 @@
       if (!enabled && boosted) {
         backToNormal();
       }
-      sync();
+      if (!restricted()) {
+        sync();
+      }
     }
     if (changes[LANG_KEY]) {
       lang = KickModText.language(changes[LANG_KEY].newValue);
@@ -450,7 +469,12 @@
     })
     .catch(() => {})
     .finally(() => {
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      sync();
+      loaded = true;
+      if (restricted()) {
+        shutdown();
+      } else {
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        sync();
+      }
     });
 })();

@@ -13,6 +13,7 @@
     colorOn: "kickmod:nameColorOn",
     color: "kickmod:nameColor",
     highlight: "kickmod:highlight",
+    colors: "kickmod:highlightColors", // colours picked in the popup, by role
     // 1.10's single switch, honoured until the two new ones are set
     old: "kickmod:userBadge"
   };
@@ -38,7 +39,7 @@
     "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
 
-  let settings = { showOwn: true, showOthers: true, color: null, tier: 0, highlight: {} };
+  let settings = { showOwn: true, showOthers: true, color: null, tier: 0, highlight: {}, colors: {} };
   let others = new Map(); // lower-case username -> { badge, color, tier }
   let channel = null;
   let savedName = "";
@@ -232,7 +233,7 @@
             badgeColors.set(role.id, color);
           }
         }
-        return { id: role.id, color: badgeColors.get(role.id) || role.color };
+        return { id: role.id, color: settings.colors[role.id] || badgeColors.get(role.id) || role.color };
       }
     }
     return null;
@@ -464,7 +465,8 @@
       showOthers: data[KEYS.showOthers] ?? fallback,
       color: data[KEYS.colorOn] ? validColor(data[KEYS.color]) || KickModLook.DEFAULT_NAME_COLOR : null,
       tier: KickModLook.tierFor(data[ACTIVE_KEY]),
-      highlight: KickModLook.highlightSettings(data[KEYS.highlight])
+      highlight: KickModLook.highlightSettings(data[KEYS.highlight]),
+      colors: KickModLook.roleColors(data[KEYS.colors])
     };
   }
 
@@ -483,6 +485,12 @@
     // the seconds tick all the time; only a new tier changes anything
     const newTier = changes[ACTIVE_KEY] && KickModLook.tierFor(changes[ACTIVE_KEY].newValue) !== settings.tier;
     const newName = changes[OWN_KEY] && changes[OWN_KEY].newValue !== savedName; // seen in another tab
+    // a colour being dragged in the popup's picker: repaint at once, nothing to send
+    if (area === "local" && changes[KEYS.colors] && Object.keys(changes).length === 1) {
+      settings.colors = KickModLook.roleColors(changes[KEYS.colors].newValue);
+      draw();
+      return;
+    }
     if (area === "local" && (newTier || newName || Object.values(KEYS).some((key) => changes[key]))) {
       // rapid clicks on the switches: only the last state is loaded and sent
       clearTimeout(reloadTimer);

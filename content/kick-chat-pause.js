@@ -1,7 +1,8 @@
 /*
  * Hold Alt to freeze the chat. Kick keeps receiving and rendering messages; we keep the rows
  * that were on screen exactly where they were, so buttons and names stay under the cursor.
- * Only on channel pages and the stream / moderator dashboards, and never while a dialog,
+ * Only on live channel pages and the stream / moderator dashboards (never on a VOD, whose
+ * "Chat Replay" follows the video's timeline), and never while a dialog,
  * menu, chat drawer, reply Thread or KickMod's emote picker is open, or while the player is fullscreen.
  */
 (() => {
@@ -59,13 +60,36 @@
   const isTyping = (target) =>
     Boolean(target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
 
+  // A VOD's chat is a replay synced to the video timeline: holding it would put it out of step.
+  // Kick titles that chat "Chat Replay" in a short header bar above the list (English only, so
+  // the URL test below is the main one; the header catches a replay chat anywhere else).
+  const REPLAY_HEADER = "div.relative.flex";
+  const REPLAY_TEXT = /\bchat replay\b/i;
+  const isVodPath = (parts) =>
+    parts.length >= 2 && ["videos", "video", "clips", "clip"].includes(parts[1].toLowerCase());
+  function isReplayChat() {
+    // the header is a sibling of one of the list's first few ancestors: only those are looked at
+    let level = mainChat();
+    for (let depth = 0; level?.parentElement && depth < 6; depth += 1) {
+      const parent = level.parentElement;
+      for (const child of parent.children) {
+        if (child !== level && child.matches(REPLAY_HEADER) && child.textContent.length < 60 && REPLAY_TEXT.test(child.textContent)) {
+          return true;
+        }
+      }
+      level = parent;
+    }
+    return false;
+  }
+
   function pauseAllowedHere() {
-    const [first = "", second] = location.pathname.split("/").filter(Boolean);
+    const parts = location.pathname.split("/").filter(Boolean);
+    const [first = "", second] = parts;
     if (location.hostname === "dashboard.kick.com") {
       return (first === "stream" && !second) || (first === "moderator" && Boolean(second));
     }
-    // the home page has an embedded chat too, but is not a channel page
-    return first !== "" && !NOT_CHANNELS.has(first.toLowerCase());
+    // the home page has an embedded chat too, but is not a channel page; VODs only replay a chat
+    return first !== "" && !NOT_CHANNELS.has(first.toLowerCase()) && !isVodPath(parts);
   }
 
   function isShown(element) {
@@ -83,7 +107,8 @@
     const chat = mainChat();
     return Boolean(chat) && isShown(chat);
   };
-  const canPause = () => enabled && pauseAllowedHere() && chatOpen() && !isFullscreen() && !overlayOpen() && !threadOpen();
+  const canPause = () =>
+    enabled && pauseAllowedHere() && chatOpen() && !isFullscreen() && !overlayOpen() && !threadOpen() && !isReplayChat();
 
   /** Remember where the visible rows are: nearest the cursor first, else nearest the middle. */
   function capture() {
