@@ -6,7 +6,7 @@ const I18N = {
     activeEmpty: "Нет открытых вкладок статистики",
     recentTitle: "Недавние каналы",
     headerToggle: "Кнопка KickMod в шапке Kick",
-    updatesTitle: "Что нового",
+    updatesTitle: "Список изменений",
     newFeatures: "Новые функции",
     rate: "Оставить отзыв",
     counts: "Баны: {b}, Тайм-ауты: {m}",
@@ -65,7 +65,7 @@ const I18N = {
     activeEmpty: "No statistics tabs are open",
     recentTitle: "Recent Channels",
     headerToggle: "KickMod button in Kick header",
-    updatesTitle: "What's New",
+    updatesTitle: "Changelog",
     newFeatures: "New features",
     rate: "Leave a review",
     counts: "Bans: {b}, Timeouts: {m}",
@@ -124,7 +124,7 @@ const I18N = {
     activeEmpty: "Açık istatistik sekmesi yok",
     recentTitle: "Son Kanallar",
     headerToggle: "Kick üst çubuğunda KickMod düğmesi",
-    updatesTitle: "Yenilikler",
+    updatesTitle: "Değişiklik Günlüğü",
     newFeatures: "Yeni özellikler",
     rate: "Yorum bırak",
     counts: "Yasaklamalar: {b}, Zaman Aşımları: {m}",
@@ -232,6 +232,9 @@ function applyLang() {
   ui.openBtn.textContent = t("open");
   renderStaticText();
   renderExtraText();
+  renderQuickText(); // popup-quick.js
+  renderAlertText(); // popup-alerts.js
+  renderChatToolsText(); // popup-chat-tools.js
   renderActive();
   renderRecent();
   renderUpdates();
@@ -359,6 +362,7 @@ const HIDE_GROUPS = KickModFeatures.HIDE_GROUPS;
 const ALT_KEY = "kickmod:altPause";
 const TIMEOUT_KEY = "kickmod:quickTimeout";
 const BAN_REASON_KEY = "kickmod:banReason";
+const TIMEOUT_REASON_KEY = "kickmod:timeoutReason";
 const KICK_TIMEOUT_MIN = 5;
 const MAX_TIMEOUT_MIN = 10080; // 7 days
 /** The review page in the store this browser installs from: no extension id is written into the code. */
@@ -420,6 +424,8 @@ function renderStaticText() {
   byId("timeoutUnit").textContent = t("timeoutUnit");
   byId("banReasonLabel").textContent = t("banReasonLabel");
   byId("banReasonInput").placeholder = t("banReasonPlaceholder");
+  byId("timeoutReasonLabel").textContent = t("timeoutReasonLabel");
+  byId("timeoutReasonInput").placeholder = t("timeoutReasonPlaceholder");
   byId("rateLink").setAttribute("aria-label", t("rate"));
   byId("searchInput").placeholder = t("searchPlaceholder");
   byId("searchInput").setAttribute("aria-label", t("searchPlaceholder"));
@@ -625,6 +631,9 @@ byId("timeoutInput").addEventListener("change", (e) => {
 byId("banReasonInput").addEventListener("input", (e) => {
   chrome.storage.local.set({ [BAN_REASON_KEY]: e.target.value.trim() });
 });
+byId("timeoutReasonInput").addEventListener("input", (e) => {
+  chrome.storage.local.set({ [TIMEOUT_REASON_KEY]: e.target.value.trim() });
+});
 byId("altPauseToggle").addEventListener("change", (e) => {
   chrome.storage.local.set({ [ALT_KEY]: e.target.checked });
 });
@@ -642,15 +651,22 @@ async function reloadSettings() {
   byId("altPauseToggle").checked = data[ALT_KEY] !== false;
   byId("timeoutInput").value = String(data[TIMEOUT_KEY] ?? KICK_TIMEOUT_MIN);
   byId("banReasonInput").value = data[BAN_REASON_KEY] || "";
+  byId("timeoutReasonInput").value = data[TIMEOUT_REASON_KEY] || "";
   byId("counterToggle").checked = data[COUNTER_KEY] === true;
   byId("headerToggle").checked = data[HEADER_KEY] !== false;
   recentChannels = data[RECENT_KEY] || [];
   applyExtras(data);
+  applyQuick(data); // popup-quick.js
+  applyAlerts(data); // popup-alerts.js
+  applyChatTools(data); // popup-chat-tools.js
   await loadLang();
 }
 
 async function init() {
   wireExtras();
+  wireQuick(); // popup-quick.js
+  wireAlerts(); // popup-alerts.js
+  wireChatTools(); // popup-chat-tools.js
   await reloadSettings();
   await loadActiveTabs();
   setInterval(loadActiveTabs, COUNT_REFRESH_MS);

@@ -4,17 +4,20 @@
  */
 const EXTRA_KEYS = {
   player: "kickmod:playerControls",
+  adblock: "kickmod:adblock",
   showOwn: "kickmod:badgeShowOwn",
   showOthers: "kickmod:badgeShowOthers",
   colorOn: "kickmod:nameColorOn",
   color: "kickmod:nameColor",
   oldBadge: "kickmod:userBadge",
   highlight: "kickmod:highlight",
+  roleColors: "kickmod:highlightColors",
   hideNew: "kickmod:hideNewMessages",
   smooth: "kickmod:smooth",
   smoothLevel: "kickmod:smoothLevel",
   wheelVolume: "kickmod:wheelVolume",
   modLog: "kickmod:modLog",
+  keepBanned: "kickmod:keepBanned",
   typing: "kickmod:typingIndicator",
   sevenTv: "kickmod:sevenTv",
   activeSeconds: "kickmod:activeSeconds"
@@ -30,6 +33,8 @@ let recording = null; // { id, button } while a row waits for a key
 let activeSeconds = 0;
 let nameColor = DEFAULT_NAME_COLOR;
 let highlighted = KickModLook.highlightSettings();
+let roleColors = {}; // role id -> "#rrggbb" picked here; a role left out keeps Kick's badge colour
+let roleColorTimer = null;
 
 // ------------------------------------------------------------ progress and colour
 
@@ -198,6 +203,7 @@ function renderColor() {
 function applyExtras(data) {
   const fallback = data[EXTRA_KEYS.oldBadge] !== false;
   byId("playerToggle").checked = data[EXTRA_KEYS.player] !== false;
+  byId("adblockToggle").checked = data[EXTRA_KEYS.adblock] === true;
   byId("wheelVolumeToggle").checked = data[EXTRA_KEYS.wheelVolume] === true;
   byId("hideNewToggle").checked = data[EXTRA_KEYS.hideNew] !== false;
   byId("smoothToggle").checked = data[EXTRA_KEYS.smooth] === true;
@@ -206,6 +212,7 @@ function applyExtras(data) {
   renderSmooth();
   byId("sevenTvToggle").checked = data[EXTRA_KEYS.sevenTv] !== false;
   byId("modLogToggle").checked = data[EXTRA_KEYS.modLog] === true;
+  byId("keepBannedToggle").checked = data[EXTRA_KEYS.keepBanned] !== false;
   byId("typingToggle").checked = data[EXTRA_KEYS.typing] === true;
   byId("showOwnToggle").checked = data[EXTRA_KEYS.showOwn] ?? fallback;
   byId("showOthersToggle").checked = data[EXTRA_KEYS.showOthers] ?? fallback;
@@ -219,6 +226,8 @@ function applyExtras(data) {
   document.querySelectorAll("[data-role]").forEach((box) => {
     box.checked = highlighted[box.dataset.role];
   });
+  roleColors = KickModLook.roleColors(data[EXTRA_KEYS.roleColors]);
+  ROLES.forEach(showRoleColor);
   renderColor();
   renderProgress();
 }
@@ -226,11 +235,14 @@ function applyExtras(data) {
 function renderExtraText() {
   const labels = {
     playerToggleLabel: "playerToggle",
+    adblockToggleLabel: "adblockToggle",
     hideNewLabel: "hideNew",
     smoothLabel: "smooth",
     wheelVolumeLabel: "wheelVolume",
     sevenTvLabel: "sevenTv",
     modLogLabel: "modLog",
+    keepBannedLabel: "keepBanned",
+    keepBannedHint: "keepBannedHint",
     typingLabel: "typing",
     typingHint: "typingHint",
     appearanceTitle: "appearanceTitle",
@@ -259,9 +271,78 @@ function renderExtraText() {
   byId("swatches").setAttribute("aria-label", t("nameColorToggle"));
   byId("hotkeysTitle").textContent = t("hotkeysTitle");
   byId("hotkeysHint").textContent = t("hotkeysHint");
+  ROLES.forEach(showRoleColor);
   renderHotkeys();
   byId("backupStatus").textContent = "";
   renderProgress();
+}
+
+// ------------------------------------------------------------ role colours
+
+/** One role: its sample (a label for the switch), a colour swatch, a reset and the switch. */
+function roleRow(role) {
+  const row = node("div", "role-row");
+  row.dataset.roleRow = role.id;
+  const box = node("input", "switch");
+  box.type = "checkbox";
+  box.id = `role-${role.id}`;
+  box.setAttribute("role", "switch");
+  box.dataset.role = role.id;
+  box.checked = highlighted[role.id];
+  box.addEventListener("change", () => {
+    highlighted = { ...highlighted, [role.id]: box.checked };
+    chrome.storage.local.set({ [EXTRA_KEYS.highlight]: highlighted });
+  });
+  // Kick's own role names, the same in every language
+  const sample = node("label", "role-sample", role.name);
+  sample.htmlFor = box.id;
+
+  const color = node("input", "color-swatch");
+  color.type = "color";
+  color.dataset.roleColor = role.id;
+  color.addEventListener("input", () => {
+    roleColors = { ...roleColors, [role.id]: color.value.toLowerCase() };
+    showRoleColor(role);
+    saveRoleColors();
+  });
+  const reset = node("button", "role-reset", "↺");
+  reset.type = "button";
+  reset.dataset.roleReset = role.id;
+  reset.addEventListener("click", () => {
+    const { [role.id]: _dropped, ...rest } = roleColors;
+    roleColors = rest;
+    showRoleColor(role);
+    saveRoleColors(true);
+  });
+  row.append(sample, color, reset, box);
+  return row;
+}
+
+/** The row's sample, swatch and reset button show the picked colour, or the role's own. */
+function showRoleColor(role) {
+  const row = document.querySelector(`[data-role-row="${role.id}"]`);
+  if (!row) {
+    return;
+  }
+  const picked = roleColors[role.id];
+  row.style.setProperty("--km-role", picked || role.color);
+  row.querySelector("[data-role-color]").value = picked || role.color;
+  const reset = row.querySelector("[data-role-reset]");
+  reset.hidden = !picked;
+  reset.title = t("roleColorReset");
+  reset.setAttribute("aria-label", `${t("roleColorReset")}: ${role.name}`);
+  row.querySelector("[data-role-color]").setAttribute("aria-label", `${t("roleColorPick")}: ${role.name}`);
+}
+
+/** Saved while dragging (chat repaints live), at most every 80 ms; closing the popup keeps the last. */
+function saveRoleColors(now) {
+  clearTimeout(roleColorTimer);
+  const write = () => chrome.storage.local.set({ [EXTRA_KEYS.roleColors]: roleColors });
+  if (now) {
+    write();
+  } else {
+    roleColorTimer = setTimeout(write, 80);
+  }
 }
 
 // ------------------------------------------------------------ export and import
@@ -289,13 +370,45 @@ const BACKUP = {
     "kickmod:hideNewMessages": flag(true),
     "kickmod:smooth": flag(false),
     "kickmod:sevenTv": flag(true),
+    "kickmod:followSort": flag(true),
+    "kickmod:followPins": flag(true),
+    "kickmod:followSortMode": { fallback: "default", valid: (value) => ["default", "desc", "asc"].includes(value) },
+    "kickmod:followPinned": {
+      fallback: [],
+      valid: (value) => Array.isArray(value) && value.length <= 500 && value.every((slug) => typeof slug === "string" && /^[a-z0-9._-]{1,40}$/.test(slug))
+    },
     "kickmod:smoothLevel": { fallback: 5, valid: (value) => Number.isInteger(value) && value >= 1 && value <= 10 },
     "kickmod:headerButton": flag(true),
     "kickmod:followCounter": flag(false),
+    "kickmod:quickButtons": flag(true),
+    "kickmod:rewardsTimer": flag(true),
+    "kickmod:dropsTracker": flag(true),
+    "kickmod:eventsTracker": flag(true),
+    "kickmod:autoRules": flag(true),
+    "kickmod:chatHighlights": flag(true),
+    "kickmod:hlKeywords": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 500 },
+    "kickmod:hlUsers": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 500 },
+    "kickmod:hlColor": { fallback: "#00d17a", valid: (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) },
+    "kickmod:hlColorOn": flag(true),
+    "kickmod:hlSound": flag(false),
+    "kickmod:chatSearch": flag(true),
+    "kickmod:sessionStats": flag(true),
+    "kickmod:hlTone": { fallback: "chime", valid: (value) => KickModSounds.TONES.includes(value) },
+    "kickmod:hlVolume": { fallback: 60, valid: (value) => Number.isInteger(value) && value >= 0 && value <= 100 },
+    "kickmod:quickPresets": {
+      fallback: [],
+      valid: KickModFeatures.validPresets,
+      clean: (value) => KickModFeatures.cleanPresets(value, true)
+    },
     "kickmod:highlight": {
       fallback: {},
       valid: (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.values(value).every(isBoolean),
       clean: (value) => KickModLook.highlightSettings(value)
+    },
+    "kickmod:highlightColors": {
+      fallback: {},
+      valid: (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value),
+      clean: (value) => KickModLook.roleColors(value)
     }
   },
   moderation: {
@@ -304,7 +417,9 @@ const BACKUP = {
       valid: (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 10080)
     },
     "kickmod:banReason": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 100 },
+    "kickmod:timeoutReason": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 100 },
     "kickmod:modLog": flag(false),
+    "kickmod:keepBanned": flag(true),
     "kickmod:typingIndicator": flag(false)
   },
   badge: {
@@ -322,6 +437,7 @@ const BACKUP = {
   },
   player: {
     "kickmod:playerControls": flag(true),
+    "kickmod:adblock": flag(false),
     "kickmod:wheelVolume": flag(false),
     "kickmod:lang": { fallback: "en", valid: (value) => Object.hasOwn(KickModLang.LOCALES, value) }
   }
@@ -424,12 +540,17 @@ function wireExtras() {
     smoothToggle: EXTRA_KEYS.smooth,
     wheelVolumeToggle: EXTRA_KEYS.wheelVolume,
     modLogToggle: EXTRA_KEYS.modLog,
+    keepBannedToggle: EXTRA_KEYS.keepBanned,
     typingToggle: EXTRA_KEYS.typing,
     sevenTvToggle: EXTRA_KEYS.sevenTv,
     showOwnToggle: EXTRA_KEYS.showOwn,
     showOthersToggle: EXTRA_KEYS.showOthers,
     colorToggle: EXTRA_KEYS.colorOn
   };
+  // Adblock: no extra permission; content/kick-adblock-page.js swaps in Kick's ad-free streams
+  byId("adblockToggle").addEventListener("change", (event) => {
+    save(EXTRA_KEYS.adblock, event.target.checked);
+  });
   Object.entries(toggles).forEach(([id, key]) => {
     byId(id).addEventListener("change", (event) => {
       save(key, event.target.checked);
@@ -471,24 +592,7 @@ function wireExtras() {
     })
   );
 
-  byId("highlightList").replaceChildren(
-    ...ROLES.map((role) => {
-      const row = node("label", "role-row");
-      row.style.setProperty("--km-role", role.color);
-      const box = node("input", "switch");
-      box.type = "checkbox";
-      box.setAttribute("role", "switch");
-      box.dataset.role = role.id;
-      box.checked = highlighted[role.id];
-      box.addEventListener("change", () => {
-        highlighted = { ...highlighted, [role.id]: box.checked };
-        save(EXTRA_KEYS.highlight, highlighted);
-      });
-      // Kick's own role names, the same in every language
-      row.append(node("span", "role-sample", role.name), box);
-      return row;
-    })
-  );
+  byId("highlightList").replaceChildren(...ROLES.map(roleRow));
 
   // saved while sliding: closing the popup fires no change event
   byId("smoothLevel").addEventListener("input", (event) => {

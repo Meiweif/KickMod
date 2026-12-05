@@ -1,6 +1,42 @@
 // "What's new" content. Newest release first; older ones stay listed underneath.
 const KICKMOD_UPDATES = [
   {
+    version: "1.1.3",
+    // other languages show the English list until they are translated
+    items: {
+      en: [
+        ["Ad blocking (optional)", "Plays Kick's ad-free stream for live streams and VODs instead of the one with ads stitched in. Off by default; turn it on in the popup."],
+        ["Chat search", "Search and filter the chat by text, username or message type, right inside the chat."],
+        ["Quick buttons", "Save message presets in the popup and send them to chat from a button by the chat title."],
+        ["Session chat stats", "Unique chatters and messages per minute under the player, with averages and peaks on hover."],
+        ["Drops widget", "Hover the sidebar's Drops link to see running campaigns, rewards and your estimated watch progress."],
+        ["Events widget", "Hover the sidebar's Events link to see live events with viewer and stream numbers."],
+        ["Following tools", "Sort followed channels by viewers and pin favourites to the top of the sidebar."],
+        ["Keyword alerts", "Outline messages with your keywords or from chosen users, with an optional sound."],
+        ["Rewards countdown", "A countdown on Kick's rewards button, kept in sync with Kick's rewards window."],
+        ["7TV emotes in the message box", "Emotes you type show as pictures before you send."],
+        ["Auto-accept chat rules", "Kick's chat rules panel is accepted for you."],
+        ["Chat rows stay apart", "Overlapping rows in the chat are measured again and put back in place."],
+        ["Rest on restricted pages", "On 403 or region-restricted channel pages, KickMod's timers and watchers stop."]
+      ],
+      ru: [
+        ["Блокировка рекламы (по желанию)", "Для трансляций и записей включается версия потока Kick без вшитой рекламы. По умолчанию выключено; включается в окне расширения."],
+        ["Поиск по чату", "Поиск и фильтр сообщений по тексту, нику и типу прямо в чате."],
+        ["Быстрые кнопки", "Сохраняйте шаблоны сообщений в окне расширения и отправляйте их в чат кнопкой у заголовка чата."],
+        ["Статистика чата за сессию", "Уникальные авторы и сообщения в минуту под плеером; средние и пиковые значения при наведении."],
+        ["Виджет дропсов", "Наведите на ссылку Drops в боковой панели: активные кампании, награды и примерный прогресс просмотра."],
+        ["Виджет событий", "Наведите на ссылку Events в боковой панели: события в эфире с числом зрителей и трансляций."],
+        ["Инструменты подписок", "Сортировка отслеживаемых каналов по зрителям и закрепление избранных вверху панели."],
+        ["Оповещения по словам", "Подсветка сообщений с вашими словами или от выбранных пользователей, по желанию со звуком."],
+        ["Отсчёт наград", "Отсчёт на кнопке наград Kick, сверяемый с окном наград Kick."],
+        ["Смайлы 7TV в поле ввода", "Набранные смайлы видны картинками ещё до отправки."],
+        ["Автопринятие правил чата", "Панель правил чата Kick принимается автоматически."],
+        ["Строки чата не наезжают", "Наложившиеся строки чата заново измеряются и встают на место."],
+        ["Пауза на закрытых страницах", "На страницах каналов с ошибкой 403 или региональным ограничением таймеры и наблюдатели KickMod останавливаются."]
+      ]
+    }
+  },
+  {
     version: "1.1.2",
     items: {
       en: [

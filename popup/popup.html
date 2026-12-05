@@ -51,6 +51,23 @@
       <div id="recentList" class="chips"></div>
     </section>
 
+    <section id="warning" class="updates updates--warn">
+      <button type="button" id="warningTrigger" class="updates-head" aria-expanded="false" aria-controls="warningBody">
+        <span class="updates-chevron" aria-hidden="true"></span>
+        <span>
+          <strong id="warningTitle"></strong>
+          <span class="warn-mark" aria-hidden="true">!</span>
+        </span>
+      </button>
+      <div class="updates-collapse">
+        <div class="updates-clip">
+          <div id="warningBody" class="updates-body warning-body" tabindex="0">
+            <p id="warningText"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="updates" class="updates">
       <button type="button" id="updatesTrigger" class="updates-head" aria-expanded="false" aria-controls="updatesBody">
         <span class="updates-chevron" aria-hidden="true"></span>
@@ -85,6 +102,10 @@
         <span id="playerToggleLabel"></span>
         <input id="playerToggle" type="checkbox" role="switch" class="switch" checked>
       </label>
+      <label class="setting" for="adblockToggle">
+        <span id="adblockToggleLabel"></span>
+        <input id="adblockToggle" type="checkbox" role="switch" class="switch">
+      </label>
       <label class="setting" for="wheelVolumeToggle">
         <span id="wheelVolumeLabel"></span>
         <input id="wheelVolumeToggle" type="checkbox" role="switch" class="switch">
@@ -115,6 +136,13 @@
         <span id="modLogLabel"></span>
         <input id="modLogToggle" type="checkbox" role="switch" class="switch">
       </label>
+      <label class="setting" for="keepBannedToggle">
+        <span class="setting-text">
+          <span id="keepBannedLabel"></span>
+          <small id="keepBannedHint" class="setting-hint"></small>
+        </span>
+        <input id="keepBannedToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
       <label class="setting" for="typingToggle">
         <span class="setting-text">
           <span id="typingLabel"></span>
@@ -122,6 +150,128 @@
         </span>
         <input id="typingToggle" type="checkbox" role="switch" class="switch">
       </label>
+      <div id="quickSetting" class="setting setting--static setting--stacked quick-setting">
+        <label class="setting-line" for="quickButtonsToggle">
+          <span class="setting-text">
+            <span id="quickButtonsLabel"></span>
+            <small id="quickButtonsHint" class="setting-hint"></small>
+          </span>
+          <input id="quickButtonsToggle" type="checkbox" role="switch" class="switch" checked>
+        </label>
+        <button type="button" id="quickPresetsTrigger" class="quick-presets-head" aria-expanded="false" aria-controls="quickPresetsPanel">
+          <span class="hide-chevron" aria-hidden="true"></span>
+          <span id="quickPresetsTitle"></span>
+          <span id="quickPresetsCount" class="quick-count-pill">0</span>
+        </button>
+        <div id="quickPresetsPanel" class="quick-panel">
+          <div class="quick-clip">
+            <p id="quickEmpty" class="setting-hint quick-empty"></p>
+            <div id="quickList" class="quick-list"></div>
+            <button type="button" id="quickAddBtn" class="ghost-btn quick-add"></button>
+          </div>
+        </div>
+      </div>
+      <label class="setting" for="rewardsToggle">
+        <span class="setting-text">
+          <span id="rewardsLabel"></span>
+          <small id="rewardsHint" class="setting-hint"></small>
+        </span>
+        <input id="rewardsToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <label class="setting" for="dropsToggle">
+        <span class="setting-text">
+          <span id="dropsLabel"></span>
+          <small id="dropsHint" class="setting-hint"></small>
+        </span>
+        <input id="dropsToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <label class="setting" for="eventsToggle">
+        <span class="setting-text">
+          <span id="eventsLabel"></span>
+          <small id="eventsHint" class="setting-hint"></small>
+        </span>
+        <input id="eventsToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <label class="setting" for="autoRulesToggle">
+        <span class="setting-text">
+          <span id="autoRulesLabel"></span>
+          <small id="autoRulesHint" class="setting-hint"></small>
+        </span>
+        <input id="autoRulesToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <label class="setting" for="chatSearchToggle">
+        <span class="setting-text">
+          <span id="chatSearchLabel"></span>
+          <small id="chatSearchHint" class="setting-hint"></small>
+        </span>
+        <input id="chatSearchToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <label class="setting" for="sessionStatsToggle">
+        <span class="setting-text">
+          <span id="sessionStatsLabel"></span>
+          <small id="sessionStatsHint" class="setting-hint"></small>
+        </span>
+        <input id="sessionStatsToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <label class="setting" for="followSortToggle">
+        <span class="setting-text">
+          <span id="followSortLabel"></span>
+          <small id="followSortHint" class="setting-hint"></small>
+        </span>
+        <input id="followSortToggle" type="checkbox" role="switch" class="switch" checked>
+      </label>
+      <div id="followPinsSetting" class="setting setting--static setting--stacked follow-pins-setting">
+        <label class="setting-line" for="followPinsToggle">
+          <span class="setting-text">
+            <span id="followPinsLabel"></span>
+            <small id="followPinsHint" class="setting-hint"></small>
+          </span>
+          <input id="followPinsToggle" type="checkbox" role="switch" class="switch" checked>
+        </label>
+        <div id="followPinnedList" class="pin-chips"></div>
+      </div>
+      <div id="kwSetting" class="setting setting--static setting--stacked kw-setting">
+        <label class="setting-line" for="kwToggle">
+          <span class="setting-text">
+            <span id="kwLabel"></span>
+            <small id="kwHint" class="setting-hint"></small>
+          </span>
+          <input id="kwToggle" type="checkbox" role="switch" class="switch" checked>
+        </label>
+        <div class="kw-body">
+          <label id="kwWordsLabel" class="kw-field-label" for="kwWords"></label>
+          <input id="kwWords" class="text-input" type="text" maxlength="500" spellcheck="false" autocomplete="off">
+          <label id="kwUsersLabel" class="kw-field-label" for="kwUsers"></label>
+          <input id="kwUsers" class="text-input" type="text" maxlength="500" spellcheck="false" autocomplete="off">
+          <div class="kw-group kw-color-group">
+            <label class="setting-line kw-sub-line" for="kwColorOn">
+              <span id="kwColorOnLabel"></span>
+              <input id="kwColorOn" type="checkbox" role="switch" class="switch" checked>
+            </label>
+            <div class="kw-line kw-color-row">
+              <label id="kwColorLabel" for="kwColor"></label>
+              <span class="kw-color-wrap">
+                <span id="kwPreview" class="kw-preview"></span>
+                <input id="kwColor" class="color-swatch" type="color" value="#00d17a">
+              </span>
+            </div>
+          </div>
+          <div class="kw-group kw-sound-group">
+            <label class="setting-line kw-sub-line" for="kwSound">
+              <span id="kwSoundLabel"></span>
+              <input id="kwSound" type="checkbox" role="switch" class="switch">
+            </label>
+            <div class="kw-line kw-sound-row">
+              <select id="kwTone" class="kw-select"></select>
+              <button type="button" id="kwTest" class="ghost-btn kw-test"></button>
+            </div>
+            <div class="range-line kw-sound-row">
+              <input id="kwVolume" type="range" min="0" max="100" step="5" value="60" aria-describedby="kwVolumeValue">
+              <output id="kwVolumeValue" class="range-value">60%</output>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="setting setting--static">
         <span class="setting-text">
           <label id="timeoutLabel" for="timeoutInput"></label>
@@ -135,6 +285,10 @@
       <div class="setting setting--static setting--stacked">
         <label id="banReasonLabel" for="banReasonInput"></label>
         <input id="banReasonInput" class="text-input" type="text" maxlength="100" autocomplete="off">
+      </div>
+      <div class="setting setting--static setting--stacked">
+        <label id="timeoutReasonLabel" for="timeoutReasonInput"></label>
+        <input id="timeoutReasonInput" class="text-input" type="text" maxlength="100" autocomplete="off">
       </div>
       <div class="setting setting--static">
         <span id="hideLabel"></span>
@@ -472,8 +626,12 @@
   <script src="../lib/languages.js"></script>
   <script src="../lib/look.js"></script>
   <script src="../lib/features.js"></script>
+  <script src="../lib/sounds.js"></script>
   <script src="popup-updates.js"></script>
   <script src="popup-i18n.js"></script>
+  <script src="popup-quick.js"></script>
+  <script src="popup-alerts.js"></script>
+  <script src="popup-chat-tools.js"></script>
   <script src="popup-extras.js"></script>
   <script src="popup-search.js"></script>
   <script src="popup.js"></script>

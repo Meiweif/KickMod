@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
   "description": "__MSG_extDescription__",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "default_locale": "en",
   "icons": {
     "16": "icons/icon16.png",
@@ -20,16 +20,23 @@
     "default_title": "__MSG_extName__"
   },
   "permissions": ["storage", "tabs", "declarativeNetRequestWithHostAccess"],
-  "host_permissions": [
-    "*://*.kick.com/*",
-    "wss://*.platform.kick.com/*",
-    "https://api.kickmod.dev/*"
-  ],
+  "host_permissions": ["*://*.kick.com/*", "wss://*.platform.kick.com/*", "https://api.kickmod.dev/*"],
   "minimum_chrome_version": "111",
   "background": {
     "service_worker": "background/background.js"
   },
   "content_scripts": [
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["content/kick-adblock-page.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["content/kick-page-state.js"],
+      "run_at": "document_start"
+    },
     {
       "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
       "js": ["lib/languages.js", "content/kick-i18n.js", "lib/look.js", "lib/features.js", "content/kick-hotkeys.js"],
@@ -81,12 +88,69 @@
       "matches": ["https://kick.com/*"],
       "js": ["content/kick-button.js", "content/kick-counter.js", "content/kick-player.js"],
       "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["content/kick-adblock.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
+      "js": ["content/kick-7tv-input.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
+      "js": ["content/kick-7tv-input-page.js"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
+      "js": ["content/kick-quick-macros.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
+      "js": ["lib/sounds.js", "content/kick-chat-highlights.js"],
+      "css": ["content/kick-chat-highlights.css"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["content/kick-auto-rules.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["content/kick-rewards-timer.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"],
+      "js": ["lib/languages.js", "content/kick-chat-search.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["lib/languages.js", "content/kick-session-stats.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["lib/languages.js", "content/kick-following-tools.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": ["https://kick.com/*"],
+      "js": ["lib/languages.js", "content/kick-hover-card.js", "content/kick-drops-tracker.js", "content/kick-events-tracker.js"],
+      "run_at": "document_end"
     }
   ],
   "web_accessible_resources": [
     {
       "resources": ["icons/icon128.png", "icons/badges/*.png"],
-      "matches": ["https://kick.com/*"]
+      "matches": ["https://kick.com/*", "https://dashboard.kick.com/*"]
     }
   ]
 }
