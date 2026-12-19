@@ -42,7 +42,7 @@ const KEEP_ALIVE_MS = 5000;
 const NAME = /^[A-Za-z0-9_.-]{2,40}$/;
 const SLUG = /^[a-z0-9][a-z0-9_.-]{0,39}$/;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-const EFFECTS = new Set(["aurora", "ember", "tide", "orchid", "ultraviolet", "glacier"]); // lib/look.js
+const EFFECTS = new Set(["aurora", "ember", "tide", "orchid", "ultraviolet", "glacier", "solar", "crimson", "nebula"]); // lib/look.js
 const ALLOWED_ORIGINS = new Set(["https://kick.com", "https://dashboard.kick.com", "https://kickmod.dev"]);
 // any browser's own extension, so no single store id is written down
 const EXTENSION_ORIGIN = /^(chrome|moz)-extension:\/\/[a-z0-9-]{8,64}$/i;

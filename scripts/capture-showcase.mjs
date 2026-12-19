@@ -413,7 +413,7 @@ async function prepare(viewers = DEMO_VIEWERS) {
           const free = [];
           for (let n = w.nextNode(); n; n = w.nextNode()) {
             const s = n.nodeValue.trim();
-            if (!s || n.parentElement.closest("button.font-bold[title], [data-km-mod-notice], svg, [role=tooltip]")) continue;
+            if (!s || n.parentElement.closest("button.font-bold[title], svg, [role=tooltip]") || n.parentElement.closest(".bg-surface-bg-highest.rounded")) continue;
             if (/^\d{1,2}:\d{2}(\s?[AP]M)?$/i.test(s) || s === ":") continue;
             free.push(n);
           }
@@ -487,7 +487,7 @@ function computeClip(args) {
       const avatar = [...document.querySelectorAll("img[data-km-demo]")].find((i) => !i.closest("#chatroom-messages"));
       box = U([R(document.querySelector("[data-km-title]")), R(document.querySelector("[data-kickmod-counter]")), R(document.querySelector('[data-km-viewers="1"]')), R(avatar)]);
     } else if (kind === "notices") {
-      box = around([...document.querySelectorAll("[data-km-mod-notice]")], 80);
+      box = around([...document.querySelectorAll("#chatroom-messages [data-index] > div > .rounded.bg-surface-bg-highest")], 80);
     } else if (kind === "input") {
       box = inputBox && chat ? band(inputBox.t - 230, inputBox.b + 16) : null;
     } else if (kind === "pause") {
@@ -561,7 +561,16 @@ const dispatchBan = (kind, by, user, extra = {}) =>
     },
     { kind, by, user, extra }
   );
-const clearNotices = () => page.evaluate(() => document.querySelectorAll("[data-km-mod-notice]").forEach((n) => n.remove()));
+// the notices are Kick's own rows: switching the feed off takes them out again
+const clearNotices = () =>
+  page.evaluate(async () => {
+    const root = document.documentElement;
+    if (root.hasAttribute("data-km-modlog")) {
+      root.removeAttribute("data-km-modlog");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      root.setAttribute("data-km-modlog", "");
+    }
+  });
 const withFakeModActions = (on) =>
   page.evaluate(
     ([on, chat]) => {
