@@ -12,6 +12,13 @@
  * statistics page wants them.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const ENABLED = "data-km-modlog"; // set on <html> by kick-declutter.js from the popup switch
   const OURS = "km-mod-"; // starts the id of every entry added here
   // rendered by Kick only for people who can moderate: they get Kick's own notice
@@ -157,7 +164,7 @@
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
   const onChatRoute = () => {
     const first = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase() || "";

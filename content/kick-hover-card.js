@@ -8,6 +8,13 @@
  * nothing in the sidebar (Following, Similar Channels, ...) is moved, closed or covered.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.KickModHoverCard) {
     return;
   }
@@ -22,7 +29,7 @@
   const BASE_STYLE = `
     :host { all: initial; }
     .card {
-      position: fixed; z-index: 2147483000; width: ${CARD_WIDTH}px; box-sizing: border-box;
+      position: fixed; z-index: 2147483000; width: min(${CARD_WIDTH}px, 100vw - 16px); box-sizing: border-box;
       display: flex; flex-direction: column; overflow: hidden;
       border: 1px solid #2f3339; border-radius: 12px; background: #191b1f; color: #e8eaed;
       box-shadow: 0 16px 40px rgba(0,0,0,.55);
@@ -106,9 +113,10 @@
 
     /** Past the right edge of the sidebar the link is in; flipped left if there is no room. */
     function place() {
-      if (!ui || !link?.isConnected) {
+      if (!ui || !link) {
         return;
       }
+      if (!link.isConnected || !link.offsetWidth) return close();
       const box = link.getBoundingClientRect();
       const rail = link.closest(RAIL);
       const railRight = rail ? rail.getBoundingClientRect().right : 0;
@@ -120,13 +128,27 @@
         left = Math.max(8, box.left - GAP - CARD_WIDTH);
       }
       const height = Math.min(ui.card.offsetHeight || maxHeight, maxHeight);
-      const top = Math.min(Math.max(8, box.top - 8), window.innerHeight - 8 - height);
+      let top = Math.min(Math.max(8, box.top - 8), window.innerHeight - 8 - height);
+      // Events is in the site header and Drops is now a horizontal hub tab.
+      // Keep the entire navigation usable while the pointer crosses to the card.
+      const bar = link.closest("header") || link.closest("nav");
+      if (bar) {
+        const bounds = bar.getBoundingClientRect();
+        const below = bounds.bottom + GAP;
+        left = Math.max(8, Math.min(box.left, innerWidth - ui.card.offsetWidth - 8));
+        if (below + height <= innerHeight - 8 || below < innerHeight / 2) {
+          top = below;
+          ui.card.style.maxHeight = Math.min(maxHeight, innerHeight - below - 8) + "px";
+        } else {
+          top = bounds.top - height - GAP;
+        }
+      }
       ui.card.style.left = `${Math.round(left)}px`;
       ui.card.style.top = `${Math.round(Math.max(8, top))}px`;
     }
 
     function open(target) {
-      if (!opts.enabled()) {
+      if (!opts.enabled() || !target.isConnected) {
         return;
       }
       link = target;
@@ -136,7 +158,9 @@
       }
       opts.onOpen(ui.api);
       place();
-      requestAnimationFrame(() => ui?.card.classList.add("open"));
+      requestAnimationFrame(() => {
+        if (link === target) ui.card.classList.add("open");
+      });
       window.addEventListener("scroll", place, { capture: true, passive: true });
       window.addEventListener("resize", place, { passive: true });
     }
@@ -236,6 +260,9 @@
     );
 
     document.addEventListener("keydown", (event) => event.key === "Escape" && link && close(), true);
+    document.addEventListener("pointerdown", (event) => {
+      if (link && !event.composedPath().includes(ui.host)) close();
+    }, true);
     document.addEventListener("click", (event) => link && linkOf(event.target) === link && close(), true);
 
     return { close, isOpen: () => Boolean(link), card: () => ui?.api || null };

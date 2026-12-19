@@ -5,6 +5,13 @@
  * With the switch off nothing is sent and nothing is asked for or shown.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const SETTING_KEY = "kickmod:typingIndicator"; // the switch: show others, and tell them about you
   const LANG_KEY = "kickmod:lang";
   const INPUT = '[data-testid="chat-input"]';

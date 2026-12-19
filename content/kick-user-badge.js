@@ -7,6 +7,13 @@
  * The signed-in name is read from the avatar in the top bar; the login itself is never touched.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const KEYS = {
     showOwn: "kickmod:badgeShowOwn",
     showOthers: "kickmod:badgeShowOthers",
@@ -31,12 +38,12 @@
   const NAME_BUTTON = "#chatroom-messages button.font-bold[data-prevent-expand], #chatroom-messages button.font-bold[title]";
   // the filled box of moderation and other system notices
   const SYSTEM_NOTICE = ".bg-surface-bg-highest";
-  // the account button's avatar; its alt text is the username
-  const OWN_AVATAR = '[data-testid="navbar-account"] img[alt], img.size-8.cursor-pointer.rounded-full.lg\\:box-content[alt]';
+  // The account dialog trigger beside the balance carries the public display name.
+  const ACCOUNT = 'header [data-testid="kicks-top-nav"] + button[aria-haspopup="dialog"][aria-label]';
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
 
   let settings = { showOwn: true, showOthers: true, color: null, tier: 0, highlight: {}, colors: {} };
@@ -73,7 +80,7 @@
     if (DASHBOARD) {
       return savedName || validName(document.querySelector('[data-testid="navbar-account"] img[alt]')?.alt.trim());
     }
-    return validName(document.querySelector(OWN_AVATAR)?.alt.trim());
+    return validName(document.querySelector(ACCOUNT)?.getAttribute("aria-label")?.trim());
   }
 
   function rememberName() {

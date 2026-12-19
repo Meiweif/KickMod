@@ -14,6 +14,13 @@
  * tier, rolled forward by a day or a week, or the claim time plus one cycle when none was seen.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const ON_KEY = "kickmod:rewardsTimer";
   // { at, items: [{ name, state, until?, minutes?, claimed? }], anchors: { tier: a reset moment, ms } }
   const DATA_KEY = "kickmod:rewardTimers";
@@ -31,11 +38,8 @@
   const WEEK_MS = 7 * DAY_MS;
   const CLAIM_RECENT_MS = 2 * 60 * 1000; // a reward gone from the window this soon after a claim click was claimed
   const CLAIM_STALE_MS = 15000; // Kick may still show a just-claimed reward as claimable for a moment
-  // the button's name in Kick's English and Russian; other languages: any "reward" name in the top bar
-  const LABELS = new Set([
-    "claim your reward", "claim your rewards", "claim your daily reward", "rewards hub",
-    "заберите награду", "заберите награды", "заберите ежедневную награду", "центр наград"
-  ]);
+  const HUB = 'section[aria-labelledby="available-crates-title"]';
+  const HUB_LINK = 'header a[href="/rewards-hub"]';
   const LABEL_HINT = /reward|наград|ödül|recompens|nagrod|奖励|獎勵|報酬|リワード|مكافأ/i;
   const DAILY = /daily|ежедн|günlük|diari|dzienn|每日|デイリー|يومي/i;
   const WEEKLY = /weekly|еженед|haftalık|semanal|tygodn|每周|每週|ウィークリー|週間|أسبوع/i;
@@ -278,6 +282,31 @@
     return buttons.some((button) => VIEW_WORDS.test(buttonLabel(button))) ? "view" : null;
   }
 
+  // The hub separates remaining watch time from the footer's reset/deadline.
+  // "View" on a locked case is not evidence that it has been claimed.
+  function readHub(section) {
+    const items = [];
+    for (const card of section.querySelectorAll("article")) {
+      const name = card.querySelector("h3")?.textContent.trim();
+      const footer = card.querySelector("footer");
+      if (!name || !footer) continue;
+      const remaining = parseDuration(card.querySelector("h3 ~ p")?.textContent || "");
+      const reset = RESET_WORDS.test(footer.textContent) ? parseDuration(footer.textContent) : null;
+      const action = footer.querySelector("button");
+      const label = action ? buttonLabel(action) : "";
+      if (remaining > 0) {
+        items.push({ name, state: "watch", minutes: Math.ceil(remaining / 60000) });
+      } else if (reset > 0) {
+        items.push({ name, state: "wait", until: Date.now() + reset });
+      } else if (CLAIMED_WORDS.test(label)) {
+        items.push({ name, state: "claimed" });
+      } else if (action && !isOff(action) && CLAIM_WORDS.test(label)) {
+        items.push({ name, state: "ready", until: Date.now() + DAY_MS });
+      }
+    }
+    return items;
+  }
+
   /** Every reward the open window tells us about. */
   function readDialog(dialog) {
     const heading = dialog.querySelector("h1, h2, [id*='title']");
@@ -382,6 +411,8 @@
 
   /** The "Claim Your Rewards" window, if open: a dialog with a reward timer or reset line in it. */
   function rewardsDialog() {
+    const hub = document.querySelector(HUB);
+    if (hub) return hub;
     return [...document.querySelectorAll('[role="dialog"]')].find((dialog) => {
       const label = `${dialog.getAttribute("aria-label") || ""} ${dialog.querySelector("h1, h2")?.textContent || ""}`;
       return LABEL_HINT.test(label) || dialog.querySelector('[role="timer"]');
@@ -448,7 +479,7 @@
     if (!dialog?.isConnected) {
       return;
     }
-    const found = readDialog(dialog);
+    const found = dialog.matches(HUB) ? readHub(dialog) : readDialog(dialog);
     if (!found.length) {
       return;
     }
@@ -769,15 +800,6 @@
   });
 
   // ---------- the button ----------
-  function isRewardButton(element) {
-    const label = (element.getAttribute("aria-label") || "").trim().toLowerCase();
-    if (LABELS.has(label)) {
-      return true;
-    }
-    // another language: a "reward" name, in the top bar
-    return LABEL_HINT.test(label) && Boolean(element.closest("nav, header")) && !element.closest("#channel-chatroom");
-  }
-
   function detach() {
     buttonObserver?.disconnect();
     buttonObserver = null;
@@ -807,19 +829,17 @@
       detach();
       return;
     }
-    if (button?.isConnected && host?.isConnected) {
+    if (button?.isConnected && host?.isConnected && button.offsetWidth && button.matches(HUB_LINK)) {
       return;
     }
     detach();
-    const next = [...document.querySelectorAll("button[aria-label], a[aria-label]")].find(isRewardButton);
+    const next = [...document.querySelectorAll(HUB_LINK)].find((link) => link.offsetWidth && !link.closest("[inert]"));
     if (!next) {
       return; // no such button (logged out, or Kick dropped it): nothing to do
     }
+    if (next.dispatchEvent(new CustomEvent("kickmod:hydration-ask", { cancelable: true }))) return;
     button = next;
     // the badge sits over the button's corner: absolutely placed, so the top bar never moves
-    if (getComputedStyle(button).position === "static") {
-      button.style.position = "relative";
-    }
     host = document.createElement("span");
     host.setAttribute(HOST_ATTR, "badge");
     host.style.cssText = "position:absolute;inset:0;pointer-events:none;display:block;";
@@ -848,6 +868,7 @@
 
   function stop() {
     running = false;
+    clearTimeout(parseTimer);
     clearInterval(findTimer);
     clearInterval(tickTimer);
     findTimer = 0;

@@ -1,0 +1,1834 @@
+/*
+ * KickMod settings dashboard: a flat sidebar of six categories and a scrolling content pane.
+ * Tokens (colours, radii, motion, type) live in components.css :root; this file only lays the
+ * dashboard out and tunes the popup-sized component defaults for a wide window.
+ *
+ * Performance notes: no backdrop-filter, no filters, no infinite animations, no entrance
+ * animations. Transitions are limited to colour/background/border on hover (120–160ms).
+ */
+:root {
+  --side-w: 240px;
+  --dash-w: 1040px; /* standalone tab only; inside Kick the floating card sets the size */
+  --dash-h: 720px;
+  --content-w: 680px;
+  --nav-h: 32px;
+  --row-pad: 12px;
+}
+
+html {
+  height: 100%;
+  overflow: hidden;
+}
+
+body.km-options {
+  width: auto;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #07080a;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+
+/* inside Kick the frame already is the window: fill it */
+body.km-options.is-embedded {
+  padding: 0;
+  background: var(--bg);
+}
+
+/* ---------- the window ---------- */
+.km-dash {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  width: min(100%, var(--dash-w));
+  height: min(100%, var(--dash-h));
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+.is-embedded .km-dash {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- sidebar ---------- */
+.dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 12px 12px;
+  border-inline-end: 1px solid var(--border);
+  background: #0e1115;
+}
+
+.dash-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 4px;
+}
+
+/* inside Kick the card's title bar already names KickMod */
+.is-embedded .dash-brand {
+  display: none;
+}
+
+.dash-brand .logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.dash-brand h1 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.dash-brand p {
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- search, and the button that folds the sidebar ---------- */
+.side-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-side .search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.side-toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.side-toggle:hover {
+  border-color: var(--border);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.side-toggle:active:not(:disabled) {
+  transform: none;
+}
+
+.side-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.side-toggle-open,
+.is-collapsed .side-toggle-close {
+  display: none;
+}
+
+.is-collapsed .side-toggle-open {
+  display: block;
+}
+
+html[dir="rtl"] .side-toggle svg {
+  transform: scaleX(-1);
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 10px;
+  color: var(--faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.dash-side .search-input {
+  height: 32px;
+  padding: 0 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--fs-md);
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+/* empty, the clear button is hidden: the hint may use its room */
+.dash-side .search-input:placeholder-shown {
+  padding-inline-end: 8px;
+}
+
+.dash-side .search-input::placeholder {
+  color: var(--faint);
+}
+
+.dash-side .search-input:hover {
+  border-color: var(--specular);
+}
+
+.dash-side .search-input:focus {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0d1014;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.035);
+}
+
+.dash-side .search-clear {
+  display: inline-grid;
+  place-items: center;
+  inset-inline-end: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--faint);
+}
+
+.dash-side .search-clear.hidden {
+  display: none !important;
+}
+
+.dash-side .search-clear:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ---------- navigation: one flat list ---------- */
+.dash-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto; /* a short window scrolls the tree, never the whole sidebar */
+  scrollbar-width: none;
+}
+
+.dash-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: var(--nav-h);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--fs-md) / 1 var(--font);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+}
+
+/* no press-shrink in a list */
+.dash-nav-item:active:not(:disabled) {
+  transform: none;
+}
+
+.dash-nav-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: 0.7;
+  transition: opacity var(--ease);
+}
+
+.dash-nav-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.dash-nav-item:hover .dash-nav-icon {
+  opacity: 0.95;
+}
+
+.dash-nav-item.is-active {
+  background: var(--active);
+  border-color: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.dash-nav-item.is-active .dash-nav-icon {
+  opacity: 1;
+}
+
+.dash-nav-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* ---------- folding groups: Chat, Moderation, Emotes, Player ---------- */
+.nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-parent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: var(--nav-h);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--fs-md) / 1 var(--font);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ease), color var(--ease);
+}
+
+.nav-parent:active:not(:disabled) {
+  transform: none;
+}
+
+.nav-parent:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.nav-parent:hover .dash-nav-icon,
+.nav-group.is-open .nav-parent .dash-nav-icon,
+.nav-group.has-active .nav-parent .dash-nav-icon {
+  opacity: 0.95;
+}
+
+.nav-parent:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* open, or holding the page you are on: a step brighter, no fill */
+.nav-group.is-open .nav-parent,
+.nav-group.has-active .nav-parent {
+  color: var(--text);
+}
+
+.nav-chevron {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.5;
+  transform: rotate(-45deg);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity var(--ease);
+}
+
+html[dir="rtl"] .nav-chevron {
+  transform: rotate(135deg);
+}
+
+.nav-parent:hover .nav-chevron {
+  opacity: 0.9;
+}
+
+.nav-group.is-open .nav-chevron,
+html[dir="rtl"] .nav-group.is-open .nav-chevron {
+  transform: rotate(45deg);
+}
+
+/* children fold with the grid-row trick: no height is measured, nothing is animated in JS */
+.nav-children {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease-out, visibility 180ms;
+}
+
+.nav-group.is-open .nav-children {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.nav-children-clip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nav-group.is-open .nav-children-clip {
+  padding: 2px 0 4px;
+}
+
+/* a child: a link to a section of its group's page; its text lines up with the parent's label
+   (icon 16 + gap 10) */
+.nav-child {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  padding-inline-start: 36px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--fs-sm) / 1 var(--font);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.nav-child:active:not(:disabled) {
+  transform: none;
+}
+
+.nav-child:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.nav-child:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* the section you are reading (set by the scroll-spy) */
+.nav-child.is-active {
+  background: var(--active);
+  border-color: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+/* a hairline guide under the parent's icon; the lit child's segment is brighter */
+.nav-child::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 17px;
+  border-inline-start: 1px solid var(--border);
+  transition: border-color var(--ease);
+}
+
+.nav-child.is-active::before {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* while searching, results come from every panel: no tab is "the" one */
+.searching .nav-child.is-active,
+.searching .dash-nav-item.is-active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.searching .dash-nav-item.is-active .dash-nav-icon {
+  opacity: 0.7;
+}
+
+/* ---------- sidebar foot: language and review ---------- */
+.dash-side-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.dash-side-foot .lang-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-side-foot .icon-btn {
+  height: 30px;
+  border-color: transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.dash-side-foot .icon-btn:hover,
+.dash-side-foot .lang-select.open > .icon-btn {
+  border-color: var(--border);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.dash-lang-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.dash-lang-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the language menu opens upward from the sidebar's foot */
+.dash-side-foot .lang-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  width: 100%;
+  border-color: var(--specular);
+  background: var(--panel-2);
+  box-shadow: var(--shadow-popover);
+  transform: translateY(3px);
+  transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 120ms;
+}
+
+.dash-side-foot .lang-select.open .lang-menu {
+  transform: none;
+}
+
+/* no press-shrink on the language trigger or its entries */
+.dash-side-foot .icon-btn:active:not(:disabled),
+.dash-side-foot .lang-btn:active:not(:disabled) {
+  transform: none;
+}
+
+.dash-side-foot .lang-btn {
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+/* ---------- content pane ---------- */
+.dash-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable; /* room for the scrollbar is kept, so opening a release never shifts the page */
+  padding: 28px 32px 40px;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3039 transparent;
+}
+
+.dash-panel {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  max-width: var(--content-w);
+  margin: 0 auto;
+}
+
+.dash-panel.is-active {
+  display: flex;
+}
+
+.dash-panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.dash-panel-head h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.dash-panel-head p {
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+/* ---------- group pages: sections one after another, split by a hairline ---------- */
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.dash-panel > .dash-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.dash-section + .dash-section {
+  margin-top: 12px;
+}
+
+.dash-section-title {
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* room under the last section so it can reach the top (sized by options-shell.js) */
+.dash-tail {
+  flex: none;
+  margin-top: -16px; /* cancels the page's gap */
+  pointer-events: none;
+}
+
+/* ---------- groups: a titled surface, rows split by hairlines ---------- */
+.dash-panel > .card {
+  gap: 10px;
+  padding: 14px 16px;
+  border-color: var(--border);
+  background: var(--panel);
+}
+
+.dash-panel > .card.settings {
+  gap: 0;
+  padding: 0 16px;
+}
+
+.dash-panel .section-title {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.dash-panel > .card.settings > .section-title {
+  padding: 12px 0 2px;
+}
+
+.dash-panel .setting {
+  min-height: 48px;
+  padding: var(--row-pad) 0;
+  gap: 16px;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.dash-panel .setting + .setting {
+  padding-top: var(--row-pad);
+}
+
+.dash-panel .setting.setting--stacked {
+  gap: 10px;
+}
+
+.dash-panel .setting-text {
+  gap: 3px;
+}
+
+.dash-panel .setting-hint {
+  color: var(--faint);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* standalone cards (statistics, lists, appearance): same type scale */
+.dash-panel > .card > h2.section-title {
+  font-size: var(--fs-xs);
+}
+
+.dash-panel .field {
+  font-size: var(--fs-sm);
+}
+
+.dash-panel .field input,
+.dash-panel .text-input,
+.dash-panel .kw-select {
+  border-radius: var(--radius-control);
+  font-size: var(--fs-md);
+}
+
+.dash-panel .field input {
+  padding: 8px 12px;
+}
+
+.dash-panel .field input:hover,
+.dash-panel .text-input:hover,
+.dash-panel .kw-select:hover,
+.dash-panel .minutes-field:hover {
+  border-color: var(--specular);
+}
+
+.dash-panel .primary-btn,
+.dash-panel .ghost-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.dash-panel .primary-btn {
+  align-self: flex-start;
+}
+
+.dash-panel .ghost-btn {
+  background: var(--panel-2);
+}
+
+.dash-panel .pill-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  background: var(--panel-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.dash-panel .pill-btn:active:not(:disabled) {
+  background: var(--bg);
+  transform: none;
+}
+
+/* the Hide checklist opens downward here (the popup opened it upward) */
+.dash-panel .hide-menu {
+  top: calc(100% + 6px);
+  bottom: auto;
+  width: 288px;
+  border-color: var(--specular);
+  background: var(--panel-2);
+  box-shadow: var(--shadow-popover);
+  transform: none;
+  transition: opacity var(--ease-fast), visibility var(--ease-fast);
+}
+
+.dash-panel .hide-select.open .hide-menu {
+  transform: none;
+}
+
+.dash-panel .hide-head:hover,
+.dash-panel .hide-item:hover,
+.dash-panel .hide-line:hover {
+  background: var(--hover);
+}
+
+/* accordions (warning, hotkeys, backup) */
+.dash-panel > .updates {
+  border-color: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.dash-panel .updates-head {
+  min-height: 46px;
+  padding: 0 16px;
+  transition: background-color var(--ease);
+}
+
+.dash-panel .updates-head:hover {
+  background: var(--hover);
+}
+
+.dash-panel .updates-head strong {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.dash-panel .updates:has(.updates-head:hover) {
+  border-color: var(--specular);
+}
+
+.dash-panel .hotkeys-body,
+.dash-panel .backup-body {
+  padding: 12px 16px 16px;
+  font-size: var(--fs-md);
+}
+
+.dash-panel .backup-actions {
+  grid-template-columns: max-content max-content;
+}
+
+.dash-panel .streamer:hover,
+.dash-panel .chip:hover {
+  background: var(--hover);
+}
+
+.dash-panel .quick-presets-head {
+  min-height: 34px;
+  padding: 0 10px;
+  background: var(--bg);
+  font-size: var(--fs-sm);
+}
+
+.dash-panel .quick-presets-head:hover {
+  background: var(--hover);
+}
+
+.dash-panel .quick-item {
+  background: var(--bg);
+}
+
+.search-empty {
+  max-width: var(--content-w);
+  margin: 48px auto 0;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  text-align: center;
+}
+
+/* ---------- searching: matches from every panel at once ---------- */
+.searching .dash-panel {
+  display: flex;
+}
+
+.searching .dash-panel + .dash-panel {
+  margin-top: 24px;
+}
+
+.searching .dash-tail {
+  display: none;
+}
+
+.searching .dash-panel.search-miss,
+.searching .dash-static {
+  display: none;
+}
+
+.searching .dash-panel-head p {
+  display: none;
+}
+
+.searching .dash-panel-head h2 {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Hotkeys: one flat board, groups split by small headings ---------- */
+.hotkeys-board {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.hotkeys-status {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius-control);
+  background: var(--danger-bg);
+  font-size: var(--fs-sm);
+}
+
+.hotkeys-status:not(.is-error) {
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+.hotkeys-board .hotkeys-list {
+  gap: 0;
+}
+
+.hotkeys-board .hotkey-group {
+  margin: 0;
+  padding: 16px 0 6px;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.hotkeys-board .hotkey-group + .hotkey-row {
+  border-top: 0;
+}
+
+.hotkeys-board .hotkey-row {
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.hotkeys-board .hotkey-name {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.hotkeys-board .key-btn {
+  min-width: 112px;
+  max-width: 180px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--faint);
+  font: 500 var(--fs-sm) / 1 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  transition: border-color var(--ease), background-color var(--ease), color var(--ease);
+}
+
+.hotkeys-board .key-btn:hover {
+  border-color: var(--specular);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.hotkeys-board .key-btn:active:not(:disabled) {
+  transform: none;
+}
+
+.hotkeys-board .key-btn.is-set {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #151920;
+  color: var(--text);
+}
+
+.hotkeys-board .key-btn.is-listening {
+  border-color: var(--focus-border);
+  background: var(--hover);
+  color: var(--text);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.04);
+}
+
+.hotkeys-board .key-clear {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  transition: background-color var(--ease), color var(--ease);
+}
+
+.hotkeys-board .key-clear:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* ---------- Changelog: a vertical release timeline ----------
+ * The rail runs down the left; every release puts a node on it. The newest release is open,
+ * older ones fold to a summary row. Folding animates max-height + opacity (options.js sets the
+ * height once per click); a folded body is "is-idle" and skipped by rendering. */
+.cl-timeline {
+  --cl-axis: 5px;   /* the rail's x position */
+  --cl-indent: 22px; /* where rows start, right of the rail */
+  --cl-node: 9px;
+  --cl-head-h: 40px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+}
+
+.cl-timeline::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--cl-head-h) / 2);
+  bottom: calc(var(--cl-head-h) / 2);
+  inset-inline-start: var(--cl-axis);
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.cl-release {
+  position: relative;
+}
+
+.cl-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - var(--cl-indent));
+  min-height: var(--cl-head-h);
+  margin-inline-start: var(--cl-indent);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font: 500 var(--fs-md) / 1 var(--font);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+}
+
+.cl-head:active:not(:disabled) {
+  transform: none;
+}
+
+.cl-head:hover {
+  border-color: var(--border);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.cl-head:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* the node sits on the rail, outside the row's hover surface */
+.cl-node {
+  position: absolute;
+  top: 50%;
+  /* measured from the row's padding box: back past the indent and the row's 1px border */
+  inset-inline-start: calc(var(--cl-axis) - var(--cl-indent) - 1px - (var(--cl-node) - 1px) / 2);
+  width: var(--cl-node);
+  height: var(--cl-node);
+  box-sizing: border-box;
+  border: 1px solid #3d4450;
+  border-radius: 50%;
+  background: var(--bg);
+  transform: translateY(-50%);
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+.cl-head:hover .cl-node,
+.is-open .cl-node {
+  border-color: #6b7380;
+}
+
+.is-latest .cl-node {
+  border-color: #c9ced4;
+  background: #c9ced4;
+}
+
+.cl-version {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-xs);
+  background: #151920;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  transition: color var(--ease), border-color var(--ease);
+}
+
+.cl-head:hover .cl-version,
+.is-open .cl-version,
+.is-latest .cl-version {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+.cl-latest {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cl-date {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-chevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.55;
+  transform: rotate(-45deg);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity var(--ease);
+}
+
+html[dir="rtl"] .cl-chevron {
+  transform: rotate(135deg);
+}
+
+.cl-head:hover .cl-chevron {
+  opacity: 1;
+}
+
+.is-open .cl-chevron,
+html[dir="rtl"] .is-open .cl-chevron {
+  transform: rotate(45deg);
+}
+
+/* ---- the release's notes ---- */
+.cl-body {
+  margin-inline-start: var(--cl-indent);
+  padding: 0 10px;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 200ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease-out;
+}
+
+.is-open > .cl-body {
+  max-height: none; /* options.js sets a pixel height while it animates */
+  opacity: 1;
+}
+
+/* folded and finished: not rendered at all, and out of the accessibility tree */
+.is-idle > .cl-body {
+  content-visibility: hidden;
+  visibility: hidden;
+}
+
+.cl-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.cl-group:last-child {
+  padding-bottom: 18px;
+}
+
+/* category pills: a quiet tint per kind, and the number of entries listed under it */
+.cl-pill {
+  --pill-bg: rgba(255, 255, 255, 0.04);
+  --pill-line: rgba(255, 255, 255, 0.08);
+  --pill-text: var(--muted);
+  --pill-dot: var(--faint);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--pill-line);
+  border-radius: 6px;
+  background: var(--pill-bg);
+  color: var(--pill-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.cl-pill--added {
+  --pill-bg: rgba(74, 190, 120, 0.07);
+  --pill-line: rgba(74, 190, 120, 0.18);
+  --pill-text: #a3cbb0;
+  --pill-dot: #6aa883;
+}
+
+.cl-pill--changed {
+  --pill-bg: rgba(214, 168, 82, 0.07);
+  --pill-line: rgba(214, 168, 82, 0.18);
+  --pill-text: #d2bd92;
+  --pill-dot: #b99a5f;
+}
+
+.cl-pill--fixed {
+  --pill-bg: rgba(118, 146, 196, 0.08);
+  --pill-line: rgba(118, 146, 196, 0.2);
+  --pill-text: #aebbd3;
+  --pill-dot: #8195bb;
+}
+
+.cl-pill-dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pill-dot);
+}
+
+.cl-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pill-text);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-note {
+  margin: 14px 0 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--faint);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.cl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.cl-list > li {
+  position: relative;
+  padding-inline-start: 14px;
+}
+
+/* a small neutral bullet, centred on the title's first line */
+.cl-list > li::before {
+  content: "";
+  position: absolute;
+  top: calc(0.7em - 2px);
+  inset-inline-start: 1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #4a525e;
+}
+
+.cl-list strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cl-list span {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+/* ---------- Moderation → statistics: the counter switch and the opener in one card ---------- */
+.dash-stats-card .stats-counter-row {
+  min-height: 44px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- a switch that depends on the one above it (7TV → message-box previews) ---------- */
+.dash-panel .setting--sub.is-off {
+  opacity: 0.5;
+}
+
+/* ---------- dropdowns drawn by options-select.js (the real <select> is hidden) ---------- */
+.km-select {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.km-select-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  background: #101318;
+  color: var(--text);
+  font: 500 var(--fs-md) / 1 var(--font);
+  text-align: start;
+  cursor: pointer;
+  outline: none; /* no browser ring: focus is shown by the inner border below */
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+.km-select-btn:active:not(:disabled) {
+  transform: none;
+}
+
+.km-select-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: var(--hover);
+}
+
+.km-select-btn:focus-visible,
+.km-select.open .km-select-btn {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.km-select-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.km-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.km-select-chevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.5;
+  transform: rotate(45deg);
+  transition: transform 160ms ease-out, opacity 160ms ease-out;
+}
+
+.km-select-btn:hover .km-select-chevron {
+  opacity: 0.8;
+}
+
+.km-select.open .km-select-chevron {
+  margin-top: 3px;
+  opacity: 0.9;
+  transform: rotate(-135deg);
+}
+
+.km-select-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  z-index: 30;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: var(--panel-2);
+  box-shadow: var(--shadow-popover);
+  list-style: none;
+  scrollbar-width: thin;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease-out, visibility 120ms;
+}
+
+.km-select.open .km-select-list {
+  opacity: 1;
+  visibility: visible;
+}
+
+.km-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+
+.km-select-option.is-active {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* the chosen one: white text and a small check */
+.km-select-option[aria-selected="true"] {
+  color: var(--text);
+}
+
+.km-select-option[aria-selected="true"]::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.8;
+  transform: rotate(45deg);
+}
+
+/* ---------- Home ---------- */
+/* version, website, privacy: three cards in a row */
+.home-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+
+.home-facts > li {
+  display: flex;
+  min-width: 0;
+}
+
+.home-fact {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-fact-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--recessed);
+  color: var(--muted);
+  transition: color var(--ease), border-color var(--ease);
+}
+
+.home-fact-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+
+.home-fact-label {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-fact-value {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-fact-arrow {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity var(--ease), color var(--ease);
+}
+
+html[dir="rtl"] .home-fact-arrow {
+  transform: scaleX(-1);
+}
+
+.home-fact--link {
+  cursor: pointer;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+.home-fact--link:hover {
+  border-color: var(--specular);
+  background: var(--hover);
+}
+
+.home-fact--link:hover .home-fact-icon {
+  border-color: var(--specular);
+  color: var(--text);
+}
+
+.home-fact--link:hover .home-fact-arrow {
+  opacity: 1;
+  color: var(--muted);
+}
+
+.home-fact--link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* the warning: always open, a quiet red edge */
+.dash-panel > .home-warning {
+  gap: 8px;
+  border-color: rgba(248, 113, 113, 0.2);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.05), rgba(239, 68, 68, 0) 80%), var(--panel);
+}
+
+.home-warning-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.home-warning p {
+  color: var(--muted);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+}
+
+/* backup: three actions, each opens the category chooser */
+.dash-panel > .backup-manager {
+  gap: 14px;
+}
+
+.backup-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.backup-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.backup-manager .backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-manager .backup-status {
+  font-size: var(--fs-sm);
+}
+
+.dash-panel .danger-btn,
+.km-dialog .danger-btn {
+  color: #f1a3a3;
+}
+
+.dash-panel .danger-btn:hover:not(:disabled),
+.km-dialog .danger-btn:hover:not(:disabled) {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+  color: #f8b4b4;
+}
+
+/* ---------- the export / import / reset dialog ---------- */
+.km-dialog {
+  width: min(380px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--specular);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+}
+
+/* no blur: only a light dim over the settings */
+.km-dialog::backdrop {
+  background: rgba(5, 7, 9, 0.55);
+}
+
+/* opening and closing only fade (options-extras.js closes after the fade): no movement, no scale */
+.km-dialog[open],
+.km-dialog[open]::backdrop {
+  animation: km-fade-in 150ms ease-out both;
+}
+
+.km-dialog.is-closing,
+.km-dialog.is-closing::backdrop {
+  animation: km-fade-out 150ms ease-out both;
+}
+
+@keyframes km-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes km-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* no press-shrink on the dialog and backup buttons: pressing only darkens them */
+.km-dialog button:active:not(:disabled),
+.backup-manager button:active:not(:disabled) {
+  transform: none;
+}
+
+/* the Yes / No prompt is a little narrower */
+.km-dialog--confirm {
+  width: min(340px, calc(100vw - 32px));
+}
+
+.km-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+
+.km-dialog-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.km-dialog .setting-hint {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.km-dialog-cats {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.km-dialog .check-row {
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-md);
+  transition: background-color var(--ease);
+}
+
+.km-dialog .check-row:hover {
+  background: var(--hover);
+}
+
+.km-dialog .backup-status:empty {
+  display: none;
+}
+
+.km-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.km-dialog .primary-btn,
+.km-dialog .ghost-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.km-dialog .ghost-btn {
+  background: transparent;
+}
+
+.km-dialog .primary-btn.danger-btn {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+}
+
+/* ---------- the folded sidebar: a rail of icons, names in tooltips ---------- */
+.km-dash {
+  --rail-w: 60px;
+  transition: grid-template-columns 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.km-dash.no-motion,
+.km-dash.no-motion * {
+  transition: none !important;
+}
+
+.km-dash.is-collapsed {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+
+/* labels never wrap while the column slides */
+.dash-nav-label,
+.dash-brand,
+.dash-lang-btn {
+  white-space: nowrap;
+}
+
+.dash-nav-item,
+.nav-parent {
+  overflow: hidden;
+}
+
+.is-collapsed .dash-side {
+  align-items: center;
+  padding-inline: 0;
+}
+
+.is-collapsed .dash-brand,
+.is-collapsed .search,
+.is-collapsed .nav-chevron,
+.is-collapsed .nav-children,
+.is-collapsed .dash-nav-label,
+.is-collapsed #langCurrent {
+  display: none;
+}
+
+.is-collapsed .side-tools {
+  flex-direction: column;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.is-collapsed .side-toggle {
+  width: 36px;
+  height: 36px;
+}
+
+.is-collapsed .dash-nav {
+  align-items: center;
+  gap: 4px;
+}
+
+.is-collapsed .dash-nav-item,
+.is-collapsed .nav-parent {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+/* on the rail a group shows it holds the current page the way a single entry does */
+.is-collapsed .nav-group.has-active .nav-parent {
+  background: var(--active);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.is-collapsed .dash-side-foot {
+  justify-content: center;
+  width: 36px;
+}
+
+.is-collapsed .dash-lang-btn {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+/* the language menu cannot fit the rail: it opens beside it, over the content */
+.is-collapsed .dash-side-foot .lang-menu {
+  width: 180px;
+  z-index: 20;
+}
+
+/* ---------- narrow windows: a slimmer sidebar (the tree stays a tree) ---------- */
+@media (max-width: 720px) {
+  :root {
+    --side-w: 184px;
+  }
+
+  body.km-options {
+    padding: 0;
+  }
+
+  .km-dash {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .dash-side {
+    padding: 12px 8px 8px;
+  }
+
+  .dash-brand {
+    display: none;
+  }
+
+  .dash-nav {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .dash-scroll {
+    padding: 20px 16px 32px;
+  }
+
+}
+
+@media (max-width: 520px) {
+  .home-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-child,
+  .nav-child::before,
+  .nav-parent,
+  .nav-chevron,
+  .nav-children,
+  .hotkeys-board .key-btn,
+  .cl-head,
+  .cl-node,
+  .cl-version,
+  .cl-chevron,
+  .cl-body,
+  .dash-nav-item,
+  .dash-nav-icon,
+  .km-dash,
+  .side-toggle,
+  .km-select-btn,
+  .km-select-chevron,
+  .km-select-list,
+  .km-dialog[open],
+  .km-dialog[open]::backdrop,
+  .km-dialog.is-closing,
+  .dash-side-foot .lang-menu,
+  .home-fact--link,
+  .home-fact-icon,
+  .home-fact-arrow {
+    animation: none;
+    transition: none;
+  }
+}

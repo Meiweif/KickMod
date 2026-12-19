@@ -3,6 +3,13 @@
  * Runs in every frame, because a dashboard may show the stream in Kick's embedded player.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const SETTING_KEY = "kickmod:wheelVolume";
   const LANG_KEY = "kickmod:lang";
   const REQUEST = "kickmod:volume-step";

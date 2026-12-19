@@ -15,6 +15,13 @@
  * Only the sidebar as Kick drew it and chrome.storage.local are used: no requests, no cookies.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodFollowingTools) {
     return;
   }

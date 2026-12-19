@@ -6,6 +6,13 @@
  * does not or when the player pulls back to live.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const SETTING_KEY = "kickmod:playerControls";
   const LANG_KEY = "kickmod:lang";
   const HOST_ATTR = "data-kickmod-player";
@@ -306,7 +313,7 @@
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
   const onChannelPage = () => {
     const first = location.pathname.split("/")[1]?.toLowerCase() || "";
@@ -334,7 +341,12 @@
       if (!groups) {
         return;
       }
-      const from = groups.left.getBoundingClientRect().right + GAP_PX;
+      // Kick's left group now grows across the entire unused space. Its
+      // visible controls (including the expanded volume slider) set the edge.
+      const buttons = groups.left.getBoundingClientRect();
+      host.style.top = `${buttons.top + buttons.height / 2 - box.top - bar.clientTop}px`;
+      const from = Math.max(buttons.left,
+        ...[...groups.left.children].map((el) => el.getBoundingClientRect().right)) + GAP_PX;
       const to = groups.right.getBoundingClientRect().left - GAP_PX;
       const fits = FITS.some((fit) => {
         host.dataset.fit = fit;
@@ -352,6 +364,7 @@
 
   // the stream time grows and the volume slider opens: place again whenever a side changes size
   const resizes = new ResizeObserver(place);
+  let observed = [];
 
   function sync() {
     frame = 0;
@@ -366,14 +379,18 @@
       }
     });
     if (bar && !bar.querySelector(`:scope > [${HOST_ATTR}]`)) {
+      if (!globalThis.KickModHydrated(bar)) return;
       bar.appendChild(createControls());
       label();
       showRate();
-      resizes.disconnect();
-      const groups = sides(bar);
-      [bar, groups?.left, groups?.right].forEach((part) => part && resizes.observe(part));
-      place();
     }
+    const groups = bar && sides(bar);
+    const parts = groups ? [bar, groups.left, ...groups.left.children, groups.right] : [];
+    if (parts.length === observed.length && parts.every((el, i) => el === observed[i])) return;
+    resizes.disconnect();
+    observed = parts;
+    parts.forEach((part) => resizes.observe(part));
+    place();
   }
 
   const observer = new MutationObserver(() => {
@@ -397,6 +414,7 @@
     stopHolding();
     observer.disconnect();
     resizes.disconnect();
+    observed = [];
     cancelAnimationFrame(frame);
     frame = 0;
     backToNormal();

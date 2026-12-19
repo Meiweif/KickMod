@@ -20,6 +20,13 @@
  * freezes Kick's player. No element of Kick's is hidden or resized. No requests, no cookies.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodAdblock) {
     return;
   }

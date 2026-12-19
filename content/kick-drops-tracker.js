@@ -16,6 +16,13 @@
  * Stored under kickmod:dropsWatch.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodDropsTracker || !globalThis.KickModHoverCard) {
     return;
   }
@@ -34,13 +41,12 @@
   const CHANNEL_TTL_MS = 3 * 60 * 1000;
   const CAMPAIGN_TTL_MS = 5 * 60 * 1000;
   const CDN = "https://ext.cdn.kick.com/";
-  const DROPS_PAGE = "https://kick.com/drops";
-  const LINK_CLASS = "a.group.inline-flex";
+  const DROPS_PAGE = "https://kick.com/rewards-hub/drops";
 
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
 
   const TEXT = {
@@ -508,13 +514,7 @@
     card.place();
   }
 
-  /**
-   * Kick's Drops links: the Drops page and its tabs (/drops, /drops/inventory, ...), or the
-   * sidebar-styled link that says "Drops". The Events link has its own card (kick-events-tracker.js).
-   */
-  const isDropsLink = (url, anchor) =>
-    (url.hostname === "kick.com" && /^\/drops(\/[a-z-]*)?\/?$/i.test(url.pathname)) ||
-    (anchor.matches(LINK_CLASS) && /^\s*drops\s*$/i.test(anchor.textContent));
+  const isDropsLink = (url) => url.origin === location.origin && /^\/rewards-hub\/drops\/?$/.test(url.pathname);
 
   const hover = KickModHoverCard.attach({
     name: "drops",

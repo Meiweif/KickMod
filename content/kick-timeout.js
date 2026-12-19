@@ -1,5 +1,12 @@
 /* Hands the popup's quick-timeout duration and default ban and timeout reasons to kick-timeout-page.js through attributes. */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const SETTINGS = {
     "kickmod:quickTimeout": {
       attr: "data-km-quick-timeout",

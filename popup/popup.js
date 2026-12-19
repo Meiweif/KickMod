@@ -1,675 +1,358 @@
+/*
+ * KickMod popup: welcome, the master switch, language, and the way into the settings window.
+ * "Open settings" shows the settings over the active Kick tab (content/kick-settings-modal.js);
+ * on any other tab, or while KickMod is off, it opens pages/options.html in a tab of its own.
+ */
 const LANG_KEY = "kickmod:lang";
+const ENABLED_KEY = "kickmod:enabled";
+const OPTIONS_URL = chrome.runtime.getURL("pages/options.html");
+const KICK_PAGE = /^https:\/\/kick\.com\//;
 
-const I18N = {
-  ru: {
-    activeTitle: "Активные стримеры",
-    activeEmpty: "Нет открытых вкладок статистики",
-    recentTitle: "Недавние каналы",
-    headerToggle: "Кнопка KickMod в шапке Kick",
-    updatesTitle: "Список изменений",
-    newFeatures: "Новые функции",
-    rate: "Оставить отзыв",
-    counts: "Баны: {b}, Тайм-ауты: {m}",
-    online: "Онлайн: {k}",
-    offline: "Оффлайн",
-    language: "Язык",
-    connected: "Сбор данных активен",
-    disconnected: "Нет связи",
-    counterToggle: "Счётчик банов на странице канала",
-    hideLabel: "Скрытие элементов Kick",
-    hideButton: "Настроить",
-    altPause: "Пауза чата при зажатии Alt",
-    hide_sidebar: "Боковая панель",
-    hide_chatWidgets: "Виджеты над чатом",
-    hide_chatInput: "Поле ввода чата",
-    hide_similarChannels: "Похожие каналы",
-    hide_recommended: "Рекомендуемые каналы",
-    hide_prediction: "Прогнозы / Predict",
-    hide_kicksBanner: "Плашка отправленных KICKs",
-    hide_gifterBoard: "Топ дарителей подписок",
-    hide_quickEmotes: "Панель быстрых эмодзи",
-    timeoutLabel: "Время быстрого тайм-аута",
-    timeoutHint: "1 – 10080 мин (до 7 дней)",
-    timeoutUnit: "мин",
-    banReasonLabel: "Причина бана по умолчанию",
-    banReasonPlaceholder: "Не указана",
-    hide_actions: "Кнопки канала",
-    hide_chatIcons: "Иконки поля ввода чата",
-    hide_notices: "Уведомления режима чата",
-    hide_pinned: "Закреплённое сообщение",
-    hide_modIcons: "Иконки модерации в чате",
-    hide_followersOnly: "Только фолловеры",
-    hide_slowMode: "Медленный режим активирован",
-    hide_connecting: "Строка «Connecting to chatroom...» (Подключение к чату)",
-    hide_pinnedBanner: "Панель закреплённого сообщения",
-    hide_pinIcon: "Значок «Закрепить»",
-    hide_deleteIcon: "Значок «Удалить»",
-    hide_follow: "Follow",
-    hide_giftSubs: "Gift Subs",
-    hide_subscribe: "Subscribe",
-    hide_channelPoints: "Channel Points",
-    hide_kicks: "KICKs",
-    hide_drops: "Drops & Rewards",
-    subtitle: "Аналитика чата и модерации",
-    fullName: "KickMod — Аналитика чата и модерации",
-    channelLabel: "Никнейм стримера",
-    open: "Открыть статистику",
-    invalid: "Введите корректный никнейм",
-    notFound: "Канал не найден",
-    opening: "Открываем…",
-    offlineConfirm:
-      "Вы уверены, что хотите открыть этого стримера? Он сейчас не находится в эфире"
-  },
+const TEXT = {
   en: {
-    activeTitle: "Active Streamers",
-    activeEmpty: "No statistics tabs are open",
-    recentTitle: "Recent Channels",
-    headerToggle: "KickMod button in Kick header",
-    updatesTitle: "Changelog",
-    newFeatures: "New features",
-    rate: "Leave a review",
-    counts: "Bans: {b}, Timeouts: {m}",
-    online: "Online: {k}",
-    offline: "Offline",
+    welcomeTitle: "Welcome to KickMod",
+    welcomeText: "Moderation tools, live analytics and a better chat for Kick.",
+    master: "KickMod",
+    on: "On — running on Kick",
+    off: "Off — nothing runs on Kick",
+    reload: "Open Kick tabs reload to apply",
     language: "Language",
-    connected: "Collecting data",
-    disconnected: "Disconnected",
-    counterToggle: "Ban counter on channel page",
-    hideLabel: "Hide Kick UI elements",
-    hideButton: "Configure",
-    altPause: "Hold Alt to pause chat",
-    hide_sidebar: "Sidebar",
-    hide_chatWidgets: "Chat widgets",
-    hide_chatInput: "Chat input",
-    hide_similarChannels: "Similar Channels",
-    hide_recommended: "Recommended",
-    hide_prediction: "Prediction / Predict",
-    hide_kicksBanner: "Sent KICKs banner",
-    hide_gifterBoard: "Gifted subs leaderboard",
-    hide_quickEmotes: "Quick emotes bar",
-    timeoutLabel: "Quick timeout duration",
-    timeoutHint: "1 – 10080 min (7 days max)",
-    timeoutUnit: "min",
-    banReasonLabel: "Default ban reason",
-    banReasonPlaceholder: "Optional reason...",
-    hide_actions: "Channel buttons",
-    hide_chatIcons: "Chat input icons",
-    hide_notices: "Chat mode notices",
-    hide_pinned: "Pinned message",
-    hide_modIcons: "Moderator message icons",
-    hide_followersOnly: "Followers only",
-    hide_slowMode: "Slow Mode Activated",
-    hide_connecting: "\"Connecting to chatroom...\" status message",
-    hide_pinnedBanner: "Pinned message banner",
-    hide_pinIcon: "Pin message icon",
-    hide_deleteIcon: "Delete message icon",
-    hide_follow: "Follow",
-    hide_giftSubs: "Gift Subs",
-    hide_subscribe: "Subscribe",
-    hide_channelPoints: "Channel Points",
-    hide_kicks: "KICKs",
-    hide_drops: "Drops & Rewards",
-    subtitle: "Chat & Mod Analytics",
-    fullName: "KickMod — Chat & Mod Analytics",
-    channelLabel: "Streamer username",
-    open: "Open statistics",
-    invalid: "Enter a valid username",
-    notFound: "Channel not found",
-    opening: "Opening…",
-    offlineConfirm:
-      "Are you sure you want to open this streamer? They are not live right now"
+    open: "Open Settings",
+    openHint: "Opens right on your Kick tab",
+    openTab: "Opens in a new tab",
+    review: "Leave a review"
+  },
+  ru: {
+    welcomeTitle: "Добро пожаловать в KickMod",
+    welcomeText: "Инструменты модерации, живая статистика и удобный чат для Kick.",
+    master: "KickMod",
+    on: "Включён — работает на Kick",
+    off: "Выключен — на Kick ничего не работает",
+    reload: "Открытые вкладки Kick перезагрузятся",
+    language: "Язык",
+    open: "Настройки",
+    openHint: "Откроются прямо на вкладке Kick",
+    openTab: "Откроются в новой вкладке",
+    review: "Оставить отзыв"
   },
   tr: {
-    activeTitle: "Aktif Yayıncılar",
-    activeEmpty: "Açık istatistik sekmesi yok",
-    recentTitle: "Son Kanallar",
-    headerToggle: "Kick üst çubuğunda KickMod düğmesi",
-    updatesTitle: "Değişiklik Günlüğü",
-    newFeatures: "Yeni özellikler",
-    rate: "Yorum bırak",
-    counts: "Yasaklamalar: {b}, Zaman Aşımları: {m}",
-    online: "Çevrimiçi: {k}",
-    offline: "Çevrimdışı",
+    welcomeTitle: "KickMod'a hoş geldiniz",
+    welcomeText: "Kick için moderasyon araçları, canlı analiz ve daha iyi bir sohbet.",
+    master: "KickMod",
+    on: "Açık — Kick'te çalışıyor",
+    off: "Kapalı — Kick'te hiçbir şey çalışmıyor",
+    reload: "Açık Kick sekmeleri yeniden yüklenir",
     language: "Dil",
-    connected: "Veri toplanıyor",
-    disconnected: "Bağlantı yok",
-    counterToggle: "Kanal sayfasında yasaklama sayacı",
-    hideLabel: "Kick öğelerini gizle",
-    hideButton: "Seç",
-    altPause: "Sohbeti duraklatmak için Alt tuşuna basılı tutun",
-    hide_sidebar: "Kenar Çubuğu",
-    hide_chatWidgets: "Sohbet Araçları",
-    hide_chatInput: "Sohbet giriş alanı",
-    hide_similarChannels: "Benzer Kanallar",
-    hide_recommended: "Önerilenler",
-    hide_prediction: "Tahmin / Predict",
-    hide_kicksBanner: "Gönderilen KICKs şeridi",
-    hide_gifterBoard: "Abonelik hediye edenler listesi",
-    hide_quickEmotes: "Hızlı emoji çubuğu",
-    timeoutLabel: "Hızlı zaman aşımı süresi",
-    timeoutHint: "1 – 10080 dk (en fazla 7 gün)",
-    timeoutUnit: "dk",
-    banReasonLabel: "Varsayılan yasaklama nedeni",
-    banReasonPlaceholder: "İsteğe bağlı neden...",
-    hide_actions: "Kanal düğmeleri",
-    hide_chatIcons: "Sohbet giriş simgeleri",
-    hide_notices: "Sohbet modu bildirimleri",
-    hide_pinned: "Sabitlenmiş mesaj",
-    hide_modIcons: "Sohbetteki moderasyon simgeleri",
-    hide_followersOnly: "Yalnızca takipçiler",
-    hide_slowMode: "Yavaş mod etkin",
-    hide_connecting: "\"Connecting to chatroom...\" durum mesajı",
-    hide_pinnedBanner: "Sabitlenmiş mesaj çubuğu",
-    hide_pinIcon: "Mesaj sabitleme simgesi",
-    hide_deleteIcon: "Mesaj silme simgesi",
-    hide_follow: "Follow",
-    hide_giftSubs: "Gift Subs",
-    hide_subscribe: "Subscribe",
-    hide_channelPoints: "Channel Points",
-    hide_kicks: "KICKs",
-    hide_drops: "Drops & Rewards",
-    subtitle: "Sohbet ve Moderasyon Analitiği",
-    fullName: "KickMod — Sohbet ve Moderasyon Analitiği",
-    channelLabel: "Yayıncı kullanıcı adı",
-    open: "İstatistikleri aç",
-    invalid: "Geçerli bir kullanıcı adı girin",
-    notFound: "Kanal bulunamadı",
-    opening: "Açılıyor…",
-    offlineConfirm:
-      "Bu yayıncıyı açmak istediğinize emin misiniz? Şu anda yayında değil"
+    open: "Ayarlar",
+    openHint: "Doğrudan Kick sekmenizde açılır",
+    openTab: "Yeni sekmede açılır",
+    review: "Yorum bırak"
+  },
+  zh: {
+    welcomeTitle: "欢迎使用 KickMod",
+    welcomeText: "为 Kick 提供管理工具、实时统计和更好的聊天体验。",
+    master: "KickMod",
+    on: "已开启 — 正在 Kick 上运行",
+    off: "已关闭 — 不在 Kick 上运行",
+    reload: "已打开的 Kick 标签页将重新加载",
+    language: "语言",
+    open: "打开设置",
+    openHint: "直接在 Kick 标签页中打开",
+    openTab: "在新标签页中打开",
+    review: "留下评价"
+  },
+  ja: {
+    welcomeTitle: "KickMod へようこそ",
+    welcomeText: "Kick のためのモデレーションツール、ライブ統計、快適なチャット。",
+    master: "KickMod",
+    on: "オン — Kick で動作中",
+    off: "オフ — Kick では何も動作しません",
+    reload: "開いている Kick タブが再読み込みされます",
+    language: "言語",
+    open: "設定を開く",
+    openHint: "Kick のタブ上で開きます",
+    openTab: "新しいタブで開きます",
+    review: "レビューを書く"
+  },
+  es: {
+    welcomeTitle: "Bienvenido a KickMod",
+    welcomeText: "Herramientas de moderación, estadísticas en vivo y un chat mejor para Kick.",
+    master: "KickMod",
+    on: "Activado — funcionando en Kick",
+    off: "Desactivado — nada se ejecuta en Kick",
+    reload: "Las pestañas de Kick abiertas se recargan",
+    language: "Idioma",
+    open: "Abrir ajustes",
+    openHint: "Se abre en tu pestaña de Kick",
+    openTab: "Se abre en una pestaña nueva",
+    review: "Dejar una reseña"
+  },
+  ar: {
+    welcomeTitle: "مرحبًا بك في KickMod",
+    welcomeText: "أدوات إشراف وإحصاءات مباشرة ودردشة أفضل على Kick.",
+    master: "KickMod",
+    on: "مُفعّل — يعمل على Kick",
+    off: "متوقف — لا شيء يعمل على Kick",
+    reload: "ستُعاد تحميل علامات تبويب Kick المفتوحة",
+    language: "اللغة",
+    open: "فتح الإعدادات",
+    openHint: "تُفتح مباشرة في علامة تبويب Kick",
+    openTab: "تُفتح في علامة تبويب جديدة",
+    review: "اترك تقييمًا"
+  },
+  pl: {
+    welcomeTitle: "Witaj w KickMod",
+    welcomeText: "Narzędzia moderacji, statystyki na żywo i lepszy czat dla Kick.",
+    master: "KickMod",
+    on: "Włączony — działa na Kick",
+    off: "Wyłączony — nic nie działa na Kick",
+    reload: "Otwarte karty Kick zostaną przeładowane",
+    language: "Język",
+    open: "Otwórz ustawienia",
+    openHint: "Otworzy się na karcie Kick",
+    openTab: "Otworzy się w nowej karcie",
+    review: "Zostaw opinię"
   }
 };
 
-Object.entries(KICKMOD_POPUP_TEXT).forEach(([code, strings]) => {
-  I18N[code] = { ...I18N[code], ...strings };
-});
-
-document.getElementById("langMenu").replaceChildren(
-  ...KickModLang.LANGUAGES.map(({ code, name }) => {
-    const option = document.createElement("button");
-    option.type = "button";
-    option.className = "lang-btn";
-    option.setAttribute("role", "option");
-    option.dataset.lang = code;
-    option.lang = code;
-    option.textContent = name;
-    return option;
-  })
-);
-
-const ui = {
-  title: document.getElementById("popupTitle"),
-  subtitle: document.getElementById("popupSubtitle"),
-  channelLabel: document.getElementById("channelLabel"),
-  channelInput: document.getElementById("channelInput"),
-  openBtn: document.getElementById("openBtn"),
-  errorText: document.getElementById("errorText"),
-  langBtns: document.querySelectorAll(".lang-btn")
-};
-
+const byId = (id) => document.getElementById(id);
 let lang = "en";
+let enabled = true;
+let kickTab = null; // the active tab, when it is a Kick page
+let changedHere = false; // the switch was flipped in this popup: say that tabs reload
 
-function t(key, vars = {}) {
-  let text = I18N[lang]?.[key] || I18N.en[key] || key;
-  Object.entries(vars).forEach(([name, value]) => {
-    text = text.replace(`{${name}}`, String(value));
-  });
-  return text;
-}
+const t = (key) => TEXT[lang]?.[key] || TEXT.en[key] || key;
 
-function isValidChannel(value) {
-  const name = String(value || "").trim().replace(/^@+/, "");
-  return name.length >= 2 && name.length <= 32 && /^[\w.-]+$/.test(name);
-}
-
-function applyLang() {
-  document.documentElement.lang = lang;
-  document.title = t("fullName");
-  document.getElementById("langTrigger").setAttribute("aria-label", t("language"));
-  document.getElementById("langTrigger").title = t("language");
-  ui.subtitle.textContent = t("subtitle");
-  ui.channelLabel.textContent = t("channelLabel");
-  ui.openBtn.textContent = t("open");
-  renderStaticText();
-  renderExtraText();
-  renderQuickText(); // popup-quick.js
-  renderAlertText(); // popup-alerts.js
-  renderChatToolsText(); // popup-chat-tools.js
-  renderActive();
-  renderRecent();
-  renderUpdates();
-  KickModSearch.refresh(); // popup-search.js: the labels just changed
-  ui.langBtns.forEach((btn) => {
-    const selected = btn.dataset.lang === lang;
-    btn.classList.toggle("active", selected);
-    btn.setAttribute("aria-selected", String(selected));
-  });
-}
-
-function showError(text) {
-  ui.errorText.textContent = text;
-  ui.errorText.classList.remove("hidden");
-}
-
-function hideError() {
-  ui.errorText.classList.add("hidden");
-}
-
-async function loadLang() {
-  const data = await chrome.storage.local.get(LANG_KEY);
-  const stored = data[LANG_KEY];
-  lang = KickModLang.resolve(stored || chrome.i18n.getUILanguage());
-  // synchronous copy the statistics page reads for its first frame
-  if (stored) {
-    localStorage.setItem(LANG_KEY, lang);
-  }
-  applyLang();
-}
-
-async function saveLang(next) {
-  lang = next;
-  await chrome.storage.local.set({ [LANG_KEY]: lang });
-  // synchronous copy the statistics page reads for its first frame
-  localStorage.setItem(LANG_KEY, lang);
-  applyLang();
-}
-
-const langSelect = document.getElementById("langSelect");
-const langTrigger = document.getElementById("langTrigger");
-
-function setLangMenu(open) {
-  langSelect.classList.toggle("open", open);
-  langTrigger.setAttribute("aria-expanded", String(open));
-}
-
-langTrigger.addEventListener("click", () => setLangMenu(!langSelect.classList.contains("open")));
-document.addEventListener("click", (e) => {
-  if (!langSelect.contains(e.target)) {
-    setLangMenu(false);
-  }
-});
-langSelect.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && langSelect.classList.contains("open")) {
-    e.preventDefault();
-    setLangMenu(false);
-    langTrigger.focus();
-  }
-});
-ui.langBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    setLangMenu(false);
-    saveLang(btn.dataset.lang);
-    langTrigger.focus();
-  });
-});
-
-ui.openBtn.addEventListener("click", async () => {
-  hideError();
-  const channel = ui.channelInput.value.trim().replace(/^@+/, "").toLowerCase();
-  if (!isValidChannel(channel)) {
-    showError(t("invalid"));
-    return;
-  }
-
-  ui.openBtn.disabled = true;
-  ui.openBtn.textContent = t("opening");
-
-  const valid = await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: "KICKMOD_VALIDATE_CHANNEL", channel }, resolve);
-  });
-
-  if (!valid?.ok) {
-    showError(t("notFound"));
-    ui.openBtn.disabled = false;
-    ui.openBtn.textContent = t("open");
-    return;
-  }
-
-  const liveRes = await new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: "KICKMOD_IS_LIVE", channel }, resolve);
-  });
-
-  if (!liveRes?.live && !window.confirm(t("offlineConfirm"))) {
-    ui.openBtn.disabled = false;
-    ui.openBtn.textContent = t("open");
-    return;
-  }
-
-  chrome.runtime.sendMessage({ type: "KICKMOD_OPEN_STATISTICS", channel }, () => {
-    ui.openBtn.disabled = false;
-    ui.openBtn.textContent = t("open");
-    window.close();
-  });
-});
-
-ui.channelInput.addEventListener("input", () => {
-  ui.channelInput.value = ui.channelInput.value.replace(/[^a-zA-Z0-9_.-]/g, "");
-  hideError();
-});
-
-ui.channelInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    ui.openBtn.click();
-  }
-});
-
-// ---------------------------------------------------------------- dashboard sections
-const RECENT_KEY = "kickmod:recent";
-const HEADER_KEY = "kickmod:headerButton";
-const COUNTER_KEY = "kickmod:followCounter";
-const HIDE_KEY = "kickmod:hide";
-const HIDE_GROUPS = KickModFeatures.HIDE_GROUPS;
-const ALT_KEY = "kickmod:altPause";
-const TIMEOUT_KEY = "kickmod:quickTimeout";
-const BAN_REASON_KEY = "kickmod:banReason";
-const TIMEOUT_REASON_KEY = "kickmod:timeoutReason";
-const KICK_TIMEOUT_MIN = 5;
-const MAX_TIMEOUT_MIN = 10080; // 7 days
 /** The review page in the store this browser installs from: no extension id is written into the code. */
 function storePageUrl() {
   const agent = navigator.userAgent;
-  if (/OPR\//.test(agent)) {
+  if (/OPR\//.test(agent)) {
     return "https://addons.opera.com/extensions/search/?query=KickMod";
   }
   if (/Firefox\//.test(agent)) {
     return "https://addons.mozilla.org/firefox/search/?q=KickMod";
   }
-  if (/Edg\//.test(agent)) {
+  if (/Edg\//.test(agent)) {
     return `https://microsoftedge.microsoft.com/addons/detail/${chrome.runtime.id}`;
   }
   return `https://chromewebstore.google.com/detail/${chrome.runtime.id}`;
 }
 
-const STATS_PAGE = chrome.runtime.getURL("pages/kick-statistics.html");
-const LOCALES = KickModLang.LOCALES;
-const COUNT_REFRESH_MS = 2000;
-const VIEWER_REFRESH_MS = 15000;
-
-const byId = (id) => document.getElementById(id);
-const viewers = new Map(); // channel -> { count, at, pending }
-let activeTabs = [];
-let recentChannels = [];
-
-function node(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) {
-    element.className = className;
-  }
-  if (text !== undefined) {
-    element.textContent = text;
-  }
-  return element;
+function render() {
+  const info = KickModLang.LANGUAGES.find((item) => item.code === lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = info?.rtl ? "rtl" : "ltr";
+  byId("welcomeTitle").textContent = t("welcomeTitle");
+  byId("welcomeText").textContent = t("welcomeText");
+  byId("versionChip").textContent = `v${chrome.runtime.getManifest().version}`;
+  byId("masterLabel").textContent = t("master");
+  byId("langLabel").textContent = t("language");
+  byId("openSettingsLabel").textContent = t("open");
+  byId("reviewLabel").textContent = t("review");
+  byId("reviewLink").href = storePageUrl();
+  renderLangPicker();
+  renderState();
 }
 
-function ask(message) {
-  return chrome.runtime.sendMessage(message).catch(() => null);
+function renderState() {
+  byId("masterToggle").checked = enabled;
+  document.body.classList.toggle("is-off", !enabled);
+  byId("masterState").textContent = changedHere ? `${t(enabled ? "on" : "off")} · ${t("reload")}` : t(enabled ? "on" : "off");
+  byId("openNote").textContent = kickTab && enabled ? t("openHint") : t("openTab");
 }
 
-function renderStaticText() {
-  byId("activeTitle").textContent = t("activeTitle");
-  byId("activeEmpty").textContent = t("activeEmpty");
-  byId("recentTitle").textContent = t("recentTitle");
-  byId("headerToggleLabel").textContent = t("headerToggle");
-  byId("counterToggleLabel").textContent = t("counterToggle");
-  byId("rateLink").href = storePageUrl();
-  byId("rateLink").title = t("rate");
-  byId("hideLabel").textContent = t("hideLabel");
-  byId("hideTriggerText").textContent = t("hideButton");
-  [...Object.keys(HIDE_GROUPS), ...Object.values(HIDE_GROUPS).flat()].forEach((name) => {
-    byId(`hide-${name}`).textContent = t(`hide_${name}`);
+// ---------- language: a dropdown drawn in KickMod's style ----------
+const picker = byId("langSelect");
+const trigger = byId("langTrigger");
+const menu = byId("langMenu");
+
+menu.replaceChildren(
+  ...KickModLang.LANGUAGES.map(({ code, name }) => {
+    const option = document.createElement("li");
+    option.className = "qa-lang-option";
+    option.setAttribute("role", "option");
+    option.dataset.lang = code;
+    option.lang = code;
+    option.tabIndex = -1;
+    const short = document.createElement("span");
+    short.className = "qa-lang-code";
+    short.textContent = code.slice(0, 2).toUpperCase();
+    const label = document.createElement("span");
+    label.className = "qa-lang-name";
+    label.textContent = name;
+    const check = document.createElement("span");
+    check.className = "qa-lang-check";
+    check.setAttribute("aria-hidden", "true");
+    option.append(short, label, check);
+    return option;
+  })
+);
+const options = [...menu.children];
+
+function renderLangPicker() {
+  const info = KickModLang.LANGUAGES.find((item) => item.code === lang) || KickModLang.LANGUAGES[0];
+  byId("langCode").textContent = info.code.slice(0, 2).toUpperCase();
+  byId("langCurrent").textContent = info.name;
+  options.forEach((option) => {
+    const selected = option.dataset.lang === info.code;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-selected", String(selected));
   });
-  byId("altPauseLabel").textContent = t("altPause");
-  byId("timeoutLabel").textContent = t("timeoutLabel");
-  byId("timeoutHint").textContent = t("timeoutHint");
-  byId("timeoutUnit").textContent = t("timeoutUnit");
-  byId("banReasonLabel").textContent = t("banReasonLabel");
-  byId("banReasonInput").placeholder = t("banReasonPlaceholder");
-  byId("timeoutReasonLabel").textContent = t("timeoutReasonLabel");
-  byId("timeoutReasonInput").placeholder = t("timeoutReasonPlaceholder");
-  byId("rateLink").setAttribute("aria-label", t("rate"));
-  byId("searchInput").placeholder = t("searchPlaceholder");
-  byId("searchInput").setAttribute("aria-label", t("searchPlaceholder"));
-  byId("searchClear").setAttribute("aria-label", t("searchClear"));
-  byId("searchEmpty").textContent = t("searchEmpty");
-  byId("categoryRowsInfo").setAttribute("aria-label", t("experimentalLabel"));
-  byId("infoTip").textContent = t("experimentalNote");
 }
 
-function openChannel(channel) {
-  chrome.runtime.sendMessage({ type: "KICKMOD_OPEN_STATISTICS", channel }, () => window.close());
-}
-
-async function focusTab(tab) {
-  await chrome.tabs.update(tab.tabId, { active: true });
-  await chrome.windows.update(tab.windowId, { focused: true });
-  window.close();
-}
-
-async function loadActiveTabs() {
-  const tabs = (await chrome.tabs.query({})).filter((tab) => tab.url?.startsWith(STATS_PAGE));
-  activeTabs = await Promise.all(
-    tabs.map(async (tab) => {
-      const status = await ask({ type: "KICKMOD_STATS_STATUS", tabId: tab.id });
-      return {
-        tabId: tab.id,
-        windowId: tab.windowId,
-        channel: status?.channel || new URL(tab.url).searchParams.get("channel") || "",
-        connected: Boolean(status?.connected),
-        bans: status?.bans ?? null,
-        timeouts: status?.timeouts ?? null
-      };
-    })
-  );
-  activeTabs = activeTabs.filter((tab) => tab.channel);
-  renderActive();
-  renderRecent();
-  activeTabs.forEach((tab) => loadViewers(tab.channel));
-}
-
-/** Public live info, requested only while the popup is open. */
-async function loadViewers(channel) {
-  const known = viewers.get(channel);
-  if (known && (known.pending || Date.now() - known.at < VIEWER_REFRESH_MS)) {
+function closeMenu({ focus = false } = {}) {
+  if (!picker.classList.contains("is-open")) {
     return;
   }
-  viewers.set(channel, { count: known?.count ?? null, answered: known?.answered, at: Date.now(), pending: true });
-  const res = await ask({ type: "KICKMOD_GET_LIVE_INFO", channel });
-  viewers.set(channel, { count: res?.ok ? res.viewerCount : null, answered: true, at: Date.now(), pending: false });
-  renderActive();
-}
-
-/** Live with viewers, "Offline" otherwise; an ellipsis until the first answer arrives. */
-function viewerBadge(channel) {
-  const info = viewers.get(channel);
-  if (!info || (info.pending && info.count == null && !info.answered)) {
-    return node("span", "viewers viewers--off", "…");
-  }
-  if (!info.count) {
-    return node("span", "viewers viewers--off", t("offline"));
-  }
-  return node("span", "viewers", t("online", { k: Number(info.count).toLocaleString(LOCALES[lang]) }));
-}
-
-function renderActive() {
-  const list = byId("activeList");
-  const focused = document.activeElement?.dataset?.tabId;
-  list.replaceChildren(
-    ...activeTabs.map((tab) => {
-      const card = node("button", "streamer");
-      card.type = "button";
-      card.dataset.tabId = String(tab.tabId);
-      const head = node("span", "streamer-head");
-      const dot = node("span", `dot ${tab.connected ? "dot--on" : "dot--off"}`);
-      dot.setAttribute("role", "img");
-      dot.setAttribute("aria-label", t(tab.connected ? "connected" : "disconnected"));
-      dot.title = t(tab.connected ? "connected" : "disconnected");
-      head.append(dot, node("strong", null, tab.channel), viewerBadge(tab.channel));
-      card.append(head, node("span", "streamer-counts", t("counts", { b: tab.bans ?? "—", m: tab.timeouts ?? "—" })));
-      card.addEventListener("click", () => focusTab(tab));
-      return card;
-    })
-  );
-  byId("activeEmpty").classList.toggle("hidden", activeTabs.length > 0);
-  if (focused) {
-    list.querySelector(`[data-tab-id="${focused}"]`)?.focus();
+  picker.classList.remove("is-open");
+  trigger.setAttribute("aria-expanded", "false");
+  document.removeEventListener("pointerdown", outside, true);
+  if (focus) {
+    trigger.focus();
   }
 }
 
-function renderRecent() {
-  const open = new Set(activeTabs.map((tab) => tab.channel));
-  const shown = recentChannels.filter((name) => !open.has(name)).slice(0, 6);
-  const list = byId("recentList");
-  if (list.dataset.names !== shown.join(",")) {
-    list.dataset.names = shown.join(",");
-    list.replaceChildren(
-      ...shown.map((name) => {
-        const chip = node("button", "chip", name);
-        chip.type = "button";
-        chip.addEventListener("click", () => openChannel(name));
-        return chip;
-      })
-    );
+function outside(event) {
+  if (!picker.contains(event.target)) {
+    closeMenu();
   }
-  byId("recentSection").classList.toggle("hidden", shown.length === 0);
 }
 
-function renderUpdates() {
-  byId("updatesTitle").textContent = `KickMod — ${t("updatesTitle")}`;
-  byId("updatesVersion").textContent = `v${chrome.runtime.getManifest().version}`;
-  byId("updatesBody").replaceChildren(
-    ...KICKMOD_UPDATES.flatMap((release, index) => {
-      // the current version is already shown in the header, so only older ones are numbered
-      const parts = [node("h3", null, index ? `v${release.version}` : t("newFeatures"))];
-      (release.items[lang] || release.items.en).forEach(([title, text], index) => {
-        parts.push(node("h4", null, `${index + 1}. ${title}`), node("p", null, text));
-      });
-      return parts;
-    })
-  );
+/** Open toward the side with more room inside the window; past that, the list scrolls. */
+function placeMenu() {
+  const GAP = 6 + 8; // from the button, and from the window edge
+  const box = trigger.getBoundingClientRect();
+  const below = document.documentElement.clientHeight - box.bottom - GAP;
+  const above = box.top - GAP;
+  picker.style.setProperty("--menu-max", "none");
+  const wanted = menu.scrollHeight;
+  const up = wanted > below && above > below;
+  picker.classList.toggle("opens-up", up);
+  const room = up ? above : below;
+  picker.style.setProperty("--menu-max", wanted > room ? `${Math.max(80, Math.floor(room))}px` : "none");
 }
 
-byId("updatesTrigger").addEventListener("click", () => {
-  const open = byId("updates").classList.toggle("open");
-  byId("updatesTrigger").setAttribute("aria-expanded", String(open));
-});
-
-byId("headerToggle").addEventListener("change", (e) => {
-  chrome.storage.local.set({ [HEADER_KEY]: e.target.checked });
-});
-byId("counterToggle").addEventListener("change", (e) => {
-  chrome.storage.local.set({ [COUNTER_KEY]: e.target.checked });
-});
-
-const hideBoxes = [...document.querySelectorAll("[data-hide]")];
-
-function setHideMenu(open) {
-  byId("hideSelect").classList.toggle("open", open);
-  byId("hideTrigger").setAttribute("aria-expanded", String(open));
+function openMenu() {
+  placeMenu();
+  picker.classList.add("is-open");
+  trigger.setAttribute("aria-expanded", "true");
+  document.addEventListener("pointerdown", outside, true);
+  (options.find((option) => option.classList.contains("is-selected")) || options[0]).focus();
 }
 
-byId("hideTrigger").addEventListener("click", () => setHideMenu(!byId("hideSelect").classList.contains("open")));
-document.addEventListener("click", (e) => {
-  if (!byId("hideSelect").contains(e.target)) {
-    setHideMenu(false);
+async function chooseLang(code) {
+  closeMenu({ focus: true });
+  const next = KickModLang.resolve(code);
+  if (next === lang) {
+    return;
+  }
+  lang = next;
+  render();
+  await chrome.storage.local.set({ [LANG_KEY]: lang });
+  // synchronous copy the statistics and settings pages read for their first frame
+  localStorage.setItem(LANG_KEY, lang);
+}
+
+trigger.addEventListener("click", () => (picker.classList.contains("is-open") ? closeMenu() : openMenu()));
+trigger.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    openMenu();
   }
 });
-byId("hideSelect").addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && byId("hideSelect").classList.contains("open")) {
-    e.preventDefault();
-    setHideMenu(false);
-    byId("hideTrigger").focus();
+menu.addEventListener("click", (event) => {
+  const option = event.target.closest(".qa-lang-option");
+  if (option) {
+    chooseLang(option.dataset.lang);
   }
 });
-/** A group's own checkbox shows whether all, some or none of its items are hidden. */
-function syncGroups() {
-  document.querySelectorAll(".hide-group").forEach((group) => {
-    const items = [...group.querySelectorAll("[data-hide]")];
-    const checked = items.filter((item) => item.checked).length;
-    const all = group.querySelector(".hide-all");
-    all.checked = checked === items.length;
-    all.indeterminate = checked > 0 && checked < items.length;
-  });
-}
-
-function saveHidden() {
-  syncGroups();
-  chrome.storage.local.set({
-    [HIDE_KEY]: Object.fromEntries(hideBoxes.map((item) => [item.dataset.hide, item.checked]))
-  });
-}
-
-hideBoxes.forEach((box) => box.addEventListener("change", saveHidden));
-document.querySelectorAll(".hide-group").forEach((group) => {
-  group.querySelector(".hide-all").addEventListener("change", (e) => {
-    group.querySelectorAll("[data-hide]").forEach((item) => {
-      item.checked = e.target.checked;
-    });
-    saveHidden();
-  });
-  const expand = group.querySelector(".hide-expand");
-  expand.addEventListener("click", () => {
-    expand.setAttribute("aria-expanded", String(group.classList.toggle("open")));
-  });
-});
-
-// quick timeout in minutes; empty means Kick's own 5
-function clampMinutes(text) {
-  const value = Number(text);
-  if (String(text).trim() === "" || !Number.isFinite(value)) {
-    return null;
+// two columns: Left/Right move across, Up/Down move by a row
+menu.addEventListener("keydown", (event) => {
+  const index = options.indexOf(document.activeElement);
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 2, ArrowUp: -2 }[event.key];
+  if (step) {
+    event.preventDefault();
+    const rtl = document.documentElement.dir === "rtl" && Math.abs(step) === 1 ? -1 : 1;
+    options[Math.min(options.length - 1, Math.max(0, index + step * rtl))].focus();
+  } else if (event.key === "Home" || event.key === "End") {
+    event.preventDefault();
+    options[event.key === "Home" ? 0 : options.length - 1].focus();
+  } else if ((event.key === "Enter" || event.key === " ") && index >= 0) {
+    event.preventDefault();
+    chooseLang(options[index].dataset.lang);
+  } else if (event.key === "Escape") {
+    event.preventDefault(); // closes the menu, not the popup
+    closeMenu({ focus: true });
+  } else if (event.key === "Tab") {
+    closeMenu();
   }
-  return Math.min(MAX_TIMEOUT_MIN, Math.max(1, Math.floor(value)));
+});
+
+// ---------- master switch ----------
+byId("masterToggle").addEventListener("change", async (event) => {
+  enabled = event.target.checked;
+  changedHere = true;
+  renderState();
+  // content/kick-runtime-gate.js in every Kick tab sees this and reloads the tab
+  await chrome.storage.local.set({ [ENABLED_KEY]: enabled });
+});
+
+// ---------- open settings ----------
+async function openSettingsTab() {
+  const tabs = await chrome.tabs.query({});
+  const open = tabs.find((tab) => tab.url?.startsWith(OPTIONS_URL));
+  if (open) {
+    await chrome.tabs.update(open.id, { active: true });
+    await chrome.windows.update(open.windowId, { focused: true });
+  } else {
+    await chrome.tabs.create({ url: OPTIONS_URL });
+  }
 }
 
-byId("timeoutInput").addEventListener("input", (e) => {
-  // saved while typing: closing the popup fires no change event
-  chrome.storage.local.set({ [TIMEOUT_KEY]: clampMinutes(e.target.value) });
-});
-byId("timeoutInput").addEventListener("change", (e) => {
-  e.target.value = String(clampMinutes(e.target.value) ?? KICK_TIMEOUT_MIN);
-});
-byId("banReasonInput").addEventListener("input", (e) => {
-  chrome.storage.local.set({ [BAN_REASON_KEY]: e.target.value.trim() });
-});
-byId("timeoutReasonInput").addEventListener("input", (e) => {
-  chrome.storage.local.set({ [TIMEOUT_REASON_KEY]: e.target.value.trim() });
-});
-byId("altPauseToggle").addEventListener("change", (e) => {
-  chrome.storage.local.set({ [ALT_KEY]: e.target.checked });
+byId("openSettings").addEventListener("click", async () => {
+  const button = byId("openSettings");
+  button.disabled = true;
+  try {
+    if (kickTab && enabled) {
+      // shown over the Kick page; if that tab's scripts can't answer (still loading, or opened
+      // before KickMod was installed), the settings open in a tab instead
+      const answer = await chrome.tabs.sendMessage(kickTab.id, { type: "KICKMOD_OPEN_SETTINGS", panel: "home" }).catch(() => null);
+      if (answer?.ok) {
+        window.close();
+        return;
+      }
+    }
+    await openSettingsTab();
+    window.close();
+  } finally {
+    button.disabled = false;
+  }
 });
 
-/** Put every stored setting into its control. Also run after importing a settings file. */
-async function reloadSettings() {
-  const data = await chrome.storage.local.get(null);
-  const hidden = data[HIDE_KEY] || {};
-  hideBoxes.forEach((box) => {
-    // 1.9.0 saved one flag per group
-    const group = Object.keys(HIDE_GROUPS).find((name) => HIDE_GROUPS[name].includes(box.dataset.hide));
-    box.checked = Boolean(hidden[box.dataset.hide] || hidden[group]);
-  });
-  syncGroups();
-  byId("altPauseToggle").checked = data[ALT_KEY] !== false;
-  byId("timeoutInput").value = String(data[TIMEOUT_KEY] ?? KICK_TIMEOUT_MIN);
-  byId("banReasonInput").value = data[BAN_REASON_KEY] || "";
-  byId("timeoutReasonInput").value = data[TIMEOUT_REASON_KEY] || "";
-  byId("counterToggle").checked = data[COUNTER_KEY] === true;
-  byId("headerToggle").checked = data[HEADER_KEY] !== false;
-  recentChannels = data[RECENT_KEY] || [];
-  applyExtras(data);
-  applyQuick(data); // popup-quick.js
-  applyAlerts(data); // popup-alerts.js
-  applyChatTools(data); // popup-chat-tools.js
-  await loadLang();
-}
-
+// ---------- start ----------
 async function init() {
-  wireExtras();
-  wireQuick(); // popup-quick.js
-  wireAlerts(); // popup-alerts.js
-  wireChatTools(); // popup-chat-tools.js
-  await reloadSettings();
-  await loadActiveTabs();
-  setInterval(loadActiveTabs, COUNT_REFRESH_MS);
+  const [data, [active]] = await Promise.all([
+    chrome.storage.local.get([LANG_KEY, ENABLED_KEY]),
+    chrome.tabs.query({ active: true, currentWindow: true })
+  ]);
+  lang = KickModLang.resolve(data[LANG_KEY] || chrome.i18n.getUILanguage());
+  enabled = data[ENABLED_KEY] !== false;
+  kickTab = active?.url && KICK_PAGE.test(active.url) ? active : null;
+  render();
 }
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") {
+    return;
+  }
+  if (changes[ENABLED_KEY]) {
+    enabled = changes[ENABLED_KEY].newValue !== false;
+    renderState();
+  }
+  if (changes[LANG_KEY]) {
+    lang = KickModLang.resolve(changes[LANG_KEY].newValue || chrome.i18n.getUILanguage());
+    render();
+  }
+});
 
 init();

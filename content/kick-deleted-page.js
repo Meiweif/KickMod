@@ -8,6 +8,13 @@
  * the chat back as it was. Nothing is stored or sent.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const ENABLED = "data-km-modlog"; // set on <html> by kick-declutter.js from the popup switch
   const CHAT = "chatroom-messages";
   const BODY = "span.leading-\\[1\\.55\\]"; // a message's body, deleted or not
@@ -20,7 +27,7 @@
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
 
   const cache = new Map(); // message id -> { body, signature }, oldest first

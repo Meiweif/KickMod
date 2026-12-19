@@ -7,6 +7,13 @@
  * fixed size, the same as a Kick emote's, so a row never changes height when it loads.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const KEY = "kickmod:sevenTv";
   const CHAT = "#chatroom-messages";
   const CONTENT = `${CHAT} [data-index] span.font-normal`; // a message's text, not its sender or "(Deleted)"

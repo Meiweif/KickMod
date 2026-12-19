@@ -15,6 +15,13 @@
  * each event, so only that lookup is changed, and switching the option off restores Kick at once.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const FLAG = "data-km-hide-newmessages"; // set on <html> by kick-declutter.js
   const SMOOTH = "data-km-smooth"; // the glide level 1-10, set while the option is on
   // how long a single new line takes to settle (to 90%), by level
@@ -45,7 +52,7 @@
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
   function routeOk() {
     const [first = "", second] = location.pathname.split("/").filter(Boolean);

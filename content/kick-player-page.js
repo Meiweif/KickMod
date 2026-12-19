@@ -4,6 +4,13 @@
  * kick-player.js asks. It reads the player's position and nothing else.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const REQUEST = "kickmod:kick-rewind";
   const TIMELINE = '[aria-label="Current video time"], [class~="group/seekbar"]';
 

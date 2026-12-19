@@ -1,6 +1,7 @@
 /*
  * Quick Buttons: a small icon next to the chat's "Chat" title. Hovering it lists the presets saved
- * in the popup; clicking one sends its message into the chat, `count` times in a row.
+ * in the settings; clicking one sends its message into the chat, `count` times in a row. With none
+ * saved yet, the list offers "Configure templates", which opens the settings at that list.
  *
  * Self-contained on purpose: its own strings, its own Shadow DOM (so neither Kick's CSS nor ours
  * leak across), and nothing shared with the other page scripts but the storage keys. No requests,
@@ -10,6 +11,13 @@
  * the way a keyboard would put it there (focus, select, insertText), with a paste as the fallback.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodQuickMacros) {
     return;
   }
@@ -37,14 +45,14 @@
   const MENU_WIDTH = 232;
 
   const TEXT = {
-    en: { title: "Quick Buttons", empty: "No presets configured", hint: "Add them in the KickMod popup.", noChat: "Chat input is not available", sending: "Sending…" },
-    ru: { title: "Быстрые кнопки", empty: "Заготовки не настроены", hint: "Добавьте их в окне KickMod.", noChat: "Поле чата недоступно", sending: "Отправка…" },
-    tr: { title: "Hızlı Düğmeler", empty: "Hazır mesaj ayarlanmadı", hint: "KickMod penceresinden ekleyin.", noChat: "Sohbet alanı kullanılamıyor", sending: "Gönderiliyor…" },
-    zh: { title: "快捷按钮", empty: "尚未配置预设", hint: "请在 KickMod 弹窗中添加。", noChat: "聊天输入框不可用", sending: "正在发送…" },
-    ja: { title: "クイックボタン", empty: "プリセットが設定されていません", hint: "KickMod のポップアップで追加できます。", noChat: "チャット入力欄を利用できません", sending: "送信中…" },
-    es: { title: "Botones rápidos", empty: "No hay plantillas configuradas", hint: "Añádelas en la ventana de KickMod.", noChat: "El campo de chat no está disponible", sending: "Enviando…" },
-    ar: { title: "الأزرار السريعة", empty: "لم يتم إعداد أي قوالب", hint: "أضفها من نافذة KickMod.", noChat: "حقل الدردشة غير متاح", sending: "جارٍ الإرسال…" },
-    pl: { title: "Szybkie przyciski", empty: "Brak skonfigurowanych szablonów", hint: "Dodaj je w oknie KickMod.", noChat: "Pole czatu jest niedostępne", sending: "Wysyłanie…" }
+    en: { title: "Quick Buttons", empty: "No presets configured", hint: "Add them in the KickMod popup.", noChat: "Chat input is not available", sending: "Sending…", configure: "Configure templates" },
+    ru: { title: "Быстрые кнопки", empty: "Заготовки не настроены", hint: "Добавьте их в окне KickMod.", noChat: "Поле чата недоступно", sending: "Отправка…", configure: "Настроить заготовки" },
+    tr: { title: "Hızlı Düğmeler", empty: "Hazır mesaj ayarlanmadı", hint: "KickMod penceresinden ekleyin.", noChat: "Sohbet alanı kullanılamıyor", sending: "Gönderiliyor…", configure: "Hazır mesajları ayarla" },
+    zh: { title: "快捷按钮", empty: "尚未配置预设", hint: "请在 KickMod 弹窗中添加。", noChat: "聊天输入框不可用", sending: "正在发送…", configure: "设置模板" },
+    ja: { title: "クイックボタン", empty: "プリセットが設定されていません", hint: "KickMod のポップアップで追加できます。", noChat: "チャット入力欄を利用できません", sending: "送信中…", configure: "テンプレートを設定" },
+    es: { title: "Botones rápidos", empty: "No hay plantillas configuradas", hint: "Añádelas en la ventana de KickMod.", noChat: "El campo de chat no está disponible", sending: "Enviando…", configure: "Configurar plantillas" },
+    ar: { title: "الأزرار السريعة", empty: "لم يتم إعداد أي قوالب", hint: "أضفها من نافذة KickMod.", noChat: "حقل الدردشة غير متاح", sending: "جارٍ الإرسال…", configure: "ضبط القوالب" },
+    pl: { title: "Szybkie przyciski", empty: "Brak skonfigurowanych szablonów", hint: "Dodaj je w oknie KickMod.", noChat: "Pole czatu jest niedostępne", sending: "Wysyłanie…", configure: "Skonfiguruj szablony" }
   };
 
   const ICON =
@@ -95,6 +103,14 @@
     }
     .note { padding: 8px; color: #a8aeb6; }
     .note small { display: block; margin-top: 2px; color: #6f757d; font-size: 12px; }
+    /* "Configure templates": opens KickMod's settings at the templates list */
+    .item.cta {
+      justify-content: center; margin-top: 4px; padding: 7px 10px;
+      border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03);
+      color: #e8eaed; font-weight: 600;
+      transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+    }
+    .item.cta:hover, .item.cta:focus-visible { background: #24272c; border-color: rgba(255,255,255,.14); color: #fff; }
     .status { padding: 6px 8px 2px; color: #f87171; font-size: 12px; }
     .status:empty { display: none; }
   `;
@@ -150,11 +166,10 @@
   // the route (dashboard, Mod View), your name on the account avatar against the channel in the
   // address, a Mod View link to this channel, or the moderation controls Kick puts on chat rows
   // only for people who can moderate. No cookies, no tokens, no requests.
-  const OWN_AVATAR = '[data-testid="navbar-account"] img[alt], img.size-8.cursor-pointer.rounded-full.lg\\:box-content[alt]';
   const MOD_ACTIONS = '#chatroom-messages [style*="--chatroom-mod-actions-display"]';
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard", "subscriptions",
-    "transactions", "clips", "videos", "auth", "login", "signup", "wallet", "drops", "events", "about", "help",
+    "transactions", "clips", "videos", "auth", "login", "signup", "wallet", "drops", "rewards-hub", "events", "about", "help",
     "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
   const runs = new Set(); // channels where a role was seen this visit; Kick's markers come and go as chat scrolls
@@ -212,7 +227,7 @@
     if (runs.has(channel)) {
       return true;
     }
-    const own = slugOf(document.querySelector(OWN_AVATAR)?.alt || globalThis.KickModChat?.name?.() || "");
+    const own = slugOf(globalThis.KickModChat?.name?.() || "");
     const owner = Boolean(own) && own === channel;
     const modView = freshSign(`a[href$="/moderator/${channel}" i], a[href*="/moderator/${channel}/" i], a[href*="/moderator/${channel}?" i]`);
     const modControls = freshSign(MOD_ACTIONS);
@@ -279,6 +294,12 @@
   /** The header bar above one chat: Kick's own classes first, then the nearest bar above it. */
   function headerAbove(anchor) {
     let scope = anchor.closest(CHATROOM);
+    // Kick's live chat toolbar contains the heading between its two controls.
+    const toolbar = scope?.querySelector("div:has(> h2):has(> button[data-icon-only])");
+    if (toolbar && shown(toolbar) && looksLikeHeader(toolbar) &&
+        (toolbar.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      return toolbar;
+    }
     if (!scope) {
       scope = anchor;
       for (let depth = 0; depth < 5 && scope.parentElement && scope.parentElement !== document.body; depth += 1) {
@@ -479,7 +500,13 @@
       const hint = document.createElement("small");
       hint.textContent = t("hint");
       note.append(hint);
-      ui.list.replaceChildren(note);
+      const configure = document.createElement("button");
+      configure.type = "button";
+      configure.className = "item cta"; // an item, so ArrowDown from the icon reaches it
+      configure.setAttribute("role", "menuitem");
+      configure.textContent = t("configure");
+      configure.addEventListener("click", openTemplates);
+      ui.list.replaceChildren(note, configure);
       return;
     }
     ui.list.replaceChildren(
@@ -508,6 +535,26 @@
         return item;
       })
     );
+  }
+
+  /**
+   * KickMod's settings at the templates list (Moderation → Quick Replies, list open). On kick.com
+   * the settings window opens over the page (kick-settings-modal.js, same isolated world); where it
+   * does not run (dashboard.kick.com) the background opens the settings in a tab.
+   */
+  function openTemplates(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    try {
+      if (globalThis.KickModSettings) {
+        globalThis.KickModSettings.open("quick-templates");
+      } else {
+        chrome.runtime.sendMessage({ type: "KICKMOD_OPEN_OPTIONS", target: "quick-templates" }).catch(() => {});
+      }
+    } catch {
+      /* the extension was reloaded: this old page can no longer reach it */
+    }
   }
 
   /** Under the icon, kept inside the chat column. */
@@ -802,6 +849,14 @@
     return Boolean(editorText(editor));
   }
 
+  /** Enter on the box, as the keyboard gives it: Lexical reads `key` on keydown and turns it into
+   *  its own KEY_ENTER_COMMAND, carrying the event (which Kick's slash-command plugin needs). */
+  function pressEnter(editor) {
+    const init = { key: "Enter", code: "Enter", keyCode: 13, which: 13, charCode: 0, bubbles: true, cancelable: true, composed: true, view: window };
+    editor.dispatchEvent(new KeyboardEvent("keydown", init));
+    editor.dispatchEvent(new KeyboardEvent("keyup", init));
+  }
+
   /** Kick's send button, or Enter on the box when there is no button to press. */
   function submit(editor) {
     const button = sendButton(editor);
@@ -809,9 +864,33 @@
       button.click();
       return;
     }
-    const init = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true };
-    editor.dispatchEvent(new KeyboardEvent("keydown", init));
-    editor.dispatchEvent(new KeyboardEvent("keyup", init));
+    pressEnter(editor);
+  }
+
+  // ---------- slash commands (/ban, /unban, /slow on, …) ----------
+  // Kick's send button only dispatches KEY_ENTER_COMMAND without an event, and for a line that
+  // starts with "/" nothing happens then: Kick runs a command only from its command plugin, which
+  // acts on a real Enter while its command list is open and the command is valid. That list opens
+  // from a React effect a moment after the text is in. And while the cursor is still inside a
+  // username argument, Kick shows its @-mention list instead, where Enter would complete the name
+  // to whoever matches first in chat ("bob" could become "bobby"). So a command goes in with one
+  // trailing space, the form Kick's own completion leaves: the name is then finished, the command
+  // list is the one open, and Kick parses the arguments trimmed. Then Enter, once the list is up.
+  const isCommand = (text) => /^\/\S/.test(text);
+  const COMMAND_TRIES = 4;
+
+  async function submitCommand(editor) {
+    for (let tries = 0; tries < COMMAND_TRIES; tries += 1) {
+      await wait(tries ? 120 : 60); // React mounts Kick's command list and runs its effects
+      if (!editor.isConnected || !editorText(editor)) {
+        return true;
+      }
+      pressEnter(editor);
+      if (await cleared(editor, 350)) {
+        return true; // Kick empties the box as soon as it has run the command
+      }
+    }
+    return cleared(editor, 200);
   }
 
   /** Kick empties the box once a message is on its way. */
@@ -828,8 +907,12 @@
 
   async function sendOnce(text) {
     const editor = findEditor();
-    if (!editor || !(await fill(editor, text))) {
+    const command = isCommand(text);
+    if (!editor || !(await fill(editor, command ? `${text.trim()} ` : text))) {
       return false;
+    }
+    if (command) {
+      return submitCommand(editor);
     }
     // Kick's button wakes up once React has seen the text: usually at once, at worst a few tasks later
     for (let tries = 0; tries < 5 && sendButton(editor) && !usable(sendButton(editor)); tries += 1) {
@@ -1088,6 +1171,59 @@
     pollTimer = setInterval(poll, POLL_MS);
     scan();
   }
+
+  // ---------- shared with the bulk ban / unban tool (kick-bulk-mod.js, same isolated world) ----------
+  // The same role check, the same chat header and the same way into Kick's chat box, so the two
+  // tools never disagree about who may use them or where the chat is.
+  globalThis.KickModChatTools = {
+    hasRole,
+    onModRoute,
+    currentChannel,
+    findHeader,
+    headerAbove,
+    shown,
+    /** Text in the chat box (a draft of the user's), "" when empty, null when there is no box. */
+    draft() {
+      const editor = findEditor();
+      return editor ? editorText(editor) : null;
+    },
+    /** Kick's chat box (the Lexical editor) the tools type into, or null. */
+    editor() {
+      return findEditor();
+    },
+    /**
+     * Send one line through Kick's own chat box, as typing it would. "sent", "nochat", "draft" or "failed".
+     * `focus`: where focus is given back afterwards, when the caller moved it before calling (Kick's
+     * reply focuses the box); left out, where it was when the call came.
+     */
+    async send(line, { focus } = {}) {
+      const editor = findEditor();
+      if (!editor) {
+        return "nochat";
+      }
+      if (editorText(editor)) {
+        return "draft"; // never overwrite what the user is typing
+      }
+      const before = focus === undefined ? lastFocus : focus;
+      let result = "failed";
+      try {
+        result = (await sendOnce(line)) ? "sent" : "failed";
+      } catch {
+        /* the page changed under us */
+      }
+      // a line Kick did not take is ours, not a draft of the user's: take it out again
+      const box = findEditor();
+      if (result !== "sent" && box && editorText(box) === line.trim()) {
+        box.focus({ preventScroll: true });
+        selectAll(box);
+        await nextTask();
+        document.execCommand("delete");
+      }
+      restoreFocus(before);
+      unmask();
+      return result;
+    }
+  };
 
   chrome.storage.local
     .get([SETTING_KEY, PRESETS_KEY, LANG_KEY])

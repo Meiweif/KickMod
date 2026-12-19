@@ -4,6 +4,13 @@
  * the video is told, and Kick's volume slider too when it is on screen, so its saved volume follows.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const REQUEST = "kickmod:volume-step";
   const REPLY = "kickmod:volume-set";
   const SLIDER = '[role="slider"][aria-label="Volume"]';

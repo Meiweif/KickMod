@@ -4,6 +4,13 @@
  * names for the note in the popup's language, are saved by the popup.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const BIND_KEY = "kickmod:hotkeys"; // { feature id: "Alt+B" }
   const NAMES_KEY = "kickmod:featureNames"; // { feature id: name, in the popup's language }
   const LANG_KEY = "kickmod:lang";

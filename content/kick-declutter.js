@@ -3,6 +3,13 @@
  * kick-declutter.css), and tells kick-modlog-page.js whether to write ban and timeout notices.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const SETTING_KEY = "kickmod:hide";
   const NEW_MESSAGES_KEY = "kickmod:hideNewMessages";
   const MODLOG_KEY = "kickmod:modLog";

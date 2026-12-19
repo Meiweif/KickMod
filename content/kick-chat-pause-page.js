@@ -8,6 +8,13 @@
  * The user's wheel and the extension's own corrections are not affected.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const FREEZE = "kickmod:freeze-chat";
   const THAW = "kickmod:thaw-chat";
   const METHODS = ["scrollTo", "scroll", "scrollBy"];

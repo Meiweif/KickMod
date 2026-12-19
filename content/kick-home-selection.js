@@ -6,6 +6,13 @@
  * catches up as soon as the selection is gone. Nothing in the chat is changed.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const CHAT = "#chatroom-messages";
 
   let held = null; // the list being held still

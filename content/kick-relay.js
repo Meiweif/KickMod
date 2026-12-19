@@ -5,6 +5,13 @@
  * that chat's events for a few seconds, and forwards them. Nothing is sent unless asked.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const WANTED = "data-km-relay";
   const ROOMS = "data-km-socket-rooms";
   const WANT_MS = 12000; // a request lasts this long; the statistics page repeats it every few seconds

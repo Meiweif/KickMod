@@ -27,8 +27,21 @@
  * extra length) is one "kickmod:ad-skipped" event sent on document, once per video, and
  * content/kick-adblock.js shows "Ad skipped" on the player. It also speaks up when an ad that got
  * through anyway shows in the player.
+ *
+ * "Download VOD" (content/kick-vod.js), whatever the Adblock switch says: Kick's player is Amazon
+ * IVS running in a Web Worker, so the page itself never sees the video's playlist being loaded. The
+ * address is in the VOD answer above, so its manifestUrl (and the plain origin address next to it)
+ * is handed over on <html data-kickmod-vod-manifest> with a "kickmod:vod-manifest" event, together
+ * with the page it belongs to. Only that one JSON field is read; headers are never touched.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (window.__kickmodAdblockPage) {
     return;
   }
@@ -43,13 +56,15 @@
   const ORIGIN = "https://stream.kick.com/";
   const CHANNEL_TTL_MS = 60 * 1000;
   const SKIPPED_EVENT = "kickmod:ad-skipped";
+  const VOD_MANIFEST_EVENT = "kickmod:vod-manifest";
+  const VOD_MANIFEST_ATTR = "data-kickmod-vod-manifest";
   const EXTRA_SECONDS = 1.5; // stitched playlist this much longer than the origin one: an ad was in it
   const AD_SEGMENT_HOST = /^https?:\/\/[^/]*mediatailor[^/]*\//i;
   const AD_MARKER = /^#EXT-X-(?:CUE-OUT|CUE-IN|CUE-OUT-CONT)\b|^#EXT-X-DATERANGE:.*(?:SCTE35|CLASS="[^"]*ad[^"]*")/i;
   // one-segment paths that are not channels: no live swap there (a VOD must never get a live stream)
   const NOT_CHANNELS = new Set([
     "video", "videos", "clips", "clip", "category", "categories", "browse", "following", "search",
-    "drops", "subscriptions", "messages", "dashboard", "settings", "api", "popout", "help", "about"
+    "drops", "rewards-hub", "events", "subscriptions", "messages", "dashboard", "settings", "api", "popout", "help", "about"
   ]);
 
   const enabled = () => {
@@ -257,6 +272,21 @@
     return rebuilt(response, json);
   }
 
+  /** Hand the VOD's playlist address to content/kick-vod.js; never changes Kick's answer. */
+  async function shareVodManifest(response) {
+    if (!response.ok) {
+      return;
+    }
+    const json = await response.json();
+    const manifest = typeof json?.manifestUrl === "string" && /^https:\/\//i.test(json.manifestUrl) ? json.manifestUrl : "";
+    if (!manifest) {
+      return;
+    }
+    const detail = JSON.stringify({ path: location.pathname, manifest, origin: originManifest(manifest), at: Date.now() });
+    document.documentElement.setAttribute(VOD_MANIFEST_ATTR, detail);
+    document.dispatchEvent(new CustomEvent(VOD_MANIFEST_EVENT, { detail }));
+  }
+
   function requestUrl(input) {
     try {
       return typeof input === "string" ? input : input instanceof URL ? input.href : input?.url || "";
@@ -267,10 +297,14 @@
 
   function kickmodFetch(input, init) {
     const pending = nativeFetch.apply(this, arguments);
+    const url = requestUrl(input);
+    if (VOD_SESSION.test(url)) {
+      // a copy of Kick's answer, read on the side: the player gets its answer without waiting
+      pending.then((response) => shareVodManifest(response.clone())).catch(() => {});
+    }
     if (!enabled()) {
       return pending;
     }
-    const url = requestUrl(input);
     const edit = PLAYBACK.test(url) ? liveAnswer : VOD_SESSION.test(url) ? vodAnswer : null;
     if (!edit) {
       return pending;

@@ -15,6 +15,13 @@
  * own heights and scrolling.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodChatSearch) {
     return;
   }
@@ -413,6 +420,8 @@
   }
 
   function findHeader(anchor) {
+    const toolbar = globalThis.KickModChatTools?.headerAbove(anchor);
+    if (toolbar && shown(toolbar)) return toolbar;
     const scope = anchor.closest(CHATROOM) || anchor.parentElement?.parentElement?.parentElement || anchor;
     const known = [...scope.querySelectorAll(KNOWN_HEADER)].find(
       (row) => row.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING && looksLikeHeader(row) && shown(row)
@@ -459,7 +468,7 @@
   function place(row) {
     const host = ui.host;
     const left = leftButton(row);
-    if (left) {
+    if (left && !row.querySelector(":scope > h2")) {
       if (host.parentElement !== row) {
         row.appendChild(host);
       }
@@ -546,7 +555,7 @@
     const userField = document.createElement("div");
     userField.className = "field";
     userField.append(userInput);
-    fields.append(textField, userField, clear);
+    fields.append(userField, textField, clear); // username first (start side), message text after it
 
     const chips = document.createElement("div");
     chips.className = "chips";
@@ -915,6 +924,7 @@
       return;
     }
     const row = findHeader(list);
+    if (row && globalThis.KickModHydrated && !globalThis.KickModHydrated(row)) return;
     if (!row) {
       if (ui?.host.isConnected) {
         close();
@@ -964,7 +974,7 @@
     onRoute();
     polls += 1;
     // Kick can also hide the chat the icon sits in without changing the address
-    if (polls % 3 === 0 && mounted && (!shown(mounted.row) || !shown(mounted.list))) {
+    if (polls % 3 === 0 && on && list && (!mounted || !shown(mounted.row) || !shown(mounted.list))) {
       mounted = null;
       mountSoon();
     }

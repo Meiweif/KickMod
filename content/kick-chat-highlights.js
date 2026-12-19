@@ -14,6 +14,13 @@
  * mounted while you scroll the chat are old messages coming back into view, not new ones.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const KEYS = {
     on: "kickmod:chatHighlights",
     keywords: "kickmod:hlKeywords",

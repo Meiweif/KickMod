@@ -33,15 +33,26 @@ html[data-km-hide-pinnedbanner] div.z-absolute.h-fit.w-fit[data-variant] {
   display: none !important;
 }
 
-/* hover actions on a message: Pin and Delete (the inline "Delete message" icon is different) */
-html[data-km-hide-pinicon] #chatroom-messages button[aria-label="Pin"],
-html[data-km-hide-pinicon] #chatroom-messages button[aria-label="Закрепить"],
-html[data-km-hide-pinicon] #chatroom-messages button[aria-label="Sabitle"],
-html[data-km-hide-pinicon] #chatroom-messages button[title="Pin"],
-html[data-km-hide-deleteicon] #chatroom-messages button[aria-label="Delete"],
-html[data-km-hide-deleteicon] #chatroom-messages button[aria-label="Удалить"],
-html[data-km-hide-deleteicon] #chatroom-messages button[aria-label="Sil"],
-html[data-km-hide-deleteicon] #chatroom-messages button[title="Delete"] {
+/* The floating actions are siblings of the message body. Leave inline moderation controls alone. */
+html[data-km-hide-pinicon] #chatroom-messages [class~="group/message"] > div.absolute >
+  button:is([aria-label="Pin"], [aria-label="Закрепить"], [aria-label="Sabitle"], [title="Pin"]),
+html[data-km-hide-deleteicon] #chatroom-messages [class~="group/message"] > div.absolute >
+  button:is([aria-label="Delete"], [aria-label="Удалить"], [aria-label="Sil"], [title="Delete"]),
+html:is([data-km-hide-pinicon], [data-km-hide-deleteicon]) #chatroom-messages [class~="group/message"] > div.absolute >
+  button + div:empty:has(+ button) {
+  display: none !important;
+}
+
+/* The toolbar's padding and inset shadow paint a dot even when its buttons are hidden.
+   Some roles get only one action. Keep the toolbar if any other action remains. */
+html[data-km-hide-pinicon] #chatroom-messages [class~="group/message"] > div.absolute:has(
+  > button:only-of-type:is([aria-label="Pin"], [aria-label="Закрепить"], [aria-label="Sabitle"], [title="Pin"])),
+html[data-km-hide-deleteicon] #chatroom-messages [class~="group/message"] > div.absolute:has(
+  > button:only-of-type:is([aria-label="Delete"], [aria-label="Удалить"], [aria-label="Sil"], [title="Delete"])),
+html[data-km-hide-pinicon][data-km-hide-deleteicon] #chatroom-messages [class~="group/message"] > div.absolute:has(> button):not(
+  :has(> :not(div:empty, button:is(
+    [aria-label="Pin"], [aria-label="Закрепить"], [aria-label="Sabitle"], [title="Pin"],
+    [aria-label="Delete"], [aria-label="Удалить"], [aria-label="Sil"], [title="Delete"])))) {
   display: none !important;
 }
 

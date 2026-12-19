@@ -11,6 +11,13 @@
  * fresh ones replace them every few minutes.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodEventsTracker || !globalThis.KickModHoverCard) {
     return;
   }
@@ -21,7 +28,6 @@
   const LANG_KEY = "kickmod:lang";
   const FRESH_MS = 3 * 60 * 1000;
   const EVENTS_PAGE = "https://kick.com/events";
-  const LINK_CLASS = "a.group.inline-flex";
   const { make } = KickModHoverCard;
 
   const TEXT = {
@@ -237,10 +243,8 @@
     card.place();
   }
 
-  /** The sidebar's Events link: /events itself (Kick adds ?source=sidebar), not one event's page. */
-  const isEventsLink = (url, anchor) =>
-    (url.hostname === "kick.com" && /^\/events\/?$/i.test(url.pathname)) ||
-    (anchor.matches(LINK_CLASS) && /^\s*events\s*$/i.test(anchor.textContent));
+  // Both header and sidebar links use /events with different source parameters.
+  const isEventsLink = (url) => url.origin === location.origin && /^\/events\/?$/i.test(url.pathname);
 
   const hover = KickModHoverCard.attach({
     name: "events",

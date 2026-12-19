@@ -6,6 +6,13 @@
  * menu, chat drawer, reply Thread or KickMod's emote picker is open, or while the player is fullscreen.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const SETTING_KEY = "kickmod:altPause";
   const LANG_KEY = "kickmod:lang";
   const CHAT_ID = "chatroom-messages";
@@ -16,7 +23,7 @@
   const NOT_CHANNELS = new Set([
     "browse", "following", "categories", "category", "search", "settings", "dashboard",
     "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
+    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
   ]);
   // Radix modals and dropdowns (also Kick's bottom-sheet drawers on narrow windows), and our emote picker
   const OVERLAYS = '[role="dialog"][data-state="open"], [role="menu"][data-state="open"], .km-7tv-panel';

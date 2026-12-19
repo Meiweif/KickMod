@@ -15,6 +15,13 @@
  *   onChange(fn)     fn(blocked) on every change; returns a function that unsubscribes
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.KickModPageState) {
     return;
   }

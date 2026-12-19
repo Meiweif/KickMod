@@ -3,20 +3,38 @@
  *  - the hourglass icon always times out for 5 minutes; with another duration set in the popup,
  *    the request that click produces gets that duration;
  *  - a permanent ban sent without a reason gets the popup's default ban reason, and a timeout
- *    (the hourglass's or any other) sent without one gets its default timeout reason.
+ *    (the hourglass's or any other) sent without one gets its default timeout reason;
+ *  - while a bulk ban run has a reason of its own (kick-bulk-mod.js), the ban of the one name it
+ *    is sending gets that reason instead, over the default; every other ban is left as above.
  * Headers (including the login) pass through untouched and are never read.
+ *
+ * It also reports what became of every ban and unban Kick's page sends (status code and Kick's
+ * "message" only) as a "kickmod:ban-result" event: the bulk ban / unban tool (kick-bulk-mod.js)
+ * sends Kick's own /ban and /unban chat commands and counts a user as done only on Kick's answer.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   // both set by kick-timeout.js
   const SETTING_ATTR = "data-km-quick-timeout";
   const REASON_ATTR = "data-km-ban-reason";
   const TIMEOUT_REASON_ATTR = "data-km-timeout-reason";
+  // set by kick-bulk-mod.js only while it sends "/ban <user>": that user's ban gets this reason
+  const BULK_REASON_ATTR = "data-km-bulk-reason";
+  const BULK_USER_ATTR = "data-km-bulk-user";
   const ROW_OF_ICONS = '[style*="--chatroom-mod-actions-display"]';
   const TIMEOUT_LABELS = new Set(["Timeout the user", "Timeout user", "Дать таймаут пользователю", "Отправить пользователя в тайм-аут"]);
   const KICK_MINUTES = 5;
   const ARMED_MS = 2000;
   const MAX_MINUTES = 10080; // 7 days, Kick's longest timeout
   const BANS_PATH = /^\/api\/v2\/channels\/[^/]+\/bans\/?$/;
+  const UNBAN_PATH = /^\/api\/v2\/channels\/([^/]+)\/bans\/([^/?#]+)\/?$/;
+  const RESULT_EVENT = "kickmod:ban-result";
 
   const BAN_HOSTS = new Set(["kick.com", "dashboard.kick.com"]);
 
@@ -71,7 +89,18 @@
       return null;
     }
     if (body.permanent === true) {
-      const reason = document.documentElement.getAttribute(REASON_ATTR);
+      const root = document.documentElement;
+      const bulkReason = root.getAttribute(BULK_REASON_ATTR);
+      const bulkUser = root.getAttribute(BULK_USER_ATTR);
+      // the bulk run's own reason wins over the default, for the name it is banning right now
+      if (bulkReason && bulkUser && body.banned_username.toLowerCase() === bulkUser) {
+        if (body.reason === bulkReason) {
+          return null;
+        }
+        body.reason = bulkReason.slice(0, 100);
+        return JSON.stringify(body);
+      }
+      const reason = root.getAttribute(REASON_ATTR);
       // a reason typed by the moderator always wins
       if (!reason || String(body.reason ?? "").trim()) {
         return null;
@@ -98,17 +127,53 @@
     return JSON.stringify(body);
   }
 
+  /** { op, channel, user, permanent } for a ban or unban request, or null for anything else. */
+  function banRequest(input, init, body) {
+    const method = String(init?.method || input?.method || "GET").toUpperCase();
+    const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url, location.href);
+    if (url.protocol !== "https:" || !BAN_HOSTS.has(url.hostname)) {
+      return null;
+    }
+    if (method === "POST" && BANS_PATH.test(url.pathname)) {
+      const sent = body ?? banBody(input, init);
+      const channel = decodeURIComponent(url.pathname.split("/")[4] || "");
+      return sent ? { op: "ban", channel, user: sent.banned_username, permanent: sent.permanent === true } : null;
+    }
+    const match = method === "DELETE" && UNBAN_PATH.exec(url.pathname);
+    return match ? { op: "unban", channel: decodeURIComponent(match[1]), user: decodeURIComponent(match[2]), permanent: true } : null;
+  }
+
+  function report(request, status, message) {
+    const detail = JSON.stringify({ ...request, status, ok: status >= 200 && status < 300, message: String(message || "").slice(0, 300), at: Date.now() });
+    document.dispatchEvent(new CustomEvent(RESULT_EVENT, { detail }));
+  }
+
   const originalFetch = window.fetch;
   window.fetch = function kickmodFetch(input, init) {
     let options = init;
+    let request = null;
     try {
       const body = rewrite(input, init);
       if (body !== null) {
         options = { ...init, body };
       }
+      request = banRequest(input, options, body !== null ? JSON.parse(body) : undefined);
     } catch {
       /* any doubt: send Kick's request as it is */
     }
-    return originalFetch.call(this, input, options);
+    const pending = originalFetch.call(this, input, options);
+    if (request) {
+      // read on the side from a copy: Kick gets its answer untouched and without waiting
+      pending
+        .then((response) =>
+          response
+            .clone()
+            .json()
+            .catch(() => null)
+            .then((json) => report(request, response.status, json?.message || json?.error || ""))
+        )
+        .catch(() => report(request, 0, "network error"));
+    }
+    return pending;
   };
 })();

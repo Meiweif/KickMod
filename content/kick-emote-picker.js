@@ -7,6 +7,13 @@
  * typed in, the way a keyboard would: focus, caret, insertText.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const RECENT_KEY = "kickmod:7tvRecent";
   const EMOJI_RECENT_KEY = "kickmod:emojiRecent";
   const LANG_KEY = "kickmod:lang";

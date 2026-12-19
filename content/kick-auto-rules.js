@@ -6,6 +6,13 @@
  * after a few tries, it is shown again, so you can always accept it yourself.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   const KEY = "kickmod:autoRules";
   const PANEL = "chat-rules-panel";
   const FLAG = "data-km-auto-rules"; // on <html>: the stylesheet hides the panel

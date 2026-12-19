@@ -27,6 +27,20 @@
   --km-glow: rgba(150, 205, 255, 0.45);
 }
 
+/* shimmering: a near-white glint sits in each run, so a light sweeps through the name */
+[data-km-fx="solar"], [data-fx-swatch="solar"] {
+  --km-fx: linear-gradient(100deg, #fde047, #f59e0b, #a3e635, #fffbe0, #fde047, #f59e0b, #a3e635, #fffbe0, #fde047);
+  --km-glow: rgba(250, 200, 40, 0.5);
+}
+[data-km-fx="crimson"], [data-fx-swatch="crimson"] {
+  --km-fx: linear-gradient(100deg, #ff2d55, #ff8fb8, #ffcf5c, #fff4e0, #ff2d55, #ff8fb8, #ffcf5c, #fff4e0, #ff2d55);
+  --km-glow: rgba(255, 60, 110, 0.5);
+}
+[data-km-fx="nebula"], [data-fx-swatch="nebula"] {
+  --km-fx: linear-gradient(100deg, #7b5cff, #5b7bff, #ff4fd8, #fbeaff, #7b5cff, #5b7bff, #ff4fd8, #fbeaff, #7b5cff);
+  --km-glow: rgba(150, 90, 255, 0.55);
+}
+
 [data-km-fx] {
   background-image: var(--km-fx) !important;
   background-size: 200% 100%;
@@ -40,6 +54,17 @@
 /* a slower, breathing glow */
 [data-km-fx="ultraviolet"] {
   animation: km-name-flow 5s linear infinite, km-name-pulse 2.4s ease-in-out infinite;
+}
+
+/* the shimmering row: a quicker sweep with a soft brightening as the glint passes */
+[data-km-fx="solar"],
+[data-km-fx="crimson"],
+[data-km-fx="nebula"] {
+  animation: km-name-flow 3s linear infinite, km-name-glint 3s ease-in-out infinite;
+}
+
+@keyframes km-name-glint {
+  50% { filter: drop-shadow(0 0 6px var(--km-glow)) brightness(1.12); }
 }
 
 @keyframes km-name-flow {

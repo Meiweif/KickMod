@@ -1,6 +1,6 @@
 /*
- * Session Chat Stats: two counters right after Kick's "26,799 watching" under the player, in the
- * same type and colours. The first counts the different people who wrote in chat in the last 15
+ * Session Chat Stats: two counters in the stream's metadata row, with the viewer count
+ * used for sampling and hover details. The first counts the different people who wrote in chat in the last 15
  * minutes ("291 unique"; someone silent for 15 minutes drops out), its digits rolling up the way
  * Kick's viewer count does; the second is how lively chat is: messages in the last minute
  * ("12 msg/m"). Hovering any of the three (Kick's viewer count too) shows a small card with the
@@ -12,6 +12,13 @@
  * is redrawn. Rows mounted again while you scroll back are old messages, not new activity.
  */
 (() => {
+  try {
+    if (localStorage.getItem("kickmod:off") === "1") {
+      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
+    }
+  } catch {
+    /* no page storage (sandboxed frame): run as usual */
+  }
   if (globalThis.__kickmodSessionStats) {
     return;
   }
@@ -26,8 +33,9 @@
   const SYSTEM_NOTICE = ".bg-surface-bg-highest";
   const ROW = "[data-index]";
   // Kick's viewer count under the player: "26,799 watching"
-  const VIEWERS = "span.relative.flex.items-center.gap-x-1.text-surface-fg-subtle";
-  const VIEWERS_BOX = "div.flex.items-center.gap-2.self-end";
+  const VIEWERS = '#channel-content [data-testid="viewer-count"]';
+  // KickMod's count where the streamer hid Kick's (kick-viewers.js): its number is in .n
+  const INJECTED = "[data-kickmod-viewers]";
   const MOUNT_MS = 1000;
   const SAMPLE_MS = 5000; // counters redrawn, and averages sampled, this often
   const RATE_WINDOW_MS = 60000;
@@ -35,6 +43,7 @@
   const FRESH_ROWS = 12; // a new message is drawn at the bottom
   const SCROLL_QUIET_MS = 900;
   const ROLL_MS = 380;
+  const STAT_GAP_PX = 12; // between the viewer count and each counter (was 8; Kick's own count row uses 4)
 
   const TEXT = {
     en: { unique: "unique", rate: "msg/m", uniqueTitle: "Unique chatters in the last 15 min", viewersTitle: "Viewers this session", rateTitle: "Chat messages per minute", avgViewers: "Average viewers", peakViewers: "Peak viewers", avgUnique: "Average unique", peakUnique: "Peak unique", total: "Messages this session", avgRate: "Average msg/m", peakRate: "Peak msg/m" },
@@ -58,7 +67,7 @@
     '<path d="M5.5 6.75h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
   const STYLE = `
-    :host { display: inline-flex; align-items: center; gap: 8px; }
+    :host { display: inline-flex; align-items: center; gap: ${STAT_GAP_PX}px; }
     .stat {
       display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
       color: var(--km-fg, #a9adb5); font: inherit; line-height: inherit;
@@ -96,7 +105,7 @@
   let ui = null;
   let tip = null; // { host, box }
   let tipFor = null; // "viewers" | "unique" | "rate" while one is hovered
-  let viewers = null; // Kick's viewer count element the counters sit after
+  let viewers = null; // the viewer count the counters sit after (Kick's or KickMod's), or null
   let list = null;
   let observer = null;
   let channel = null;
@@ -342,7 +351,8 @@
     if (!viewers?.isConnected) {
       return null;
     }
-    const text = viewers.textContent.replace(/\s+/g, " ");
+    // KickMod's count keeps its number in its (open) shadow root
+    const text = (viewers.shadowRoot?.querySelector(".n") || viewers).textContent.replace(/\s+/g, " ");
     const short = /(\d+(?:[.,]\d+)?)\s*([KkMmКкМм])/.exec(text);
     if (short) {
       const value = Number(short[1].replace(",", "."));
@@ -356,9 +366,24 @@
   function findViewers() {
     return (
       [...document.querySelectorAll(VIEWERS)].find(
-        (span) => /\d/.test(span.textContent) && span.closest(VIEWERS_BOX) && !span.closest(LIST) && shown(span)
+        (span) => /\d/.test(span.textContent) && !span.closest("[inert]") && shown(span)
       ) || null
     );
+  }
+
+  // Read the native count independently of the wrapping title card used for display.
+  function findSpot() {
+    const end = globalThis.KickModChannel?.metadataEnd();
+    const native = findViewers();
+    if (native) {
+      if (!end && !globalThis.KickModHydrated(native)) return null;
+      return { after: end || native, count: native, look: native, native: true };
+    }
+    const injected = [...document.querySelectorAll(INJECTED)].find((host) => !host.closest(LIST) && shown(host));
+    if (injected) {
+      return { after: injected, count: injected, look: injected.shadowRoot?.querySelector(".words") || injected };
+    }
+    return end ? { after: end, count: null, look: null } : null;
   }
 
   // ---------- hover cards ----------
@@ -448,15 +473,19 @@
 
   const onViewersEnter = (event) => showTip("viewers", event.currentTarget);
 
-  function hookViewers(next) {
-    if (viewers === next) {
+  let hooked = null; // Kick's count, which gets the viewers card on hover (KickMod's has its own)
+
+  function hookViewers(next, hover) {
+    viewers = next;
+    const target = hover ? next : null;
+    if (hooked === target) {
       return;
     }
-    viewers?.removeEventListener("mouseenter", onViewersEnter);
-    viewers?.removeEventListener("mouseleave", hideTip);
-    viewers = next;
-    viewers?.addEventListener("mouseenter", onViewersEnter);
-    viewers?.addEventListener("mouseleave", hideTip);
+    hooked?.removeEventListener("mouseenter", onViewersEnter);
+    hooked?.removeEventListener("mouseleave", hideTip);
+    hooked = target;
+    hooked?.addEventListener("mouseenter", onViewersEnter);
+    hooked?.addEventListener("mouseleave", hideTip);
   }
 
   // ---------- the counters ----------
@@ -495,18 +524,23 @@
     render(false);
   }
 
-  /** Same type and colour as the count it sits next to. */
-  function matchLook(next) {
-    const look = getComputedStyle(next);
+  /** Same type and colour as the count it sits next to; Kick's count type when there is none. */
+  function matchLook(next, first) {
+    const look = next
+      ? getComputedStyle(next)
+      : { fontFamily: "Inter, system-ui, -apple-system, sans-serif", fontSize: "14px", fontWeight: "700", lineHeight: "20px", color: "#a9adb5" };
+    // the same gap before the first counter as between the two, whatever gap the row already has
+    const rowGap = parseFloat(getComputedStyle(ui.host.parentElement).columnGap) || 0;
+    const lead = first ? 0 : Math.max(0, STAT_GAP_PX - rowGap);
     ui.host.style.cssText =
-      `display:inline-flex;align-items:center;gap:8px;font-family:${look.fontFamily};font-size:${look.fontSize};` +
+      `display:inline-flex;align-items:center;gap:${STAT_GAP_PX}px;margin-inline-start:${lead}px;font-family:${look.fontFamily};font-size:${look.fontSize};` +
       `font-weight:${look.fontWeight};line-height:${look.lineHeight};--km-fg:${look.color};`;
   }
 
   function unmount() {
     ui?.host.remove();
     hideTip();
-    hookViewers(null);
+    hookViewers(null, false);
   }
 
   const mount = quietly(() => {
@@ -523,18 +557,18 @@
       unmount();
       return;
     }
-    const next = findViewers();
-    if (!next) {
+    const spot = findSpot();
+    if (!spot) {
       unmount();
       return;
     }
-    hookViewers(next);
+    hookViewers(spot.count, Boolean(spot.native));
     if (!ui) {
       build();
     }
-    if (ui.host.previousElementSibling !== next) {
-      next.after(ui.host);
-      matchLook(next);
+    if (ui.host.previousElementSibling !== spot.after) {
+      spot.after.after(ui.host);
+      matchLook(spot.look, !spot.count);
       render(false);
     }
   });

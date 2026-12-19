@@ -3,637 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KickMod — Chat &amp; Mod Analytics</title>
+  <title>KickMod</title>
   <link rel="stylesheet" href="popup.css">
-  <link rel="stylesheet" href="../lib/look.css">
 </head>
 <body>
-  <div class="popup">
-    <header class="popup-header">
-      <div class="logo" aria-hidden="true"></div>
-      <div class="brand-text">
-        <h1 id="popupTitle">KickMod</h1>
-        <p id="popupSubtitle"></p>
+  <main class="qa">
+    <section class="qa-hero" aria-labelledby="welcomeTitle">
+      <div class="qa-logo" aria-hidden="true"></div>
+      <div class="qa-hero-text">
+        <div class="qa-title-row">
+          <h1 id="welcomeTitle"></h1>
+          <span id="versionChip" class="qa-chip"></span>
+        </div>
+        <p id="welcomeText"></p>
       </div>
-      <div class="header-actions">
-        <a id="rateLink" class="rate-link icon-btn" href="https://kickmod.dev/" target="_blank" rel="noopener noreferrer">
-          <span aria-hidden="true">&#9733;</span>
-        </a>
-        <div id="langSelect" class="lang-select">
-          <button type="button" id="langTrigger" class="icon-btn" aria-haspopup="listbox" aria-expanded="false">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 3.8 5.6 3.8 9S14.5 18.6 12 21c-2.5-2.4-3.8-5.6-3.8-9S9.5 5.4 12 3z"/>
-            </svg>
+    </section>
+
+    <section class="qa-card">
+      <label class="qa-row qa-master" for="masterToggle">
+        <span class="qa-row-text">
+          <span class="qa-row-title">
+            <span id="statusDot" class="qa-dot" aria-hidden="true"></span>
+            <span id="masterLabel"></span>
+          </span>
+          <small id="masterState" class="qa-hint" aria-live="polite"></small>
+        </span>
+        <input id="masterToggle" type="checkbox" role="switch" class="qa-switch" checked>
+      </label>
+
+      <div class="qa-row qa-lang-row">
+        <span class="qa-row-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.4 3.8 5.6 3.8 9S14.5 18.6 12 21c-2.5-2.4-3.8-5.6-3.8-9S9.5 5.4 12 3z"/>
+          </svg>
+          <span id="langLabel"></span>
+        </span>
+        <div id="langSelect" class="qa-lang">
+          <button type="button" id="langTrigger" class="qa-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" aria-labelledby="langLabel langCurrent">
+            <span id="langCode" class="qa-lang-code" aria-hidden="true"></span>
+            <span id="langCurrent" class="qa-lang-name"></span>
+            <span class="qa-lang-chevron" aria-hidden="true"></span>
           </button>
-        <div id="langMenu" class="lang-menu" role="listbox">
-        </div>
-        </div>
-      </div>
-    </header>
-
-    <div class="card">
-      <label class="field" for="channelInput">
-        <span id="channelLabel"></span>
-        <input id="channelInput" type="text" spellcheck="false" autocomplete="off" placeholder="CHANNEL_NAME">
-      </label>
-      <button id="openBtn" type="button" class="primary-btn"></button>
-      <p id="errorText" class="error hidden" role="alert"></p>
-    </div>
-
-    <section class="card" aria-labelledby="activeTitle">
-      <h2 id="activeTitle" class="section-title"></h2>
-      <div id="activeList" class="active-list"></div>
-      <p id="activeEmpty" class="empty-note hidden"></p>
-    </section>
-
-    <section id="recentSection" class="card hidden" aria-labelledby="recentTitle">
-      <h2 id="recentTitle" class="section-title"></h2>
-      <div id="recentList" class="chips"></div>
-    </section>
-
-    <section id="warning" class="updates updates--warn">
-      <button type="button" id="warningTrigger" class="updates-head" aria-expanded="false" aria-controls="warningBody">
-        <span class="updates-chevron" aria-hidden="true"></span>
-        <span>
-          <strong id="warningTitle"></strong>
-          <span class="warn-mark" aria-hidden="true">!</span>
-        </span>
-      </button>
-      <div class="updates-collapse">
-        <div class="updates-clip">
-          <div id="warningBody" class="updates-body warning-body" tabindex="0">
-            <p id="warningText"></p>
-          </div>
+          <ul id="langMenu" class="qa-lang-menu" role="listbox" aria-labelledby="langLabel" tabindex="-1"></ul>
         </div>
       </div>
     </section>
 
-    <section id="updates" class="updates">
-      <button type="button" id="updatesTrigger" class="updates-head" aria-expanded="false" aria-controls="updatesBody">
-        <span class="updates-chevron" aria-hidden="true"></span>
-        <span>
-          <strong id="updatesTitle"></strong>
-          <small id="updatesVersion"></small>
-        </span>
-      </button>
-      <div class="updates-collapse">
-        <div class="updates-clip">
-          <div id="updatesBody" class="updates-body" tabindex="0"></div>
-        </div>
-      </div>
-    </section>
+    <button type="button" id="openSettings" class="qa-primary">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>
+      </svg>
+      <span id="openSettingsLabel"></span>
+    </button>
+    <p id="openNote" class="qa-note"></p>
 
-    <div class="search" role="search">
-      <input id="searchInput" class="search-input" type="text" spellcheck="false" autocomplete="off">
-      <button type="button" id="searchClear" class="search-clear hidden">×</button>
-    </div>
-    <p id="searchEmpty" class="empty-note search-empty hidden" role="status"></p>
-
-    <div class="card settings">
-      <label class="setting" for="headerToggle">
-        <span id="headerToggleLabel"></span>
-        <input id="headerToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="counterToggle">
-        <span id="counterToggleLabel"></span>
-        <input id="counterToggle" type="checkbox" role="switch" class="switch">
-      </label>
-      <label class="setting" for="playerToggle">
-        <span id="playerToggleLabel"></span>
-        <input id="playerToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="adblockToggle">
-        <span id="adblockToggleLabel"></span>
-        <input id="adblockToggle" type="checkbox" role="switch" class="switch">
-      </label>
-      <label class="setting" for="wheelVolumeToggle">
-        <span id="wheelVolumeLabel"></span>
-        <input id="wheelVolumeToggle" type="checkbox" role="switch" class="switch">
-      </label>
-      <label class="setting" for="altPauseToggle">
-        <span id="altPauseLabel"></span>
-        <input id="altPauseToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <div class="setting setting--static setting--stacked">
-        <label class="setting-line" for="smoothToggle">
-          <span id="smoothLabel"></span>
-          <input id="smoothToggle" type="checkbox" role="switch" class="switch">
-        </label>
-        <div class="range-line">
-          <input id="smoothLevel" type="range" min="1" max="10" step="1" value="5" aria-describedby="smoothValue">
-          <output id="smoothValue" class="range-value">5</output>
-        </div>
-      </div>
-      <label class="setting" for="hideNewToggle">
-        <span id="hideNewLabel"></span>
-        <input id="hideNewToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="sevenTvToggle">
-        <span id="sevenTvLabel"></span>
-        <input id="sevenTvToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="modLogToggle">
-        <span id="modLogLabel"></span>
-        <input id="modLogToggle" type="checkbox" role="switch" class="switch">
-      </label>
-      <label class="setting" for="keepBannedToggle">
-        <span class="setting-text">
-          <span id="keepBannedLabel"></span>
-          <small id="keepBannedHint" class="setting-hint"></small>
-        </span>
-        <input id="keepBannedToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="typingToggle">
-        <span class="setting-text">
-          <span id="typingLabel"></span>
-          <small id="typingHint" class="setting-hint"></small>
-        </span>
-        <input id="typingToggle" type="checkbox" role="switch" class="switch">
-      </label>
-      <div id="quickSetting" class="setting setting--static setting--stacked quick-setting">
-        <label class="setting-line" for="quickButtonsToggle">
-          <span class="setting-text">
-            <span id="quickButtonsLabel"></span>
-            <small id="quickButtonsHint" class="setting-hint"></small>
-          </span>
-          <input id="quickButtonsToggle" type="checkbox" role="switch" class="switch" checked>
-        </label>
-        <button type="button" id="quickPresetsTrigger" class="quick-presets-head" aria-expanded="false" aria-controls="quickPresetsPanel">
-          <span class="hide-chevron" aria-hidden="true"></span>
-          <span id="quickPresetsTitle"></span>
-          <span id="quickPresetsCount" class="quick-count-pill">0</span>
-        </button>
-        <div id="quickPresetsPanel" class="quick-panel">
-          <div class="quick-clip">
-            <p id="quickEmpty" class="setting-hint quick-empty"></p>
-            <div id="quickList" class="quick-list"></div>
-            <button type="button" id="quickAddBtn" class="ghost-btn quick-add"></button>
-          </div>
-        </div>
-      </div>
-      <label class="setting" for="rewardsToggle">
-        <span class="setting-text">
-          <span id="rewardsLabel"></span>
-          <small id="rewardsHint" class="setting-hint"></small>
-        </span>
-        <input id="rewardsToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="dropsToggle">
-        <span class="setting-text">
-          <span id="dropsLabel"></span>
-          <small id="dropsHint" class="setting-hint"></small>
-        </span>
-        <input id="dropsToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="eventsToggle">
-        <span class="setting-text">
-          <span id="eventsLabel"></span>
-          <small id="eventsHint" class="setting-hint"></small>
-        </span>
-        <input id="eventsToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="autoRulesToggle">
-        <span class="setting-text">
-          <span id="autoRulesLabel"></span>
-          <small id="autoRulesHint" class="setting-hint"></small>
-        </span>
-        <input id="autoRulesToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="chatSearchToggle">
-        <span class="setting-text">
-          <span id="chatSearchLabel"></span>
-          <small id="chatSearchHint" class="setting-hint"></small>
-        </span>
-        <input id="chatSearchToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="sessionStatsToggle">
-        <span class="setting-text">
-          <span id="sessionStatsLabel"></span>
-          <small id="sessionStatsHint" class="setting-hint"></small>
-        </span>
-        <input id="sessionStatsToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <label class="setting" for="followSortToggle">
-        <span class="setting-text">
-          <span id="followSortLabel"></span>
-          <small id="followSortHint" class="setting-hint"></small>
-        </span>
-        <input id="followSortToggle" type="checkbox" role="switch" class="switch" checked>
-      </label>
-      <div id="followPinsSetting" class="setting setting--static setting--stacked follow-pins-setting">
-        <label class="setting-line" for="followPinsToggle">
-          <span class="setting-text">
-            <span id="followPinsLabel"></span>
-            <small id="followPinsHint" class="setting-hint"></small>
-          </span>
-          <input id="followPinsToggle" type="checkbox" role="switch" class="switch" checked>
-        </label>
-        <div id="followPinnedList" class="pin-chips"></div>
-      </div>
-      <div id="kwSetting" class="setting setting--static setting--stacked kw-setting">
-        <label class="setting-line" for="kwToggle">
-          <span class="setting-text">
-            <span id="kwLabel"></span>
-            <small id="kwHint" class="setting-hint"></small>
-          </span>
-          <input id="kwToggle" type="checkbox" role="switch" class="switch" checked>
-        </label>
-        <div class="kw-body">
-          <label id="kwWordsLabel" class="kw-field-label" for="kwWords"></label>
-          <input id="kwWords" class="text-input" type="text" maxlength="500" spellcheck="false" autocomplete="off">
-          <label id="kwUsersLabel" class="kw-field-label" for="kwUsers"></label>
-          <input id="kwUsers" class="text-input" type="text" maxlength="500" spellcheck="false" autocomplete="off">
-          <div class="kw-group kw-color-group">
-            <label class="setting-line kw-sub-line" for="kwColorOn">
-              <span id="kwColorOnLabel"></span>
-              <input id="kwColorOn" type="checkbox" role="switch" class="switch" checked>
-            </label>
-            <div class="kw-line kw-color-row">
-              <label id="kwColorLabel" for="kwColor"></label>
-              <span class="kw-color-wrap">
-                <span id="kwPreview" class="kw-preview"></span>
-                <input id="kwColor" class="color-swatch" type="color" value="#00d17a">
-              </span>
-            </div>
-          </div>
-          <div class="kw-group kw-sound-group">
-            <label class="setting-line kw-sub-line" for="kwSound">
-              <span id="kwSoundLabel"></span>
-              <input id="kwSound" type="checkbox" role="switch" class="switch">
-            </label>
-            <div class="kw-line kw-sound-row">
-              <select id="kwTone" class="kw-select"></select>
-              <button type="button" id="kwTest" class="ghost-btn kw-test"></button>
-            </div>
-            <div class="range-line kw-sound-row">
-              <input id="kwVolume" type="range" min="0" max="100" step="5" value="60" aria-describedby="kwVolumeValue">
-              <output id="kwVolumeValue" class="range-value">60%</output>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="setting setting--static">
-        <span class="setting-text">
-          <label id="timeoutLabel" for="timeoutInput"></label>
-          <small id="timeoutHint" class="setting-hint"></small>
-        </span>
-        <span class="minutes-field">
-          <input id="timeoutInput" type="number" min="1" max="10080" step="1" inputmode="numeric" placeholder="5" aria-describedby="timeoutHint timeoutUnit">
-          <span id="timeoutUnit" class="minutes-unit"></span>
-        </span>
-      </div>
-      <div class="setting setting--static setting--stacked">
-        <label id="banReasonLabel" for="banReasonInput"></label>
-        <input id="banReasonInput" class="text-input" type="text" maxlength="100" autocomplete="off">
-      </div>
-      <div class="setting setting--static setting--stacked">
-        <label id="timeoutReasonLabel" for="timeoutReasonInput"></label>
-        <input id="timeoutReasonInput" class="text-input" type="text" maxlength="100" autocomplete="off">
-      </div>
-      <div class="setting setting--static">
-        <span id="hideLabel"></span>
-        <div id="hideSelect" class="hide-select">
-          <button type="button" id="hideTrigger" class="pill-btn" aria-haspopup="true" aria-expanded="false" aria-controls="hideMenu">
-            <span id="hideTriggerText"></span>
-            <span class="pill-arrow" aria-hidden="true"></span>
-          </button>
-          <div id="hideMenu" class="hide-menu" role="group" aria-labelledby="hideLabel">
-            <div class="hide-group" data-group="actions">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-actions">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-actions"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="follow">
-                    <span id="hide-follow"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="giftSubs">
-                    <span id="hide-giftSubs"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="subscribe">
-                    <span id="hide-subscribe"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="chatIcons">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-chatIcons">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-chatIcons"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="channelPoints">
-                    <span id="hide-channelPoints"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="kicks">
-                    <span id="hide-kicks"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="drops">
-                    <span id="hide-drops"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="notices">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-notices">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-notices"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="followersOnly">
-                    <span id="hide-followersOnly"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="slowMode">
-                    <span id="hide-slowMode"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="connecting">
-                    <span id="hide-connecting"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="pinned">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-pinned">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-pinned"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="pinnedBanner">
-                    <span id="hide-pinnedBanner"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="modIcons">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-modIcons">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-modIcons"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="pinIcon">
-                    <span id="hide-pinIcon"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="deleteIcon">
-                    <span id="hide-deleteIcon"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="home">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-home">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-home"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="liveStats">
-                    <span id="hide-liveStats"></span>
-                  </label>
-                  <div class="hide-line">
-                    <label class="hide-item">
-                      <input type="checkbox" data-hide="categoryRows">
-                      <span id="hide-categoryRows"></span>
-                    </label>
-                    <button type="button" id="categoryRowsInfo" class="info-btn" aria-describedby="infoTip">i</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="sidebar">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-sidebar">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-sidebar"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="similarChannels">
-                    <span id="hide-similarChannels"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="recommended">
-                    <span id="hide-recommended"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="chatWidgets">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-chatWidgets">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-chatWidgets"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="prediction">
-                    <span id="hide-prediction"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="kicksBanner">
-                    <span id="hide-kicksBanner"></span>
-                  </label>
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="gifterBoard">
-                    <span id="hide-gifterBoard"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div class="hide-group" data-group="chatInput">
-              <div class="hide-head">
-                <input type="checkbox" class="hide-all" aria-labelledby="hide-chatInput">
-                <button type="button" class="hide-expand" aria-expanded="false">
-                  <span id="hide-chatInput"></span>
-                  <span class="hide-chevron" aria-hidden="true"></span>
-                </button>
-              </div>
-              <div class="hide-collapse">
-                <div class="hide-clip">
-                  <label class="hide-item">
-                    <input type="checkbox" data-hide="quickEmotes">
-                    <span id="hide-quickEmotes"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <section class="card appearance" aria-labelledby="appearanceTitle">
-      <h2 id="appearanceTitle" class="section-title"></h2>
-
-      <div class="tier">
-        <div class="tier-head">
-          <span id="progressTitle" class="tier-label"></span>
-          <strong id="tierName" class="tier-name"></strong>
-        </div>
-        <div id="tierBar" class="tier-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-          <span id="tierFill"></span>
-        </div>
-        <small id="tierTime" class="setting-hint"></small>
-        <small id="tierNext" class="setting-hint"></small>
-        <ol id="tierRoadmap" class="roadmap"></ol>
-      </div>
-
-      <div class="appearance-block">
-        <label class="setting" for="colorToggle">
-          <span class="setting-text">
-            <span id="colorToggleLabel"></span>
-            <small id="colorToggleHint" class="setting-hint"></small>
-          </span>
-          <input id="colorToggle" type="checkbox" role="switch" class="switch">
-        </label>
-        <div id="swatches" class="swatch-sets" role="radiogroup">
-          <div id="colorSwatches" class="swatches"></div>
-          <small id="effectsTitle" class="setting-hint"></small>
-          <div id="effectSwatches" class="effect-swatches"></div>
-        </div>
-        <div class="chat-preview">
-          <span id="previewBadge" class="preview-badge km-tier" aria-hidden="true"></span>
-          <strong id="previewName"></strong>
-        </div>
-      </div>
-
-      <div class="appearance-block">
-        <label class="setting" for="showOwnToggle">
-          <span class="setting-text">
-            <span id="showOwnLabel"></span>
-            <small id="showOwnHint" class="setting-hint"></small>
-          </span>
-          <input id="showOwnToggle" type="checkbox" role="switch" class="switch" checked>
-        </label>
-        <label class="setting" for="showOthersToggle">
-          <span class="setting-text">
-            <span id="showOthersLabel"></span>
-            <small id="showOthersHint" class="setting-hint"></small>
-          </span>
-          <input id="showOthersToggle" type="checkbox" role="switch" class="switch" checked>
-        </label>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="highlightTitle">
-      <h2 id="highlightTitle" class="section-title"></h2>
-      <p id="highlightHint" class="setting-hint"></p>
-      <div id="highlightList" class="role-list"></div>
-    </section>
-
-    <section id="hotkeys" class="updates">
-      <button type="button" id="hotkeysTrigger" class="updates-head" aria-expanded="false" aria-controls="hotkeysBody">
-        <span class="updates-chevron" aria-hidden="true"></span>
-        <span><strong id="hotkeysTitle"></strong></span>
-      </button>
-      <div class="updates-collapse">
-        <div class="updates-clip">
-          <div id="hotkeysBody" class="hotkeys-body">
-            <p id="hotkeysHint" class="setting-hint"></p>
-            <p id="hotkeysStatus" class="backup-status" role="status"></p>
-            <div id="hotkeysList" class="hotkeys-list"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="backup" class="updates">
-      <button type="button" id="backupTrigger" class="updates-head" aria-expanded="false" aria-controls="backupBody">
-        <span class="updates-chevron" aria-hidden="true"></span>
-        <span><strong id="backupTitle"></strong></span>
-      </button>
-      <div class="updates-collapse">
-        <div class="updates-clip">
-          <div id="backupBody" class="backup-body">
-            <p id="backupHint" class="setting-hint"></p>
-            <label class="check-row">
-              <input type="checkbox" data-backup="hide" checked>
-              <span id="cat-hide"></span>
-            </label>
-            <label class="check-row">
-              <input type="checkbox" data-backup="chat" checked>
-              <span id="cat-chat"></span>
-            </label>
-            <label class="check-row">
-              <input type="checkbox" data-backup="moderation" checked>
-              <span id="cat-moderation"></span>
-            </label>
-            <label class="check-row">
-              <input type="checkbox" data-backup="badge" checked>
-              <span id="cat-badge"></span>
-            </label>
-            <label class="check-row">
-              <input type="checkbox" data-backup="hotkeys" checked>
-              <span id="cat-hotkeys"></span>
-            </label>
-            <label class="check-row">
-              <input type="checkbox" data-backup="player" checked>
-              <span id="cat-player"></span>
-            </label>
-            <div class="backup-actions">
-              <button type="button" id="exportSettingsBtn" class="primary-btn"></button>
-              <button type="button" id="importSettingsBtn" class="ghost-btn"></button>
-              <input id="importFile" type="file" accept=".json,application/json" hidden>
-            </div>
-            <p id="backupStatus" class="backup-status" role="status"></p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-  <div id="infoTip" class="info-tip" role="tooltip"></div>
+    <footer class="qa-foot">
+      <a id="reviewLink" class="qa-link" href="https://kickmod.dev/" target="_blank" rel="noopener noreferrer">
+        <svg class="qa-review-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9.5A1.5 1.5 0 0 1 19 17h-6.2L8 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5z"/><path d="m12 7.6 1.05 2.13 2.35.34-1.7 1.66.4 2.34L12 12.96l-2.1 1.1.4-2.34-1.7-1.66 2.35-.34z"/></svg>
+        <span id="reviewLabel"></span>
+      </a>
+      <a id="siteLink" class="qa-link qa-link--quiet" href="https://kickmod.dev/" target="_blank" rel="noopener noreferrer">kickmod.dev</a>
+    </footer>
+  </main>
   <script src="../lib/languages.js"></script>
-  <script src="../lib/look.js"></script>
-  <script src="../lib/features.js"></script>
-  <script src="../lib/sounds.js"></script>
-  <script src="popup-updates.js"></script>
-  <script src="popup-i18n.js"></script>
-  <script src="popup-quick.js"></script>
-  <script src="popup-alerts.js"></script>
-  <script src="popup-chat-tools.js"></script>
-  <script src="popup-extras.js"></script>
-  <script src="popup-search.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
