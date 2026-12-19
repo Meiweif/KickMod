@@ -22,7 +22,7 @@ A free browser extension for Chrome, Edge, Opera, and Firefox that adds moderati
 
 ## Install
 
-* **Browser Stores:** Available now on the [Chrome Web Store](https://google.com) (works on Chrome, Edge, Brave, and Opera).
+* **Browser Stores:** Available now on the [Chrome Web Store](https://google.com](https://chromewebstore.google.com/detail/kickmod-%E2%80%94-moderator-stats/eadlcgcahiogkkljakemhpencbenlebj)) (works on Chrome, Edge, Brave, and Opera).
 * **Manual (Developer Mode):** Download or clone this repository, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the project folder.
 
 ---
@@ -31,7 +31,7 @@ A free browser extension for Chrome, Edge, Opera, and Firefox that adds moderati
 
 KickMod never reads, stores, or transmits cookies, passwords, or Kick session tokens. All settings stay locally in your browser. Optional online features (badges, nickname colors, and typing indicator) require explicit opt-in and only send minimal public metadata to `api.kickmod.dev`.
 
-Read the full [Privacy Policy](https://kickmod.dev).
+Read the full [Privacy Policy](https://kickmod.dev/privacy).
 
 ---
 
