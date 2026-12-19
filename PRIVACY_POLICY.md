@@ -1,7 +1,7 @@
 # KickMod — Chat & Mod Analytics — Privacy Policy / Политика конфиденциальности
 
-**Last updated / Дата обновления:** December 3, 2026  
-**Extension version / Версия расширения:** 1.1.2  
+**Last updated / Дата обновления:** December 5, 2026  
+**Extension version / Версия расширения:** 1.2.0  
 **Developer / Разработчик:** Meiweif — meiweif@proton.me  
 **Website / Сайт:** https://kickmod.dev
 
@@ -34,6 +34,16 @@ Everything below is stored in `chrome.storage.local` in your browser and never l
 | Recent channels, live follower/ban/timeout counts of open statistics pages | Quick access and counters |
 | Seconds spent on Kick channel pages | Decides your badge tier (Scout → Godmode) |
 | Copies of 7TV emote lists, recently used emotes and emoji | Show emotes quickly and fill the picker |
+| Quick button presets (message text and repeat count) | Quick buttons by the chat title |
+| Highlight keywords, highlighted usernames, outline colour and alert sound | Keyword alerts |
+| Pinned channels and sort order of the Following list | Following tools |
+| Reward names, states and reset times read from Kick's rewards window | Rewards countdown |
+| Minutes watched per drop campaign | Drops widget progress estimate |
+| Last list of live events and per-game viewer totals | Events widget opens with numbers at once |
+
+The Ad blocking switch is also copied to kick.com's own `localStorage` (`kickmod:adblock` = `1` or `0`), because the script that runs in the page cannot read extension storage. It holds only that on/off value.
+
+Chat search and session chat stats keep nothing: they read the chat already on the page and forget it when you leave or reload.
 
 Chat messages and moderation logs are kept in memory while a statistics page is open and are discarded when it is closed. They are not written to disk.
 
@@ -57,6 +67,28 @@ While “7TV emotes” is on (it is on by default) and you are on a page with a 
 
 - `kick.com` and its subdomains (including `web.kick.com` and `platform.kick.com`): channel lookup, public data, chat connection and Kick's own embedded player on the statistics page.
 - Kick's realtime chat servers over WebSocket (`wss://*.platform.kick.com`, and the provider Kick points to, such as Pusher).
+
+### Ad blocking (off by default)
+
+While “Block ads in streams & VODs” is on and you open a live stream or VOD on kick.com, a script in the page changes Kick's own playback answer before Kick's player reads it, so the player loads Kick's ad-free stream instead of the one with ads stitched in. For this the Extension makes these requests to Kick, without cookies:
+
+- **Live streams**: the channel's public information from `https://kick.com/api/v2/channels/<channel>`, to get the same stream's ad-free address.
+- **VODs**: the video's playlist files from `https://stream.kick.com`, to check that the ad-free version exists and, after playback starts, to compare it with the playlist Kick sent (playlist text only; no video segments are downloaded).
+
+Nothing about you is sent in these requests, and nothing from them is stored. No third-party ad or filter-list services are contacted. If an ad still plays, the video is muted until it ends. Turning the switch off stops all of this on the next stream you open.
+
+### Drops and Events widgets (on by default)
+
+When you hover the Drops or Events link in Kick's sidebar, the Extension requests Kick's public lists, without cookies and without your login:
+
+- **Drops**: running drop campaigns from `https://web.kick.com/api/v1/drops/campaigns`, refreshed at most every 5 minutes. Reward pictures load from `https://ext.cdn.kick.com`. Your own drop progress is **not** requested from Kick (that would need your login); it is estimated in your browser from the minutes you watch and from the progress text Kick shows on its Drops page, and stored on your device.
+- **Events**: live events from `https://web.kick.com/api/v1/events/browse`, and per game its viewer total and live count from `https://web.kick.com/api/v1/livestreams` and `https://kick.com/api/v1/subcategories/`, refreshed about every 3 minutes.
+
+Your username, the channels you watch and your watch time are not sent in these requests. Each widget has its own switch in the popup.
+
+### Other features in the page
+
+Chat search, session chat stats, keyword alerts, following tools (sort and pins) and the rewards countdown only read what Kick has already shown on the page. They make no requests. Quick buttons type a saved message into Kick's chat box and press Kick's own Send button, only when you click a preset. “Auto-Accept Chat Rules” presses Kick's own “Accept rules” button for you.
 
 ### Permissions
 
@@ -112,6 +144,16 @@ Developer: **Meiweif** — **meiweif@proton.me**
 | Недавние каналы, счётчики открытых страниц статистики | Быстрый доступ и счётчики |
 | Секунды на страницах каналов Kick | Определяют уровень значка (Scout → Godmode) |
 | Копии списков смайлов 7TV, недавние смайлы и эмодзи | Быстрый показ смайлов и заполнение окна выбора |
+| Шаблоны быстрых кнопок (текст и число повторов) | Быстрые кнопки у заголовка чата |
+| Слова для подсветки, выбранные ники, цвет рамки и звук | Оповещения по словам |
+| Закреплённые каналы и порядок сортировки списка подписок | Инструменты подписок |
+| Названия наград, их состояние и время сброса из окна наград Kick | Отсчёт наград |
+| Просмотренные минуты по кампаниям дропсов | Примерный прогресс в виджете дропсов |
+| Последний список событий в эфире и число зрителей по играм | Виджет событий сразу показывает цифры |
+
+Переключатель блокировки рекламы также копируется в `localStorage` самого kick.com (`kickmod:adblock` = `1` или `0`), потому что скрипт внутри страницы не может читать хранилище расширения. Там хранится только это значение «вкл/выкл».
+
+Поиск по чату и статистика чата за сессию ничего не сохраняют: они читают чат, уже показанный на странице, и забывают его, когда вы уходите или перезагружаете страницу.
 
 Сообщения чата и журналы модерации хранятся в памяти, пока открыта страница статистики, и удаляются при её закрытии. На диск они не записываются.
 
@@ -135,6 +177,28 @@ Developer: **Meiweif** — **meiweif@proton.me**
 
 - `kick.com` и поддомены (включая `web.kick.com` и `platform.kick.com`): поиск канала, публичные данные, подключение к чату и встроенный плеер Kick на странице статистики.
 - Realtime-серверы чата Kick по WebSocket (`wss://*.platform.kick.com` и провайдер, на который указывает Kick, например Pusher).
+
+### Блокировка рекламы (по умолчанию выключена)
+
+Пока включено «Блокировать рекламу в эфирах и записях» и вы открываете трансляцию или запись на kick.com, скрипт на странице меняет собственный ответ Kick о воспроизведении до того, как его прочитает плеер, и плеер загружает версию потока Kick без вшитой рекламы. Для этого расширение делает такие запросы к Kick, без cookies:
+
+- **Трансляции**: публичные сведения о канале из `https://kick.com/api/v2/channels/<канал>`, чтобы получить адрес того же потока без рекламы.
+- **Записи (VOD)**: файлы плейлистов с `https://stream.kick.com`, чтобы проверить, что версия без рекламы существует, и после начала просмотра сравнить её с плейлистом от Kick (только текст плейлистов, сегменты видео не скачиваются).
+
+В этих запросах о вас ничего не передаётся, и ничего из ответов не сохраняется. Сторонние рекламные сервисы и списки фильтров не используются. Если реклама всё же началась, звук видео выключается до её конца. После выключения переключателя всё это прекращается со следующей открытой трансляции.
+
+### Виджеты дропсов и событий (по умолчанию включены)
+
+При наведении на ссылки Drops или Events в боковой панели Kick расширение запрашивает публичные списки Kick, без cookies и без вашего входа:
+
+- **Дропсы**: активные кампании из `https://web.kick.com/api/v1/drops/campaigns`, не чаще раза в 5 минут. Картинки наград загружаются с `https://ext.cdn.kick.com`. Ваш собственный прогресс у Kick **не** запрашивается (для этого нужен вход); он оценивается в браузере по просмотренным минутам и по тексту прогресса, который Kick показывает на странице Drops, и хранится на устройстве.
+- **События**: события в эфире из `https://web.kick.com/api/v1/events/browse`, а для каждой игры число зрителей и трансляций из `https://web.kick.com/api/v1/livestreams` и `https://kick.com/api/v1/subcategories/`, примерно каждые 3 минуты.
+
+Ваш никнейм, просматриваемые каналы и время просмотра в этих запросах не передаются. У каждого виджета есть свой переключатель в окне расширения.
+
+### Другие функции на странице
+
+Поиск по чату, статистика чата за сессию, оповещения по словам, инструменты подписок (сортировка и закрепление) и отсчёт наград только читают то, что Kick уже показал на странице, и не делают запросов. Быстрые кнопки вводят сохранённое сообщение в поле чата Kick и нажимают собственную кнопку отправки Kick — только когда вы нажимаете шаблон. «Автоматическое принятие правил чата» нажимает за вас собственную кнопку Kick «Accept rules».
 
 ### Разрешения
 

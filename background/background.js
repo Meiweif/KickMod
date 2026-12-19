@@ -97,12 +97,20 @@ function countActive() {
     .catch(() => {});
 }
 
+// An options iframe in Firefox has runtime messaging but no tabs API. Keep
+// the lookup here and return only KickMod statistics tabs to that frame.
+async function statisticsTabs() {
+  const page = chrome.runtime.getURL("pages/kick-statistics.html");
+  const tabs = await chrome.tabs.query({});
+  return tabs.filter((tab) => tab.url?.startsWith(page)).map((tab) => ({
+    id: tab.id,
+    channel: new URL(tab.url).searchParams.get("channel")
+  }));
+}
+
 /** Live numbers from the open statistics tab(s) of a channel, for the badge on kick.com. */
 async function channelCounts(channel) {
-  const page = chrome.runtime.getURL("pages/kick-statistics.html");
-  const tabs = (await chrome.tabs.query({})).filter(
-    (tab) => tab.url?.startsWith(page) && new URL(tab.url).searchParams.get("channel") === channel
-  );
+  const tabs = (await statisticsTabs()).filter((tab) => tab.channel === channel);
   const answers = await Promise.all(
     tabs.map((tab) => chrome.runtime.sendMessage({ type: "KICKMOD_STATS_STATUS", tabId: tab.id }).catch(() => null))
   );
@@ -347,6 +355,38 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (type === "KICKMOD_LIST_STATISTICS" && sender.id === chrome.runtime.id) {
+    statisticsTabs().then(sendResponse, (error) => {
+      console.error("KickMod could not list statistics tabs", error);
+      sendResponse([]);
+    });
+    return true;
+  }
+
+  // The settings at one place of them (e.g. "quick-templates"), in a tab: for pages that have no
+  // in-page settings window (dashboard.kick.com). Only from KickMod's own scripts, only a plain name.
+  if (type === "KICKMOD_OPEN_OPTIONS") {
+    const target = typeof message.target === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(message.target) ? message.target : "home";
+    if (sender.id !== chrome.runtime.id) {
+      sendResponse({ opened: false });
+      return false;
+    }
+    const base = chrome.runtime.getURL("pages/options.html");
+    const url = `${base}#${target}`;
+    chrome.tabs.query({}, (tabs) => {
+      const existing = tabs.find((tab) => tab?.url?.startsWith(base));
+      if (existing?.id) {
+        // an open settings tab: brought forward and sent to the place (a hash change, no reload)
+        chrome.tabs.update(existing.id, { active: true, url });
+        chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+        sendResponse({ opened: false, tabId: existing.id });
+        return;
+      }
+      chrome.tabs.create({ url }, (tab) => sendResponse({ opened: true, tabId: tab?.id }));
+    });
+    return true;
+  }
+
   if (type === "KICKMOD_OPEN_STATISTICS") {
     const channel = KickModApi.normalizeSlug(message.channel);
     if (!KickModApi.isLatinSlug(channel)) {
@@ -377,6 +417,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
       if (existing?.id) {
         chrome.tabs.update(existing.id, { active: true });
+        chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
         sendResponse({ opened: false, tabId: existing.id });
         if (channel) {
           openingChannels.delete(channel);
