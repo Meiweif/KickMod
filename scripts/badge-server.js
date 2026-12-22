@@ -1,6 +1,6 @@
 /*
  * KickMod presence API: the "K" chat badge, nickname colours and the moderators' "is typing" line.
- * No dependencies. Meant to run on 127.0.0.1 behind Nginx (TLS terminates there / at Cloudflare):
+ * Uses ../lib/privacy-filter.js and Node built-ins. Runs on 127.0.0.1 behind Nginx:
  *
  *   node scripts/badge-server.js           (PORT=... HOST=... to change the address)
  *
@@ -11,12 +11,13 @@
  *   GET  /typing?channel=...  ->  { "users": ["name", ...] }
  *   GET  /health     ->  { "ok": true }
  *
- * Everything lives in memory and expires on its own (90 s of presence, 4 s of typing). Nothing is
- * written to disk, no cookies or logins are read, and IP addresses are only counted for rate
- * limiting, in memory.
+ * Presence and typing expire after 90 s and 4 s of inactivity. Lookups and the periodic sweep
+ * remove expired records. Rate counters and presence entries hold IP addresses in memory for
+ * abuse limits. This process does not manage reverse-proxy logs.
  */
 const http = require("http");
 const net = require("net");
+const privacy = require("../lib/privacy-filter.js");
 
 const PORT = Number(process.env.PORT) || 3847;
 const HOST = process.env.HOST || "127.0.0.1";
@@ -259,8 +260,20 @@ function readReport(request, response, origin, accept) {
       /* answered below */
     }
     const channel = channelOf(data?.channel);
-    if (!data || typeof data !== "object" || !NAME.test(data.username || "") || !channel) {
+    if (typeof data?.username !== "string" || !NAME.test(data.username) || !channel) {
       reply(response, 400, { error: "username and channel are required" }, origin);
+      return;
+    }
+    // These endpoints do not authenticate an account ID. Never accept one
+    // from a report as proof that the name belongs to someone else.
+    if (privacy.matchesUser(data.username)) {
+      const key = data.username.toLowerCase();
+      for (const rooms of [channels, typists]) {
+        rooms.forEach((users, room) => {
+          if (users.delete(key) && !users.size) rooms.delete(room);
+        });
+      }
+      reply(response, 200, { ok: true }, origin);
       return;
     }
     accept(data, channel);

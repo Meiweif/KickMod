@@ -14,18 +14,12 @@
  * cancelling the input event before Lexical sees it and, for a paste, inserting the part that fits
  * the way typing would (insertText), which Lexical takes as its own.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, requestAnimationFrame } = life;
   if (window.top !== window || globalThis.__kickmodCharCounter) {
     return;
   }
-  globalThis.__kickmodCharCounter = true;
+  life.provide("__kickmodCharCounter", true);
 
   const ON_KEY = "kickmod:charCounter";
   const LANG_KEY = "kickmod:lang";
@@ -54,7 +48,7 @@
   let flashTimer = 0;
   let frame = 0;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const resolveLang = (code) => {
     if (globalThis.KickModLang?.resolve) {
       return globalThis.KickModLang.resolve(code);
@@ -292,14 +286,14 @@
 
   function wire() {
     // capture on window: before Lexical's own listeners on the box
-    addEventListener("beforeinput", onBeforeInput, true);
-    addEventListener("paste", onPaste, true);
-    document.addEventListener("focusin", onFocus, true);
-    document.addEventListener("focusout", () => setTimeout(update, 0), true);
-    document.addEventListener("input", onInput, true);
-    document.addEventListener("selectionchange", () => editor && update());
-    addEventListener("resize", update, { passive: true });
-    addEventListener("scroll", update, { capture: true, passive: true });
+    life.listen(window, "beforeinput", onBeforeInput, true);
+    life.listen(window, "paste", onPaste, true);
+    life.listen(document, "focusin", onFocus, true);
+    life.listen(document, "focusout", () => setTimeout(update, 0), true);
+    life.listen(document, "input", onInput, true);
+    life.listen(document, "selectionchange", () => editor && update());
+    life.listen(window, "resize", update, { passive: true });
+    life.listen(window, "scroll", update, { capture: true, passive: true });
     // text put in by Kick or by other tools (an emote picked, a reply's @name, Quick Buttons)
     setInterval(() => {
       if (!alive()) {
@@ -316,6 +310,7 @@
   chrome.storage.local
     .get([ON_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[ON_KEY] !== false;
       lang = resolveLang(data[LANG_KEY] || navigator.language);
       wire();
@@ -323,7 +318,7 @@
     })
     .catch(() => {});
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -336,4 +331,6 @@
       update();
     }
   });
-})();
+
+  return hide;
+});

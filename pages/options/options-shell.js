@@ -41,8 +41,7 @@ const KickModShell = (() => {
   const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
 
   // inside Kick's page the dashboard sits in a frame; opened from the popup it is a tab of its own
-  const embedded = window.top !== window || new URLSearchParams(location.search).get("embed") === "1";
-  document.body.classList.toggle("is-embedded", embedded);
+  const { embedded, narrow, sideKey } = optionsStart;
 
   let current = null; // the page shown
   let currentSection = null; // the section lit in the sidebar
@@ -50,7 +49,6 @@ const KickModShell = (() => {
   // scrolls by hand: wheel, keys, touch or the scrollbar
   let pinned = false;
   let booting = true; // while the dashboard opens, no group unfolds by itself
-  let pendingSection = null; // opened at a section: placed again once the words are in (heights change)
   let pendingAction = null; // a target's action asked for while the dashboard was still opening
 
   const words = () => KICKMOD_SHELL_TEXT[typeof lang === "string" ? lang : "en"] || KICKMOD_SHELL_TEXT.en;
@@ -135,9 +133,21 @@ const KickModShell = (() => {
     }
   }
 
-  /** Scroll the pane so the section starts at its top. Smooth unless the page just changed. */
+  // Match the reading inset at every width, including a wrapped category heading.
+  function readingInset(panel) {
+    const heading = panel.querySelector(".dash-panel-head");
+    return getComputedStyle(heading).position === "sticky"
+      ? heading.getBoundingClientRect().height
+      : parseFloat(getComputedStyle(scroller).paddingTop);
+  }
+
+  /** Scroll the pane so the section starts below the heading. */
   function scrollToSection(section, smooth) {
-    const top = Math.round(section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop);
+    // Keep the page title on the first section and the same top inset on deep links.
+    const top = section.matches(":first-of-type")
+      ? 0
+      : Math.round(section.getBoundingClientRect().top - scroller.getBoundingClientRect().top +
+          scroller.scrollTop - readingInset(section.closest(".dash-panel")));
     const target = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight));
     lightSection(section.dataset.section);
     pinned = true;
@@ -192,7 +202,9 @@ const KickModShell = (() => {
     const tail = panel?.querySelector(":scope > .dash-tail");
     const last = panel?.querySelector(":scope > .dash-section:last-of-type");
     if (tail && last) {
-      tail.style.height = `${Math.max(0, scroller.clientHeight - last.offsetHeight - 40)}px`;
+      const insets = readingInset(panel) + parseFloat(getComputedStyle(scroller).paddingBottom);
+      const space = scroller.clientHeight - last.getBoundingClientRect().height - insets;
+      tail.style.height = `${Math.max(0, Math.ceil(space))}px`;
     }
   }
 
@@ -333,7 +345,6 @@ const KickModShell = (() => {
   search.addEventListener("input", syncSearching);
 
   // ---------- the sidebar folds to a rail of icons (remembered in this browser) ----------
-  const SIDE_KEY = "kickmod:sideCollapsed";
   const sideToggle = document.getElementById("sideToggle");
   const langTrigger = document.getElementById("langTrigger");
   // what each icon is called while its label is hidden
@@ -367,39 +378,33 @@ const KickModShell = (() => {
 
   function setCollapsed(on, { save = true } = {}) {
     dash.classList.toggle("is-collapsed", on);
-    if (on) {
+    if (on && !narrow.matches) {
       clearSearch(); // the box is hidden on the rail: no filter left behind it
     }
     nameRail();
     if (save) {
       try {
-        localStorage.setItem(SIDE_KEY, on ? "1" : "0");
+        localStorage.setItem(sideKey, on ? "1" : "0");
       } catch {
         /* storage can be off in a frame; the choice just isn't remembered */
       }
     }
   }
 
-  const narrow = matchMedia("(max-width: 520px)");
-  let preferRail = false;
+  let preferRail = optionsStart.preferRail;
   sideToggle.addEventListener("click", () => {
     if (!narrow.matches) preferRail = !collapsed();
     setCollapsed(!collapsed(), { save: !narrow.matches });
   });
   narrow.addEventListener("change", () => setCollapsed(narrow.matches || preferRail, { save: false }));
-  // the content pane's width changes once the sidebar has finished moving
-  dash.addEventListener("transitionend", (event) => event.target === dash && sizeTail());
-
-  try {
-    preferRail = localStorage.getItem(SIDE_KEY) === "1";
-    if (narrow.matches || preferRail) {
-      dash.classList.add("no-motion"); // opened folded: no slide on load
-      setCollapsed(true, { save: false });
-      requestAnimationFrame(() => requestAnimationFrame(() => dash.classList.remove("no-motion")));
-    }
-  } catch {
-    /* no storage: the sidebar opens expanded */
-  }
+  // On compact screens the navigation overlays the pane. Search remains above it.
+  const dismissNav = () => {
+    if (narrow.matches && !collapsed()) setCollapsed(true, { save: false });
+  };
+  search.addEventListener("focus", dismissNav);
+  scroller.addEventListener("focusin", dismissNav);
+  scroller.addEventListener("pointerdown", dismissNav);
+  new ResizeObserver(sizeTail).observe(scroller);
 
   // ---------- closing the in-page window (its × is on the window's title bar, outside this frame) ----------
   function requestClose() {
@@ -410,14 +415,19 @@ const KickModShell = (() => {
   }
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || event.defaultPrevented || !embedded) {
+    if (event.key !== "Escape" || event.defaultPrevented) {
       return;
     }
     // menus, the backup dialog and the search box handle their own first Escape
     if (document.querySelector(".lang-select.open, .hide-select.open, .km-select.open, dialog[open]") || search.value) {
       return;
     }
-    requestClose();
+    if (narrow.matches && !collapsed()) {
+      dismissNav();
+      sideToggle.focus();
+    } else {
+      requestClose();
+    }
   });
 
   // ---------- words ----------
@@ -435,12 +445,15 @@ const KickModShell = (() => {
     nav.setAttribute("aria-label", say("navLabel"));
     text("panelLead-changelog", "leadChangelog");
     nameRail(); // the rail's tooltips follow the language
-    document.getElementById("homeVersion").textContent = chrome.runtime.getManifest().version;
-    sizeTail(); // section heights change with the language
-    if (pendingSection) {
-      scrollToSection(pendingSection, false);
-      pendingSection = null;
+    const version = chrome.runtime.getManifest().version;
+    document.getElementById("homeVersion").textContent = version;
+    document.getElementById("dashVersion").textContent = `v${version}`;
+    // Mount the requested panel with its actual settings and localized labels together.
+    if (booting) {
+      if (!current) go(first);
+      booting = false;
     }
+    sizeTail(); // section heights change with the language
     if (pendingAction) {
       const action = pendingAction;
       pendingAction = null;
@@ -458,9 +471,6 @@ const KickModShell = (() => {
     }
   }
   groups.forEach((group) => setOpen(group, false));
-  go(first);
-  booting = false; // every group starts folded; the one holding the page is marked (has-active)
-  pendingSection = sections[TARGETS[first]?.section || LEGACY[first] || first] || null;
   window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 
   return { show: go, render, say };

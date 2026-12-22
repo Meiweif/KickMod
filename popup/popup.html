@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KickMod</title>
+  <link rel="stylesheet" href="../pages/options/fonts/fonts.css">
+  <link rel="stylesheet" href="../pages/options/components.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <main class="qa">
     <section class="qa-hero" aria-labelledby="welcomeTitle">
-      <div class="qa-logo" aria-hidden="true"></div>
-      <div class="qa-hero-text">
-        <div class="qa-title-row">
-          <h1 id="welcomeTitle"></h1>
-          <span id="versionChip" class="qa-chip"></span>
-        </div>
-        <p id="welcomeText"></p>
+      <div class="qa-title-row">
+        <img src="../icons/icon128.png" width="36" height="36" alt="">
+        <h1 id="welcomeTitle">KickMod</h1>
+        <span id="versionChip" class="qa-chip" dir="ltr"></span>
       </div>
+      <p id="welcomeText"></p>
     </section>
 
     <section class="qa-card">
@@ -28,7 +28,7 @@
           </span>
           <small id="masterState" class="qa-hint" aria-live="polite"></small>
         </span>
-        <input id="masterToggle" type="checkbox" role="switch" class="qa-switch" checked>
+        <input id="masterToggle" type="checkbox" role="switch" class="switch" checked>
       </label>
 
       <div class="qa-row qa-lang-row">
@@ -49,7 +49,7 @@
       </div>
     </section>
 
-    <button type="button" id="openSettings" class="qa-primary">
+    <button type="button" id="openSettings" class="primary-btn qa-primary">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
         <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>
       </svg>
@@ -58,7 +58,7 @@
     <p id="openNote" class="qa-note"></p>
 
     <footer class="qa-foot">
-      <a id="reviewLink" class="qa-link" href="https://kickmod.dev/" target="_blank" rel="noopener noreferrer">
+      <a id="reviewLink" class="qa-link" href="https://chromewebstore.google.com/detail/kickmod-%E2%80%94-chat-mod-analyt/eadlcgcahiogkkljakemhpencbenlebj" target="_blank" rel="noopener noreferrer">
         <svg class="qa-review-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9.5A1.5 1.5 0 0 1 19 17h-6.2L8 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5z"/><path d="m12 7.6 1.05 2.13 2.35.34-1.7 1.66.4 2.34L12 12.96l-2.1 1.1.4-2.34-1.7-1.66 2.35-.34z"/></svg>
         <span id="reviewLabel"></span>
       </a>

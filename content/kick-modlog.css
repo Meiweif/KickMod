@@ -5,10 +5,6 @@
   display: none !important;
 }
 
-#chatroom-messages [data-km-deleted] > .line-through {
-  opacity: 0.6;
-}
-
 /* a removed link stays readable but cannot be followed */
 #chatroom-messages [data-km-deleted] > .line-through a {
   pointer-events: none;
@@ -21,19 +17,17 @@
   white-space: nowrap;
 }
 
-/*
- * "Keep banned users' messages" (kick-modlog-page.js): a message Kick marks as banned, timed out or
- * deleted keeps its text, struck through, with Kick's own "(Banned)" / "(Timed out)" / "(Deleted)"
- * after it. Here it is also dimmed and faintly tinted, so it reads as gone at a glance. The tint is
- * a background and the dimming an opacity: neither changes a row's height, so Kick's virtual list
- * keeps every row where it measured it.
- */
-html[data-km-keep-banned] #chatroom-messages :is(.break-words, .wrap-break-word):has(> span > .line-through + .font-semibold),
-html[data-km-keep-banned] #chatroom-messages :is(.break-words, .wrap-break-word):has(> [data-km-deleted]) {
-  background-color: rgba(239, 68, 68, 0.07);
-}
-
-html[data-km-keep-banned] #chatroom-messages span > .line-through:has(+ .font-semibold),
-html[data-km-keep-banned] #chatroom-messages [data-km-deleted] > .line-through {
-  opacity: 0.6;
+/* Shade the outer row once. Kick also renders unindexed groups and flat
+   lines. Keep their geometry and pointer targets intact when rows recycle. */
+html[data-km-dim-deleted] #chatroom-messages :is(
+  [data-index],
+  [class~="group/message"]:not([data-index] *),
+  :is(.break-words, .wrap-break-word):not([data-index] *, [class~="group/message"] *)
+):has(
+  [data-km-deleted],
+  span > .line-through + .font-semibold,
+  span.text-neutral.leading-\[1\.55\] > .font-semibold:only-child
+) {
+  background-color: rgb(0 0 0 / 7%);
+  filter: brightness(.94);
 }

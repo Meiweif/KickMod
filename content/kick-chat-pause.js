@@ -5,26 +5,14 @@
  * "Chat Replay" follows the video's timeline), and never while a dialog,
  * menu, chat drawer, reply Thread or KickMod's emote picker is open, or while the player is fullscreen.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame } = life;
   const SETTING_KEY = "kickmod:altPause";
   const LANG_KEY = "kickmod:lang";
   const CHAT_ID = "chatroom-messages";
   const ROW = "[data-index]";
   const BOTTOM_PX = 10; // what Kick itself counts as the bottom
 
-  // first path segments on kick.com that are not channels
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
   // Radix modals and dropdowns (also Kick's bottom-sheet drawers on narrow windows), and our emote picker
   const OVERLAYS = '[role="dialog"][data-state="open"], [role="menu"][data-state="open"], .km-7tv-panel';
   // In-chat drawers. Kick keeps some of them in the page while closed, collapsed to no height.
@@ -32,6 +20,11 @@
     // the wrapper the sliding chat panels share, and the known panels by name
     "div.absolute.inset-x-0.z-popover.h-fit",
     "#chat-settings-panel",
+    "#chat-identity-panel",
+    '[data-testid="chat-identity"] [role="menu"]',
+    // Kick's new settings and identity sheets may be portalled outside the chat.
+    "div.relative.flex.h-13.shrink-0:has(~ div.-mx-1.min-h-0.overflow-y-auto)",
+    "div:has(> div.relative.flex.h-13.shrink-0) > * > div.-mx-1.min-h-0.overflow-y-auto",
     "#rewards-panel",
     "#drops-panel",
     "#gift-shop-panel",
@@ -91,21 +84,21 @@
 
   function pauseAllowedHere() {
     const parts = location.pathname.split("/").filter(Boolean);
-    const [first = "", second] = parts;
-    if (location.hostname === "dashboard.kick.com") {
-      return (first === "stream" && !second) || (first === "moderator" && Boolean(second));
-    }
-    // the home page has an embedded chat too, but is not a channel page; VODs only replay a chat
-    return first !== "" && !NOT_CHANNELS.has(first.toLowerCase()) && !isVodPath(parts);
+    return (KickModRoutes.ownerDashboard() || Boolean(KickModRoutes.channel())) && !isVodPath(parts);
   }
 
   function isShown(element) {
     const box = element.getBoundingClientRect();
-    return box.width > MIN_OPEN_PX && box.height > MIN_OPEN_PX && element.checkVisibility({ checkVisibilityCSS: true });
+    return box.width > MIN_OPEN_PX && box.height > MIN_OPEN_PX && element.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
   }
 
   const overlayOpen = () =>
-    Boolean(document.querySelector(OVERLAYS)) || [...document.querySelectorAll(DRAWERS)].some(isShown);
+    [...document.querySelectorAll(`${OVERLAYS}, ${DRAWERS}`)].some((el) =>
+      !el.closest('[hidden], [inert], [aria-hidden="true"], [data-state="closed"]') &&
+      (isShown(el) || el.contains(document.activeElement))) ||
+    Boolean(document.querySelector(
+      '#channel-chatroom button[aria-expanded="true"] :is([data-ds-icon="Settings"], [data-ds-icon="IdentityBadge"])'
+    )?.closest("button")?.getClientRects().length);
 
   const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   const threadOpen = () => chatLists().some((list) => isThreadList(list) && isShown(list));
@@ -295,6 +288,7 @@
       return;
     }
     const down = event.type === "keydown";
+    if (down && event.repeat) return;
     const usable = Boolean(session) || (Boolean(mainChat()) && canPause());
     // where pausing is off, Alt is left to the page and the browser
     if (!usable && (down || !pressUsed)) {
@@ -312,15 +306,15 @@
     }
   }
 
-  window.addEventListener("keydown", onKey, true);
-  window.addEventListener("keyup", onKey, true);
-  window.addEventListener("blur", resume);
+  life.listen(window, "keydown", onKey, true);
+  life.listen(window, "keyup", onKey, true);
+  life.listen(window, "blur", resume);
   // Alt already held when going fullscreen: let go at once
   ["fullscreenchange", "webkitfullscreenchange"].forEach((type) => {
-    document.addEventListener(type, () => isFullscreen() && resume());
+    life.listen(document, type, () => isFullscreen() && resume());
   });
-  document.addEventListener("visibilitychange", () => document.hidden && resume());
-  window.addEventListener(
+  life.listen(document, "visibilitychange", () => document.hidden && resume());
+  life.listen(window,
     "mousemove",
     (event) => {
       // Home, Browse, ...: nothing to pause, nothing to remember
@@ -339,11 +333,12 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[SETTING_KEY] !== false;
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
@@ -357,4 +352,9 @@
       lang = KickModText.language(changes[LANG_KEY].newValue);
     }
   });
-})();
+
+  return () => {
+    resume();
+    pill?.host.remove();
+  };
+});

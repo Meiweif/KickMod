@@ -24,18 +24,12 @@
  * Replies go out at least 2 s apart, so a busy chat never runs into Kick's rate limits. Nothing is
  * fetched and no request is made by KickMod itself.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = life;
   if (window.top !== window || globalThis.__kickmodCmdResponder) {
     return;
   }
-  globalThis.__kickmodCmdResponder = true;
+  life.provide("__kickmodCmdResponder", true);
 
   const Features = globalThis.KickModFeatures;
   const ON_KEY = "kickmod:cmdResponder";
@@ -77,7 +71,7 @@
   let lastLine = "";
   let pumpTimer = 0;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const tools = () => globalThis.KickModChatTools || null;
   const ownName = () => String(globalThis.KickModChat?.name?.() || "").trim().toLowerCase();
   // never under 5 s, whatever the storage holds: Math.max(5, Number(value) || 5)
@@ -401,10 +395,10 @@
 
   chrome.storage.local
     .get([ON_KEY, RULES_KEY, COOLDOWN_KEY])
-    .then((data) => apply({ [ON_KEY]: data[ON_KEY], [RULES_KEY]: data[RULES_KEY], [COOLDOWN_KEY]: data[COOLDOWN_KEY] }))
+    .then((data) => life.active && apply({ [ON_KEY]: data[ON_KEY], [RULES_KEY]: data[RULES_KEY], [COOLDOWN_KEY]: data[COOLDOWN_KEY] }))
     .catch(() => {});
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -420,5 +414,11 @@
   });
 
   // for KickMod's own tests: the matching, nothing else
-  globalThis.__kickmodCmdMatch = (text) => commandOf(text);
-})();
+  life.provide("__kickmodCmdMatch", (text) => commandOf(text));
+
+  return () => {
+    enabled = false;
+    queue.length = 0;
+    unwatch();
+  };
+});

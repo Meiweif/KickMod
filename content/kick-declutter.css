@@ -1,9 +1,38 @@
+/* Older chat headers position the title over the row. When actions are mounted,
+   let it share the available space so the ordered group can never cover it. */
+#channel-chatroom :is(h2, .absolute):has(+ [data-kickmod-actions]) {
+  position: static;
+  transform: none;
+  translate: none;
+  min-width: 0;
+}
+
 /*
  * Optional hiding of Kick interface elements. kick-declutter.js switches each item on by
  * setting an attribute on <html>; without the attribute nothing here applies.
  */
 
 /* channel header buttons */
+/* Kick uses display:contents wrappers around Follow and Subscribe. Let the
+   action row wrap whole buttons on narrow VODs, keeping the label intact. */
+.flex:has(> [data-kickmod-vod], > .contents > [data-kickmod-vod]) {
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: center;
+}
+/* On small desktop players the extra button would squeeze the channel name. */
+@container video-info (max-width: 720px) {
+  .flex.justify-between:has([data-kickmod-vod]) {
+    flex-wrap: wrap;
+  }
+  .flex.justify-between:has([data-kickmod-vod]) > :first-child {
+    flex-basis: 100%;
+  }
+  .flex.shrink-0.items-end:has([data-kickmod-vod]) {
+    max-width: 100%;
+  }
+}
+
 html[data-km-hide-follow] [data-testid="follow-button"],
 html[data-km-hide-follow] [data-testid="unfollow-button"],
 html[data-km-hide-giftsubs] [data-testid="gift-sub-button"],

@@ -10,5 +10,245 @@
   "extShortName": {
     "message": "KickMod",
     "description": "Short name"
+  },
+  "popupExtension": {
+    "message": "Rozszerzenie"
+  },
+  "chatWidth": {
+    "message": "Szerokość czatu"
+  },
+  "chatWidthHint": {
+    "message": "Ustaw szerokość panelu czatu na komputerze. Na małych ekranach układ Kick pozostaje bez zmian."
+  },
+  "chatWidthReset": {
+    "message": "Przywróć szerokość Kick"
+  },
+  "chatWidthDefault": {
+    "message": "Domyślna"
+  },
+  "sendKeep": {
+    "message": "Wyślij i zachowaj tekst (Ctrl+Enter)"
+  },
+  "sendKeepHint": {
+    "message": "Naciśnij Ctrl+Enter, aby wysłać wiadomość i zostawić jej treść w polu czatu do edycji lub ponownego wysłania."
+  },
+  "repeatMessage": {
+    "message": "Zezwalaj na powtarzanie wiadomości"
+  },
+  "repeatMessageHint": {
+    "message": "Dodaje niewidoczny znak, gdy wysyłasz tę samą wiadomość dwa razy z rzędu. Limity czatu nadal obowiązują."
+  },
+  "modEdit": {
+    "message": "Edytuj czas w minutach"
+  },
+  "modInvalid": {
+    "message": "Wpisz liczbę całkowitą od 1 do 10 080."
+  },
+  "modRange": {
+    "message": "Wybierz do 5 wartości od 1 do 10 080 minut, od najkrótszej do najdłuższej."
+  },
+  "dimDeleted": {
+    "message": "Przyciemnij usunięte wiadomości"
+  },
+  "dimDeletedHint": {
+    "message": "Po usunięciu wiadomości, wyciszeniu lub zbanowaniu użytkownika lekko przyciemnia cały wiersz wraz z odznakami i nazwą użytkownika."
+  },
+  "sessionStatsHint": {
+    "message": "Najedź na liczbę widzów, aby zobaczyć liczbę osób piszących w ciągu ostatnich 15 minut oraz liczbę wiadomości na minutę. Liczniki zerują się po zmianie kanału."
+  },
+  "catchUpLive": {
+    "message": "Doganiaj transmisję na żywo"
+  },
+  "catchUpHint": {
+    "message": "Gdy pojawi się opóźnienie, obraz i dźwięk lekko przyspieszą. Przy słabym połączeniu KickMod zachowa większy bufor, aby uniknąć przerw."
+  },
+  "modStyle": {
+    "message": "Sposób moderacji"
+  },
+  "modStandard": {
+    "message": "Standardowy"
+  },
+  "modSlider": {
+    "message": "Suwak"
+  },
+  "modStandardHint": {
+    "message": "Użyj przycisków Kick obok wiadomości, aby ją usunąć, wyciszyć autora lub go zbanować."
+  },
+  "modStyleHint": {
+    "message": "Przeciągnij w prawo, aby usunąć, wyciszyć lub trwale zbanować. Puść, aby zatwierdzić. Cofnij, przesuń w pionie lub naciśnij Esc, aby anulować."
+  },
+  "modTryTitle": {
+    "message": "Wypróbuj"
+  },
+  "modTryHint": {
+    "message": "To tylko ćwiczenie. Żadne działania nie są wysyłane do Kick."
+  },
+  "modReplay": {
+    "message": "Zresetuj czat"
+  },
+  "modSampleHello": {
+    "message": "Ale końcówka!"
+  },
+  "modSampleSpam": {
+    "message": "DARMOWE nagrody na profilu!"
+  },
+  "modSampleOwn": {
+    "message": "Proszę nie wysyłać linków na czacie."
+  },
+  "modSampleQuestion": {
+    "message": "Jeszcze jedna runda?"
+  },
+  "modYou": {
+    "message": "Ty"
+  },
+  "sliderHandle": {
+    "message": "Przeciągnij, aby moderować, lub kliknij, aby wyświetlić działania"
+  },
+  "sliderDelete": {
+    "message": "Usuń"
+  },
+  "sliderTimeout": {
+    "message": "Wycisz"
+  },
+  "sliderBan": {
+    "message": "Ban"
+  },
+  "volumeBoost": {
+    "message": "Wzmocnienie głośności do 200%"
+  },
+  "volumeBoostHint": {
+    "message": "W obsługiwanych filmach użyj Shift i kółka myszy, by przekroczyć 100%. Pomarańczowy wskaźnik oznacza wzmocnienie dźwięku."
+  },
+  "welcomeTitle": {
+    "message": "Witamy w KickMod"
+  },
+  "welcomeHint": {
+    "message": "Zmiany zapisują się od razu. Jeśli zamkniesz okno bez wyboru profilu, włączą się ustawienia widza."
+  },
+  "welcomeViewer": {
+    "message": "Widz"
+  },
+  "welcomeViewerHint": {
+    "message": "Oglądaj transmisje i rozmawiaj na czacie z podglądem emotek i wyróżnieniem wiadomości według roli."
+  },
+  "welcomeModerator": {
+    "message": "Moderator"
+  },
+  "welcomeModeratorHint": {
+    "message": "Czytelniejszy czat i szybkie wyciszenie na 10 minut."
+  },
+  "welcomePrivacy": {
+    "message": "Prywatność odznak"
+  },
+  "welcomeOwn": {
+    "message": "Pokazuj moją odznakę KickMod na czacie"
+  },
+  "welcomeOwnHint": {
+    "message": "Inni użytkownicy KickMod zobaczą odznakę obok Twojego nicku."
+  },
+  "welcomeOthers": {
+    "message": "Pokazuj odznaki KickMod innych użytkowników"
+  },
+  "welcomeOthersHint": {
+    "message": "Zobacz odznaki poziomu obok nicków innych osób na czacie."
+  },
+  "welcomeDone": {
+    "message": "Gotowe"
+  },
+  "welcomeClose": {
+    "message": "Zamknij konfigurację"
+  },
+  "modVisibility": {
+    "message": "Pokazuj usunięte wiadomości i działania moderatorów"
+  },
+  "modVisibilityHint": {
+    "message": "Zachowaj usunięte wiadomości i wpisy osób zbanowanych lub wyciszonych. Otrzymuj na bieżąco powiadomienia o banach, wyciszeniach i odbanowaniach."
+  },
+  "modVisibilityMixed": {
+    "message": "Poprzednie ustawienia są różne. Włącz, aby widzieć wiadomości i powiadomienia, lub wyłącz, aby ukryć oba."
+  },
+  "release130Timeout": {
+    "message": "Edycja czasu wyciszenia — Kliknij liczbę minut przy dowolnym zapisanym czasie wyciszenia w ustawieniach, aby od razu go zmienić."
+  },
+  "release130Slider": {
+    "message": "Moderacja przez przeciąganie — Przeciągnij wiadomość w prawo, aby ją usunąć, wyciszyć autora lub go zbanować. Ustaw do pięciu czasów wyciszenia i wypróbuj je w podglądzie czatu."
+  },
+  "release130Profiles": {
+    "message": "Profile widza i moderatora — Przy pierwszym uruchomieniu wybierz ustawienia do oglądania lub moderowania transmisji i zdecyduj, czyje odznaki KickMod będą widoczne na czacie."
+  },
+  "release130Width": {
+    "message": "Szerokość czatu — Na komputerze ustaw szerokość panelu czatu w zakresie 300–600 px lub przywróć domyślną szerokość na Kicku."
+  },
+  "release130Keep": {
+    "message": "Wysyłanie z zachowaniem tekstu — Naciśnij Ctrl+Enter, aby wysłać wiadomość i zachować tekst w polu czatu do edycji lub ponownego wysłania."
+  },
+  "release130Repeat": {
+    "message": "Powtarzanie wiadomości — Możesz wysłać tę samą wiadomość dwa razy z rzędu. Limity kanału nadal obowiązują."
+  },
+  "release130Dim": {
+    "message": "Przyciemnianie usuniętych wiadomości — Lekko przyciemnij cały wiersz wraz z nazwą użytkownika i odznakami, bez czerwonego tła."
+  },
+  "release130Keyboard": {
+    "message": "Interaktywna klawiatura — Wybierz klawisz, aby sprawdzić jego funkcję lub przypisać mu działanie. Skróty odtwarzacza Kick mają osobne oznaczenia."
+  },
+  "release130CatchUp": {
+    "message": "Nadrabianie opóźnienia — Odtwarzacz nieco przyspiesza, gdy zostajesz w tyle, i zwalnia, gdy w buforze zostaje mało materiału. Wybierz tryb automatyczny lub opóźnienie od 2 do 5 sekund."
+  },
+  "release130Boost": {
+    "message": "Głośność do 200% — W obsługiwanych filmach zwiększaj głośność suwakiem na ekranie lub kółkiem myszy z wciśniętym klawiszem Shift. Powyżej 100% wskaźnik zmienia kolor na pomarańczowy."
+  },
+  "release130Toggle": {
+    "message": "Natychmiastowe przełączanie — Włączaj i wyłączaj KickMod we wszystkich otwartych kartach Kick bez odświeżania transmisji."
+  },
+  "release130Visibility": {
+    "message": "Usunięte wiadomości i działania moderatorów — Jeden przełącznik steruje widocznością wiadomości i powiadomień o moderacji. Poprzednie ustawienia obowiązują do chwili jego użycia."
+  },
+  "release130Metrics": {
+    "message": "Aktywność na czacie — Najedź na liczbę widzów, aby sprawdzić, ile osób pisało w ciągu ostatnich 15 minut i ile wiadomości pojawia się na minutę."
+  },
+  "release130Picker": {
+    "message": "Emotki 7TV — Menu płynnie otwiera się i zamyka nad polem czatu, także przy przełączaniu między emotkami Kick i 7TV."
+  },
+  "release130Settings": {
+    "message": "Ustawienia na Kicku — Wyższe i ciemniejsze okno zachowuje odcień podczas przesuwania. Na stronie głównej przyciski zapisu, wczytywania i resetowania ustawień są obok siebie."
+  },
+  "release130Moderation": {
+    "message": "Ustawienia moderacji — Czas szybkiego wyciszenia ustawisz w trybie standardowym. Pod licznikiem banów obok pola kanału znajdziesz przycisk otwierający statystyki."
+  },
+  "release130Popup": {
+    "message": "Menu rozszerzenia — Łatwiej zauważyć stan rozszerzenia i przycisk ustawień. Otwarcie listy języków nie zmienia już rozmiaru okna."
+  },
+  "release130Statistics": {
+    "message": "Statystyki kanału — Wybrany kanał widać w nagłówku. Na wąskich ekranach łatwiej odczytać wykres aktywności, ranking moderatorów i dziennik działań."
+  },
+  "release130Widgets": {
+    "message": "Nagrody, Dropy i wydarzenia — W odświeżonych panelach bocznych łatwiej śledzić pozostały czas, postępy w zdobywaniu nagród i trwające wydarzenia."
+  },
+  "release130Speed": {
+    "message": "Prędkość odtwarzania — Menu prędkości wygląda teraz tak samo jak ustawienia odtwarzacza Kick."
+  },
+  "release130Following": {
+    "message": "Sortowanie obserwowanych kanałów — W nowym panelu bocznym Kick znów działa sortowanie według liczby widzów. Przycisk podświetla się po najechaniu także przy włączonym sortowaniu."
+  },
+  "release130Toolbar": {
+    "message": "Pasek narzędzi czatu — Wyszukiwanie, szybkie przyciski i narzędzia do masowego banowania zachowują kolejność po odświeżeniu strony."
+  },
+  "release130Alt": {
+    "message": "Wstrzymywanie czatu klawiszem Alt — Przytrzymanie Alt nie wstrzymuje już czatu, gdy otwarte są ustawienia czatu lub menu tożsamości."
+  },
+  "release130Seek": {
+    "message": "Spacja po przewinięciu — Po kliknięciu przycisku przewijania spacja znów wstrzymuje i wznawia transmisję lub nagranie."
+  },
+  "release130Download": {
+    "message": "Pobieranie nagrania — Cały napis na przycisku pobierania jest widoczny także na wąskich ekranach."
+  },
+  "release130PlayerKeys": {
+    "message": "Skróty odtwarzacza — Własne skróty nie kolidują już ze skrótami odtwarzacza Kick, takimi jak M do wyciszania dźwięku czy F do włączania pełnego ekranu."
+  },
+  "release130Presence": {
+    "message": "Rozpoznawanie kanałów — KickMod nie traktuje już stron nagród ani ustawień jak kanałów i nie wyświetla tam wskaźnika pisania."
+  },
+  "release130Review": {
+    "message": "Dodawanie opinii — Link w menu rozszerzenia otwiera stronę KickMod w Chrome Web Store."
   }
 }

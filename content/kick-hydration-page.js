@@ -6,14 +6,7 @@
  * fire "kickmod:hydration-ask" at an element; cancelling the event answers that the element and
  * its parent are hydrated and committed. It reads React's tree and changes nothing.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModPageRuntime.mount(({ listen }) => {
   const ASK = "kickmod:hydration-ask";
 
   /** Whether this fiber belongs to the tree React has committed (not one still being rendered). */
@@ -33,7 +26,7 @@
   }
 
   // capture: the asking event does not bubble, so the page's own handlers never see it
-  document.addEventListener(
+  listen(document,
     ASK,
     (event) => {
       const element = event.target;
@@ -43,4 +36,4 @@
     },
     true
   );
-})();
+});

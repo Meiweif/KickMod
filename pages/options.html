@@ -4,21 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KickMod — Settings</title>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="options/fonts/onest-latin.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="options/fonts/onest-latin-ext.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="options/fonts/onest-cyrillic.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="options/fonts/jetbrains-mono-latin.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="options/fonts/jetbrains-mono-cyrillic.woff2">
+  <link rel="stylesheet" href="options/fonts/fonts.css">
   <link rel="stylesheet" href="options/components.css">
   <link rel="stylesheet" href="../lib/look.css">
+  <link rel="stylesheet" href="../content/kick-mod-slider.css">
   <link rel="stylesheet" href="options/options.css">
 </head>
 <body class="km-options">
   <div class="km-dash" id="kmDash">
+    <script src="options/options-start.js"></script>
+    <header class="dash-brand">
+      <div class="logo" aria-hidden="true"></div>
+      <h1 id="popupTitle" data-shell="settingsTitle"></h1>
+      <span class="dash-version" id="dashVersion" dir="ltr"></span>
+    </header>
     <aside class="dash-side" id="kmSide">
-      <div class="dash-brand">
-        <div class="logo" aria-hidden="true"></div>
-        <div class="brand-text">
-          <h1 id="popupTitle">KickMod</h1>
-          <p id="popupSubtitle"></p>
-        </div>
-      </div>
-
       <div class="side-tools">
         <div class="search" role="search">
           <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
@@ -184,6 +189,7 @@
       </section>
 
       <section class="dash-panel" id="panel-chat" data-panel="chat" aria-labelledby="nav-chat">
+        <header class="dash-panel-head"><h2 data-shell="navChat"></h2></header>
         <section class="dash-section" id="chat-style" data-section="chat-style" aria-labelledby="secTitle-chat-style">
           <h3 class="dash-section-title" id="secTitle-chat-style" data-shell="sub_chat_style"></h3>
           <section class="card" aria-labelledby="highlightTitle">
@@ -274,6 +280,17 @@
           <h3 class="dash-section-title" id="secTitle-chat-general" data-shell="sub_chat_general"></h3>
           <div class="card settings dash-group">
             <div class="setting setting--static setting--stacked">
+              <div class="setting-line mode-line">
+                <label id="chatWidthLabel" for="chatWidth"></label>
+                <button id="chatWidthReset" class="mod-replay" type="button"></button>
+              </div>
+              <div class="range-line">
+                <input type="range" id="chatWidth" min="300" max="600" step="5" value="340" aria-describedby="chatWidthHint">
+                <output class="range-value" for="chatWidth" id="chatWidthValue"></output>
+              </div>
+              <small class="setting-hint" id="chatWidthHint"></small>
+            </div>
+            <div class="setting setting--static setting--stacked">
               <label class="setting-line" for="smoothToggle">
                 <span id="smoothLabel"></span>
                 <input id="smoothToggle" type="checkbox" role="switch" class="switch">
@@ -309,12 +326,33 @@
               </span>
               <input id="sessionStatsToggle" type="checkbox" role="switch" class="switch" checked>
             </label>
-            <label class="setting" for="keepBannedToggle">
+            <label class="setting" for="modVisibilityToggle">
               <span class="setting-text">
-                <span id="keepBannedLabel"></span>
-                <small id="keepBannedHint" class="setting-hint"></small>
+                <span id="modVisibilityLabel"></span>
+                <small id="modVisibilityHint" class="setting-hint"></small>
               </span>
-              <input id="keepBannedToggle" type="checkbox" role="switch" class="switch" checked>
+              <input id="modVisibilityToggle" type="checkbox" aria-describedby="modVisibilityHint" class="switch" checked>
+            </label>
+            <label class="setting" for="dimDeletedToggle">
+              <span class="setting-text">
+                <span id="dimDeletedLabel"></span>
+                <small id="dimDeletedHint" class="setting-hint"></small>
+              </span>
+              <input id="dimDeletedToggle" type="checkbox" role="switch" class="switch">
+            </label>
+            <label class="setting" for="sendKeepToggle">
+              <span class="setting-text">
+                <span id="sendKeepLabel"></span>
+                <small id="sendKeepHint" class="setting-hint"></small>
+              </span>
+              <input id="sendKeepToggle" type="checkbox" role="switch" class="switch">
+            </label>
+            <label class="setting" for="repeatMessageToggle">
+              <span class="setting-text">
+                <span id="repeatMessageLabel"></span>
+                <small id="repeatMessageHint" class="setting-hint"></small>
+              </span>
+              <input id="repeatMessageToggle" type="checkbox" role="switch" class="switch">
             </label>
           </div>
         </section>
@@ -330,10 +368,6 @@
         <section class="dash-section" id="chat-notifications" data-section="chat-notifications" aria-labelledby="secTitle-chat-notifications">
           <h3 class="dash-section-title" id="secTitle-chat-notifications" data-shell="sub_chat_notifications"></h3>
           <div class="card settings dash-group">
-            <label class="setting" for="modLogToggle">
-              <span id="modLogLabel"></span>
-              <input id="modLogToggle" type="checkbox" role="switch" class="switch">
-            </label>
             <div id="kwSetting" class="setting setting--static setting--stacked kw-setting">
               <label class="setting-line" for="kwToggle">
                 <span class="setting-text">
@@ -381,6 +415,7 @@
       </section>
 
       <section class="dash-panel" id="panel-ui" data-panel="ui" aria-labelledby="nav-ui">
+        <header class="dash-panel-head"><h2 data-shell="navUi"></h2></header>
         <section class="dash-section" id="ui-layout" data-section="ui-layout" aria-labelledby="secTitle-ui-layout">
           <h3 class="dash-section-title" id="secTitle-ui-layout" data-shell="sub_ui_layout"></h3>
           <div class="card settings dash-group">
@@ -652,6 +687,7 @@
       </section>
 
       <section class="dash-panel" id="panel-mod" data-panel="mod" aria-labelledby="nav-mod">
+        <header class="dash-panel-head"><h2 data-shell="navMod"></h2></header>
         <section class="dash-section" id="mod-stats" data-section="mod-stats" aria-labelledby="secTitle-mod-stats">
           <h3 class="dash-section-title" id="secTitle-mod-stats" data-shell="groupStats"></h3>
           <div class="card dash-stats-card">
@@ -659,12 +695,17 @@
               <span id="counterToggleLabel"></span>
               <input id="counterToggle" type="checkbox" role="switch" class="switch">
             </label>
-            <label class="field" for="channelInput">
-              <span id="channelLabel"></span>
-              <input id="channelInput" type="text" spellcheck="false" autocomplete="off" placeholder="CHANNEL_NAME">
-            </label>
-            <button id="openBtn" type="button" class="primary-btn"></button>
-            <p id="errorText" class="error hidden" role="alert"></p>
+            <div class="stats-launcher">
+              <label id="channelLabel" for="channelInput"></label>
+              <div class="stats-actions">
+                <input id="channelInput" class="text-input" type="text" dir="ltr" spellcheck="false" autocomplete="off" placeholder="channel_name" aria-describedby="errorText">
+                <button id="openBtn" type="button" class="primary-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 16h16M9 15v-4m5 4V5m5 10V8"/></svg>
+                  <span id="openLabel"></span>
+                </button>
+              </div>
+              <div class="lookup-status"><p id="errorText" class="error hidden" role="alert"></p></div>
+            </div>
           </div>
           <section class="card" aria-labelledby="activeTitle">
             <h2 id="activeTitle" class="section-title"></h2>
@@ -679,13 +720,13 @@
         <section class="dash-section" id="mod-macros" data-section="mod-macros" aria-labelledby="secTitle-mod-macros">
           <h3 class="dash-section-title" id="secTitle-mod-macros" data-shell="sub_mod_macros"></h3>
           <div class="card settings dash-group">
-            <div id="quickSetting" class="setting setting--static setting--stacked quick-setting">
+            <div id="quickSetting" class="setting setting--static setting--stacked quick-setting is-off">
               <label class="setting-line" for="quickButtonsToggle">
                 <span class="setting-text">
                   <span id="quickButtonsLabel"></span>
                   <small id="quickButtonsHint" class="setting-hint"></small>
                 </span>
-                <input id="quickButtonsToggle" type="checkbox" role="switch" class="switch" checked>
+                <input id="quickButtonsToggle" type="checkbox" role="switch" class="switch">
               </label>
               <button type="button" id="quickPresetsTrigger" class="quick-presets-head" aria-expanded="false" aria-controls="quickPresetsPanel">
                 <span class="hide-chevron" aria-hidden="true"></span>
@@ -746,16 +787,65 @@
         <section class="dash-section" id="mod-defaults" data-section="mod-defaults" aria-labelledby="secTitle-mod-defaults">
           <h3 class="dash-section-title" id="secTitle-mod-defaults" data-shell="sub_mod_defaults"></h3>
           <div class="card settings dash-group">
-            <div class="setting setting--static">
-              <span class="setting-text">
-                <label id="timeoutLabel" for="timeoutInput"></label>
-                <small id="timeoutHint" class="setting-hint"></small>
-              </span>
-              <span class="minutes-field">
-                <input id="timeoutInput" type="number" min="1" max="10080" step="1" inputmode="numeric" placeholder="5" aria-describedby="timeoutHint timeoutUnit">
-                <span id="timeoutUnit" class="minutes-unit"></span>
-              </span>
+            <div class="setting setting--static setting--stacked">
+              <span id="modStyleLabel"></span>
+              <div id="modStyle" role="radiogroup" aria-labelledby="modStyleLabel" aria-describedby="modStyleHint">
+                <label class="mod-mode">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 6 17 2.7-7.3L20 10Z M14 14l6 6"/></svg>
+                  <span id="modStandardLabel"></span>
+                  <input type="radio" name="modStyle" value="standard" checked>
+                </label>
+                <label class="mod-mode">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h.1M3 12h.1M3 18h.1M8 6h.1M8 12h.1M8 18h.1M12 12h10m-5-5 5 5-5 5"/></svg>
+                  <span id="modSliderLabel"></span>
+                  <input type="radio" name="modStyle" value="slider">
+                </label>
+              </div>
+              <div class="mod-description">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>
+                <p id="modStyleHint" class="setting-hint"></p>
+              </div>
+              <div id="modStandardOptions" class="setting-line mode-line">
+                <span class="setting-text">
+                  <label id="timeoutLabel" for="timeoutInput"></label>
+                  <small id="timeoutHint" class="setting-hint"></small>
+                </span>
+                <span class="minutes-field">
+                  <input id="timeoutInput" type="number" min="1" max="10080" step="1" inputmode="numeric" placeholder="5" aria-describedby="timeoutHint timeoutUnit">
+                  <span id="timeoutUnit" class="minutes-unit"></span>
+                </span>
+              </div>
+              <div class="mod-trial-head">
+                <span id="modTryTitle"></span>
+                <button type="button" class="mod-replay" id="modReplay">
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.6 7"/></svg>
+                  <span id="modReplayText"></span>
+                </button>
+              </div>
+              <div id="modTrial" role="group" aria-labelledby="modTryTitle" aria-describedby="modTryHint"></div>
+              <small id="modTryHint" class="setting-hint"></small>
+              <span id="modTrialStatus" role="status" class="mod-sr"></span>
+              <div id="modSliderOptions" class="preset-editor hidden">
+                <div class="setting-line mode-line">
+                  <span id="modStepsLabel"></span>
+                  <button type="button" class="mod-replay" id="modStepsReset"></button>
+                </div>
+                <div class="chips" id="modSteps" role="group" aria-labelledby="modStepsLabel"></div>
+                <form id="modAddForm" class="chips">
+                  <label class="minutes-field">
+                    <input id="modMinutes" type="number" min="1" max="10080" step="1" required inputmode="numeric" placeholder="15" aria-describedby="modRange">
+                    <span id="modMinutesUnit" class="minutes-unit"></span>
+                  </label>
+                  <button id="modAdd" type="submit" class="ghost-btn"></button>
+                </form>
+                <div class="step-feedback">
+                  <small class="setting-hint" id="modRange"></small>
+                  <span id="modError" role="status" class="is-error"></span>
+                </div>
+              </div>
             </div>
+          </div>
+          <div class="card settings dash-group">
             <div class="setting setting--static setting--stacked">
               <label id="banReasonLabel" for="banReasonInput"></label>
               <input id="banReasonInput" class="text-input" type="text" maxlength="100" autocomplete="off">
@@ -792,6 +882,7 @@
       </section>
 
       <section class="dash-panel" id="panel-emotes" data-panel="emotes" aria-labelledby="nav-emotes">
+        <header class="dash-panel-head"><h2 data-shell="navEmotes"></h2></header>
         <section class="dash-section" id="emotes-7tv" data-section="emotes-7tv" aria-labelledby="secTitle-emotes-7tv">
           <h3 class="dash-section-title" id="secTitle-emotes-7tv" data-shell="sub_emotes_7tv"></h3>
           <div class="card settings dash-group">
@@ -811,8 +902,24 @@
       </section>
 
       <section class="dash-panel" id="panel-player" data-panel="player" aria-labelledby="nav-player">
+        <header class="dash-panel-head"><h2 data-shell="navPlayer"></h2></header>
         <section class="dash-section" id="player-controls" data-section="player-controls" aria-labelledby="secTitle-player-controls">
           <h3 class="dash-section-title" id="secTitle-player-controls" data-shell="sub_player_controls"></h3>
+          <div class="card settings dash-group">
+            <div class="setting setting--static setting--stacked">
+              <label class="setting-line" for="catchUpToggle">
+                <span class="setting-text">
+                  <span id="catchUpLabel"></span>
+                  <small id="catchUpHint" class="setting-hint"></small>
+                </span>
+                <input id="catchUpToggle" type="checkbox" role="switch" class="switch" aria-describedby="catchUpHint">
+              </label>
+              <div class="setting-line mode-line">
+                <span id="catchDelayLabel"></span>
+                <select id="catchDelay"></select>
+              </div>
+            </div>
+          </div>
           <div class="card settings dash-group">
             <label class="setting" for="playerToggle">
               <span id="playerToggleLabel"></span>
@@ -850,6 +957,13 @@
               <span id="wheelVolumeLabel"></span>
               <input id="wheelVolumeToggle" type="checkbox" role="switch" class="switch">
             </label>
+            <label class="setting" for="volumeBoostToggle">
+              <span class="setting-text">
+                <span id="volumeBoostLabel"></span>
+                <small id="volumeBoostHint" class="setting-hint"></small>
+              </span>
+              <input id="volumeBoostToggle" type="checkbox" role="switch" class="switch" aria-describedby="volumeBoostHint">
+            </label>
             <label class="setting" for="compressorToggle">
               <span class="setting-text">
                 <span id="compressorLabel"></span>
@@ -866,9 +980,27 @@
           <h2 id="hotkeysTitle"></h2>
           <p id="hotkeysHint"></p>
         </header>
-        <section id="hotkeys" class="hotkeys-board" aria-labelledby="hotkeysTitle">
-          <p id="hotkeysStatus" class="backup-status hotkeys-status" role="status"></p>
-          <div id="hotkeysList" class="hotkeys-list"></div>
+        <section id="hotkeys" aria-labelledby="hotkeysTitle">
+          <div class="keyboard-card">
+            <div class="key-legend">
+              <span id="hkFree"></span><span id="hkDefault"></span><span id="hkCustom"></span>
+            </div>
+            <div id="keyLayout" class="key-layout" dir="ltr" role="group" aria-labelledby="hotkeysTitle"></div>
+            <div class="key-editor">
+              <kbd id="keyCombo" dir="ltr"></kbd>
+              <span id="keyInfo" role="status"></span>
+              <div id="keyAssignment" class="key-assignment">
+                <select id="keyAction"></select>
+                <button id="keyAssign" type="button" class="primary-btn"></button>
+              </div>
+              <button id="keyUnbind" type="button" class="ghost-btn"></button>
+            </div>
+            <div id="keyVariants" class="key-variants" dir="ltr"></div>
+          </div>
+          <div class="hotkeys-board">
+            <p id="hotkeysStatus" class="backup-status hotkeys-status" role="status"></p>
+            <div id="hotkeysList" class="hotkeys-list"></div>
+          </div>
         </section>
       </section>
 
@@ -982,6 +1114,7 @@
   <script src="../lib/languages.js"></script>
   <script src="../lib/look.js"></script>
   <script src="../lib/features.js"></script>
+  <script src="../lib/mod-gesture.js"></script>
   <script src="../lib/sounds.js"></script>
   <script src="options/options-updates.js"></script>
   <script src="options/options-i18n.js"></script>
@@ -990,6 +1123,8 @@
   <script src="options/options-select.js"></script>
   <script src="options/options-alerts.js"></script>
   <script src="options/options-chat-tools.js"></script>
+  <script src="options/options-hotkeys.js"></script>
+  <script src="options/options-moderation.js"></script>
   <script src="options/options-extras.js"></script>
   <script src="options/options-search.js"></script>
   <script src="options/options-shell.js"></script>

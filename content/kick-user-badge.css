@@ -55,7 +55,7 @@
  * text-less buttons above the badges and the name. Centre them on that line instead; the negative
  * margin keeps the 24px buttons from making the line taller than the name, which would shift it.
  */
-#chatroom-messages [style*="--chatroom-mod-actions-display"] {
+html[data-km-active] #chatroom-messages [style*="--chatroom-mod-actions-display"] {
   align-self: center !important;
   align-items: center;
   margin-block: -3px;
@@ -65,7 +65,7 @@
  * Kick's "(Deleted)" / "(Banned)" label stays where Kick puts it, right after the message's last
  * word; we only keep it in one piece and without a box behind it.
  */
-#chatroom-messages span.line-through + span.font-semibold {
+html[data-km-active] #chatroom-messages span.line-through + span.font-semibold {
   background: transparent !important;
   white-space: nowrap;
 }

@@ -19,18 +19,12 @@
  * The ad video itself is not hidden or skipped: it is part of the stream, and touching the video
  * freezes Kick's player. No element of Kick's is hidden or resized. No requests, no cookies.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, setInterval, clearInterval, requestAnimationFrame } = life;
   if (globalThis.__kickmodAdblock) {
     return;
   }
-  globalThis.__kickmodAdblock = true;
+  life.provide("__kickmodAdblock", true);
 
   const SETTING_KEY = "kickmod:adblock";
   const LANG_KEY = "kickmod:lang";
@@ -76,7 +70,7 @@
   let lang = "en";
   let noteAt = 0;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   // a region-restricted / 403 page has no player: the watchers rest there (kick-page-state.js)
   const restricted = () => globalThis.KickModPageState?.blocked === true;
 
@@ -162,7 +156,7 @@
     tryShow();
   }
 
-  document.addEventListener(SKIPPED_EVENT, onAdSkipped);
+  life.listen(document, SKIPPED_EVENT, onAdSkipped);
 
   // ---------- the fallback: an ad that got through ----------
   let muted = null; // { video, wasMuted, userUnmuted } while we hold an ad's sound down
@@ -246,6 +240,7 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       lang = resolveLang(data[LANG_KEY] || navigator.language);
       on = data[SETTING_KEY] === true;
       writePageFlag();
@@ -253,7 +248,7 @@
     })
     .catch(() => {});
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -266,4 +261,9 @@
       watchAds();
     }
   });
-})();
+
+  return () => {
+    release();
+    document.querySelectorAll("[" + NOTE_ATTR + "]").forEach((el) => el.remove());
+  };
+});

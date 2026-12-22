@@ -1,6 +1,5 @@
 /*
- * Chat Search: a magnifier at the left of the chat's header bar (just right of Kick's collapse
- * button) opens a panel over the top of the chat. It filters the live chat by message text, by
+ * Chat Search: the magnifier in the shared action group opens a panel over the top of the chat. It filters the live chat by message text, by
  * username, and by kind (your messages, @mentions, links, replies, moderators, subscribers, OG,
  * VIP). Matching rows on screen are marked and the others dimmed; the panel lists every match seen
  * since the page was opened, 20 to a page. Clicking a match opens it in full, with a button that
@@ -14,31 +13,23 @@
  * requests, no cookies. Rows are never removed or hidden, only dimmed, so Kick's list keeps its
  * own heights and scrolling.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame } = life;
   if (globalThis.__kickmodChatSearch) {
     return;
   }
-  globalThis.__kickmodChatSearch = true;
+  life.provide("__kickmodChatSearch", true);
 
   const ON_KEY = "kickmod:chatSearch";
   const LANG_KEY = "kickmod:lang";
   const HOST_ATTR = "data-kickmod-search";
   const STYLE_ATTR = "data-kickmod-search-style";
   const LAYER_ATTR = "data-kickmod-search-panel";
-  const QUICK_ATTR = "data-kickmod-quick";
   const ROW_ATTR = "data-km-search";
   const LIST = "#chatroom-messages";
   const CHATROOM = "#channel-chatroom";
   const NAME_BUTTON = "button.font-bold[data-prevent-expand], button.font-bold[title]";
   const SYSTEM_NOTICE = ".bg-surface-bg-highest";
-  const KNOWN_HEADER = 'div[class*="min-h-[38px]"], div.shrink-0.items-center.justify-between';
   const KEEP = 3000; // messages remembered this page visit
   const PAGE_SIZE = 20;
   const MIN_WIDTH = 260;
@@ -46,7 +37,6 @@
   const BIG_SHARE = 0.72; // expanded height: this much of the chat column...
   const BIG_MIN_HEIGHT = 420;
   const BIG_MAX_HEIGHT = 650; // ...between these, and never past the bottom of the window
-  const GAP = 6; // between the collapse button and the icon
   const SCAN_MS = 300;
   const POLL_MS = 1000;
   const ROUTE_RESCANS_MS = [150, 600, 1500, 3000]; // the new chat comes in over a moment
@@ -205,7 +195,7 @@
   let routeTimers = [];
   let lastHref = location.href;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const tr = (key, vars = {}) =>
     Object.entries(vars).reduce((text, [name, value]) => text.replace(`{${name}}`, value), (TEXT[lang] || TEXT.en)[key] ?? TEXT.en[key]);
   const resolveLang = (code) => {
@@ -233,8 +223,7 @@
     const box = element.getBoundingClientRect();
     return box.width > 0 && box.height > 0;
   };
-  const isThreadList = (element) =>
-    Boolean(element.parentElement?.classList.contains("flex-1") && element.parentElement.parentElement?.querySelector(":scope > div > h2"));
+  const tools = () => globalThis.KickModChatTools;
   const searching = () => Boolean(query.text || query.user || query.filter !== "all");
 
   // ---------- reading a message ----------
@@ -309,7 +298,7 @@
   // ---------- the chat ----------
 
   function findList() {
-    return [...document.querySelectorAll(LIST)].find((element) => !isThreadList(element) && shown(element)) || null;
+    return [...document.querySelectorAll(LIST)].find((element) => !tools()?.isThreadList(element) && shown(element)) || null;
   }
 
   /** Record new rows, and mark every row on screen while a search is on. */
@@ -367,7 +356,7 @@
   }
 
   function watchList() {
-    const next = on ? findList() : null;
+    const next = on && channel ? findList() : null;
     if (next === list) {
       return;
     }
@@ -387,8 +376,7 @@
 
   /** Another channel: what was seen in the last one is not this chat's. */
   function checkChannel() {
-    const [first = "", second = ""] = location.pathname.split("/").filter(Boolean);
-    const next = `${location.hostname}/${first === "popout" || first === "moderator" ? second : first}`.toLowerCase();
+    const next = KickModRoutes.channel() || (KickModRoutes.ownerDashboard() ? "dashboard/stream" : "");
     if (next !== channel) {
       channel = next;
       messages = [];
@@ -400,97 +388,6 @@
         renderHits();
       }
     }
-  }
-
-  // ---------- where the icon goes ----------
-
-  const isLabel = (element) =>
-    element.tagName !== "BUTTON" && !element.querySelector("button, svg, img") && element.textContent.trim().length > 0 && element.textContent.trim().length <= 24;
-
-  function looksLikeHeader(element) {
-    if (!(element instanceof HTMLElement) || element.hasAttribute(HOST_ATTR) || element.querySelector(`${LIST}, #chat-input-wrapper`)) {
-      return false;
-    }
-    if (!element.querySelector("button") || getComputedStyle(element).display !== "flex") {
-      return false;
-    }
-    const hasTitle = [...element.children].some((child) => isLabel(child) || [...child.children].some(isLabel));
-    const height = element.getBoundingClientRect().height;
-    return hasTitle && height >= 20 && height <= 90;
-  }
-
-  function findHeader(anchor) {
-    const toolbar = globalThis.KickModChatTools?.headerAbove(anchor);
-    if (toolbar && shown(toolbar)) return toolbar;
-    const scope = anchor.closest(CHATROOM) || anchor.parentElement?.parentElement?.parentElement || anchor;
-    const known = [...scope.querySelectorAll(KNOWN_HEADER)].find(
-      (row) => row.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING && looksLikeHeader(row) && shown(row)
-    );
-    if (known) {
-      return known;
-    }
-    const start = anchor.closest(CHATROOM) || anchor;
-    for (let node = start, depth = 0; node && node !== document.body && depth < 10; node = node.parentElement, depth += 1) {
-      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-        const row = looksLikeHeader(sibling) ? sibling : [...sibling.children].find(looksLikeHeader);
-        if (row && shown(row)) {
-          return row;
-        }
-      }
-    }
-    return null;
-  }
-
-  const ICON_BOX = "width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;z-index:1;";
-
-  /** Kick's collapse button: the bar's first button, in its left half. */
-  function leftButton(row) {
-    const middle = row.getBoundingClientRect().left + row.getBoundingClientRect().width / 2;
-    for (const child of row.children) {
-      if (child === ui.host || child.hasAttribute(QUICK_ATTR)) {
-        continue;
-      }
-      const button = child.tagName === "BUTTON" ? child : child.querySelector("button");
-      if (!button) {
-        continue;
-      }
-      const box = button.getBoundingClientRect();
-      return box.width && box.left + box.width / 2 < middle ? { child, box } : null;
-    }
-    return null;
-  }
-
-  /**
-   * Just right of Kick's collapse button, 6px from it: laid over the bar, so the centred "Chat"
-   * title and the icons on the right never move. With no collapse button (the dashboard's panels),
-   * in the bar's flow before its right-hand buttons.
-   */
-  function place(row) {
-    const host = ui.host;
-    const left = leftButton(row);
-    if (left && !row.querySelector(":scope > h2")) {
-      if (host.parentElement !== row) {
-        row.appendChild(host);
-      }
-      if (getComputedStyle(row).position === "static") {
-        row.style.position = "relative";
-      }
-      const rowBox = row.getBoundingClientRect();
-      const x = Math.round(left.box.right - rowBox.left + GAP);
-      host.style.cssText = `position:absolute;top:50%;margin-top:-14px;left:${x}px;${ICON_BOX}`;
-      return;
-    }
-    const quick = [...row.querySelectorAll(`[${QUICK_ATTR}]`)].find((element) => getComputedStyle(element).position !== "absolute");
-    let before = quick || null;
-    if (!before) {
-      const items = [...row.children].filter((child) => child !== host && !child.hasAttribute(QUICK_ATTR) && (child.tagName === "BUTTON" || child.querySelector("button")));
-      before = items.length ? items[items.length - 1] : null;
-    }
-    const parent = before ? before.parentElement : row;
-    if (host.parentElement !== parent || (before && host.nextSibling !== before)) {
-      parent.insertBefore(host, before);
-    }
-    host.style.cssText = `position:relative;margin-inline:auto ${GAP}px;align-self:center;${ICON_BOX}`;
   }
 
   // ---------- the icon and its panel ----------
@@ -888,14 +785,11 @@
     close();
     reset();
     clearMarks();
-    ui?.host.remove();
+    tools()?.removeAction(ui?.host);
     mounted = null;
   }
 
-  /**
-   * The icon's place, checked after DOM changes and route changes. While it still sits in the
-   * shown header of the shown chat at the same address, nothing is read or written.
-   */
+  /** Reuse the current toolbar only while it still belongs to the active chat. */
   const mount = quietly(() => {
     scanTimer = 0;
     if (!alive()) {
@@ -910,9 +804,7 @@
       mounted.href === location.href &&
       mounted.list === list &&
       list?.isConnected &&
-      mounted.row.isConnected &&
-      ui?.host.isConnected &&
-      mounted.row.contains(ui.host);
+      tools()?.actionInPlace(mounted.row, ui?.host);
     if (still) {
       return;
     }
@@ -923,13 +815,11 @@
       }
       return;
     }
-    const row = findHeader(list);
-    if (row && globalThis.KickModHydrated && !globalThis.KickModHydrated(row)) return;
-    if (!row) {
-      if (ui?.host.isConnected) {
-        close();
-        ui.host.remove();
-      }
+    // The shared matcher is registered even when Quick Buttons is disabled.
+    const row = tools()?.headerAbove(list);
+    if (!row || globalThis.KickModHydrated?.(row) === false) {
+      close();
+      tools()?.removeAction(ui?.host);
       mounted = null;
       return;
     }
@@ -939,7 +829,7 @@
     if (mounted?.row !== row) {
       close(); // a panel opened over the old chat has nothing to stand on
     }
-    place(row);
+    tools().placeAction(row, ui.host);
     mounted = { row, list, href: location.href };
   });
 
@@ -974,19 +864,12 @@
     onRoute();
     polls += 1;
     // Kick can also hide the chat the icon sits in without changing the address
-    if (polls % 3 === 0 && on && list && (!mounted || !shown(mounted.row) || !shown(mounted.list))) {
+    if (polls % 3 === 0 && on && list &&
+        (!mounted || !shown(mounted.row) || !shown(mounted.list) || !tools()?.actionInPlace(mounted.row, ui?.host))) {
       mounted = null;
       mountSoon();
     }
   }
-
-  // the bar may change width (the chat resized): the icon stays next to the collapse button
-  const onResize = () => {
-    if (mounted && ui?.host.isConnected && ui.host.style.position === "absolute") {
-      place(mounted.row);
-    }
-    placePanel();
-  };
 
   function setPageStyle() {
     if (pageStyle?.isConnected) {
@@ -1005,7 +888,7 @@
     pageObserver?.disconnect();
     listObserver?.disconnect();
     removeEventListener("popstate", onRoute);
-    removeEventListener("resize", onResize);
+    removeEventListener("resize", placePanel);
     globalThis.navigation?.removeEventListener?.("currententrychange", onRoute);
     unmount();
   }
@@ -1014,15 +897,15 @@
     setPageStyle();
     pageObserver = new MutationObserver(mountSoon);
     pageObserver.observe(document.documentElement, { childList: true, subtree: true });
-    addEventListener("popstate", onRoute);
-    addEventListener("resize", onResize, { passive: true });
-    globalThis.navigation?.addEventListener?.("currententrychange", onRoute);
+    life.listen(window, "popstate", onRoute);
+    life.listen(window, "resize", placePanel, { passive: true });
+    life.listen(globalThis.navigation, "currententrychange", onRoute);
     pollTimer = setInterval(poll, POLL_MS);
     mount();
   }
 
   // a click outside the panel and the icon closes it; the search itself stays until cleared
-  document.addEventListener(
+  life.listen(document,
     "pointerdown",
     (event) => {
       if (ui?.panelOpen && !event.composedPath().some((node) => node === ui.layer || node === ui.host)) {
@@ -1035,12 +918,13 @@
   chrome.storage.local
     .get([ON_KEY, LANG_KEY])
     .then((stored) => {
+      if (!life.active) return;
       on = stored[ON_KEY] !== false;
       lang = resolveLang(stored[LANG_KEY] || navigator.language);
       start();
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener(
+  life.changes(
     quietly((changes, area) => {
       if (area !== "local") {
         return;
@@ -1056,4 +940,9 @@
       }
     })
   );
-})();
+
+  return () => {
+    stopAll();
+    pageStyle?.remove();
+  };
+});

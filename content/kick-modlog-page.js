@@ -12,13 +12,11 @@
  * statistics page wants them.
  */
 (() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+  // Kick creates its store and sockets only once. Keep the discovery hooks
+  // for the document lifetime and subscribe only while KickMod is enabled.
+  let running = false;
+  const unsubscribe = [];
+  const pending = new Set();
   const ENABLED = "data-km-modlog"; // set on <html> by kick-declutter.js from the popup switch
   const OURS = "km-mod-"; // starts the id of every entry added here
   // rendered by Kick only for people who can moderate: they get Kick's own notice
@@ -49,9 +47,7 @@
       const state = api.getState();
       if (typeof state?.addEntry === "function" && typeof state.handleBanUserEvent === "function") {
         chatStore = api;
-        api.subscribe(holdPlace); // before React does: the list still shows what it had
-        keepBannedMessages(api);
-        api.subscribe(() => keepBannedMessages(api)); // a reset may bring Kick's own handler back
+        if (running) watchStore();
         if (Object.assign === assign) {
           Object.assign = nativeAssign; // nothing else to learn
         }
@@ -74,6 +70,14 @@
    */
   const KEEP_BANNED = "data-km-keep-banned"; // set on <html> by kick-declutter.js
   const WRAPPED = Symbol("kickmod keep banned");
+
+  function watchStore() {
+    const api = chatStore;
+    if (!api) return;
+    unsubscribe.push(api.subscribe(holdPlace));
+    keepBannedMessages(api);
+    unsubscribe.push(api.subscribe(() => keepBannedMessages(api)));
+  }
 
   function keepBannedMessages(api) {
     const current = api.getState().handleBanUserEvent;
@@ -98,7 +102,7 @@
       }));
       return undefined;
     }
-    handleBanUserEvent[WRAPPED] = true;
+    handleBanUserEvent[WRAPPED] = original;
     api.setState({ handleBanUserEvent });
   }
 
@@ -161,14 +165,8 @@
   const slug = (name) => String(name || "").toLowerCase().replace(/_/g, "-");
 
   // channel, popout and moderator pages only; Home's mini chat gets no notices
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
   const onChatRoute = () => {
-    const first = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase() || "";
-    return first !== "" && !NOT_CHANNELS.has(first);
+    return !document.dispatchEvent(new Event("kickmod:channel-route", { cancelable: true }));
   };
 
   /** Why this tab writes no notice, or null when it does. */
@@ -214,11 +212,11 @@
   }
 
   /** Switching the feed off takes the notices out of the chat again. */
-  new MutationObserver(() => {
+  const feed = new MutationObserver(() => {
     if (chatStore && !document.documentElement.hasAttribute(ENABLED)) {
       chatStore.setState((state) => ({ entries: state.entries.filter((entry) => !String(entry.id).startsWith(OURS)) }));
     }
-  }).observe(document.documentElement, { attributes: true, attributeFilter: [ENABLED] });
+  });
 
   /** What a ban or unban event amounts to. "permanent" tells the two kinds of each apart. */
   function read(event, data) {
@@ -236,6 +234,7 @@
   }
 
   function onModeration(event, data) {
+    if (data?.actor_redacted) return;
     const action = read(event, data);
     if (!action) {
       return;
@@ -245,7 +244,11 @@
       return;
     }
     seen.set(id, Date.now());
-    setTimeout(() => add(action), SETTLE_MS); // in order of arrival
+    const timer = setTimeout(() => {
+      pending.delete(timer);
+      if (running) add(action);
+    }, SETTLE_MS);
+    pending.add(timer);
   }
 
   const parse = (text) => {
@@ -260,6 +263,7 @@
 
   /** Which chats the page's sockets carry and how recently each spoke, for the statistics page. */
   function publishRooms(force) {
+    if (!running) return;
     const now = Date.now();
     if (!force && now - roomsAt < 1000) {
       return;
@@ -294,7 +298,7 @@
     }
     const wanted = document.documentElement.getAttribute(WANTED);
     const moderation = /User(Un)?[Bb]annedEvent/.test(event.data);
-    if (!wanted && !moderation) {
+    if (!wanted && !moderation && entry.rooms.size) {
       return;
     }
     event.data.split("\n").forEach((line) => {
@@ -305,16 +309,22 @@
         return;
       }
       const room = roomOf(channel);
+      const data = KickModPrivacy.relayData(message.event, message.data);
       if (room) {
-        entry.rooms.add(room);
+        if (!entry.rooms.has(room)) {
+          entry.rooms.add(room);
+          publishRooms(true);
+        }
         if (wanted?.split(",").includes(room)) {
           document.dispatchEvent(
-            new CustomEvent("kickmod:relay", { detail: JSON.stringify({ chatroom: room, event: message.event, data: message.data }) })
+            new CustomEvent("kickmod:relay", {
+              detail: JSON.stringify({ chatroom: room, event: message.event, data })
+            })
           );
         }
       }
       if (/^App\\Events\\User(Banned|Unbanned)Event$/.test(message.event)) {
-        onModeration(message.event, parse(message.data));
+        onModeration(message.event, parse(data));
       }
     });
   }
@@ -324,16 +334,18 @@
     construct(target, args, newTarget) {
       const socket = Reflect.construct(target, args, newTarget);
       if (/(\.kick\.com|\.pusher\.com)\//.test(String(args[0]))) {
-        const entry = { rooms: new Set(), spokeAt: Date.now() };
+        const entry = { socket, rooms: new Set(), spokeAt: Date.now() };
+        entry.read = (event) => onFrame(entry, event);
         sockets.add(entry);
-        socket.addEventListener("message", (event) => onFrame(entry, event));
+        if (running) socket.addEventListener("message", entry.read);
         socket.addEventListener("close", () => {
+          socket.removeEventListener("message", entry.read);
           sockets.delete(entry);
           publishRooms(true);
         });
         const send = socket.send;
         socket.send = function (data) {
-          noteSubscription(entry, data);
+          if (running) noteSubscription(entry, data);
           return send.call(this, data);
         };
       }
@@ -341,4 +353,33 @@
     }
   });
 
+  KickModPageRuntime.mount(() => {
+    running = true;
+    watchStore();
+    feed.observe(document.documentElement, { attributes: true, attributeFilter: [ENABLED] });
+    for (const entry of sockets) entry.socket.addEventListener("message", entry.read);
+    if (sockets.size) publishRooms(true);
+    return () => {
+      running = false;
+      feed.disconnect();
+      pending.forEach(clearTimeout);
+      pending.clear();
+      seen.clear();
+      for (const entry of sockets) {
+        entry.socket.removeEventListener("message", entry.read);
+        entry.rooms.clear(); // Kick may switch rooms while the extension is off
+      }
+      document.documentElement.removeAttribute(ROOMS);
+      document.documentElement.removeAttribute(STATUS);
+      unsubscribe.splice(0).forEach((off) => off?.());
+      if (chatStore) {
+        const original = chatStore.getState().handleBanUserEvent?.[WRAPPED];
+        if (original) chatStore.setState({ handleBanUserEvent: original });
+        if (added) {
+          chatStore.setState((state) => ({ entries: state.entries.filter((entry) => !String(entry.id).startsWith(OURS)) }));
+          added = 0;
+        }
+      }
+    };
+  });
 })();

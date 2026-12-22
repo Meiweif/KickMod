@@ -1,0 +1,91 @@
+/* Shared with the settings demo. Move the line without changing the box
+   Kick measures for virtual scrolling. The pill sits just left of the grip. */
+:is(#chatroom-messages, #modTrial) .km-mod-grip {
+  position: relative;
+  display: inline-flex;
+  box-sizing: border-box;
+  width: 22px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  margin: -3px 2px -3px 0;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: grab;
+  color: #a1acb5;
+  touch-action: pan-y;
+  user-select: none;
+}
+.km-mod-grip::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, currentColor 1.4px, transparent 1.6px) 0 0 / 5px 5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(#chatroom-messages, #modTrial) .km-mod-grip:hover { background: #ffffff10; color: #f5f7f6; }
+}
+:is(#chatroom-messages, #modTrial) .km-mod-grip.km-mod-grabbed { color: #53fc18; cursor: grabbing; }
+.km-mod-clipped { overflow-x: clip !important; }
+#chatroom-messages.km-mod-clipped { overflow-x: hidden !important; }
+.km-mod-moving { transition: none !important; user-select: none; }
+.km-mod-pill {
+  display: inline-flex;
+  flex: none;
+  height: 21px;
+  padding: 0 8px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 6px;
+  font: 700 12px/1 var(--font, Inter), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px #ffffff20;
+  pointer-events: none;
+}
+.km-mod-pill[hidden] { display: none; }
+.km-mod-pill[data-kind="delete"] { --km-action: #293138; color: #e2ebef; }
+.km-mod-pill[data-kind="timeout"] { --km-action: #1c3931; color: #dbfaec; }
+.km-mod-pill[data-kind="ban"] { --km-action: #3b303b; color: #f7e3ef; }
+.mod-trial-line > .km-mod-pill { background: var(--km-action); }
+.mod-trial-line > .km-mod-pill::after, .km-mod-caption::after { content: attr(data-label); }
+.km-mod-grip > .km-mod-pill {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
+  height: 24px;
+  border-radius: 0 4px 4px 0;
+  padding: 0;
+  box-shadow: none;
+  overflow: clip;
+  contain: paint;
+}
+.km-mod-strip {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--km-action);
+  box-shadow: inset 0 0 0 1px #ffffff15;
+}
+.km-mod-pill[data-kind="timeout"] .km-mod-strip > span {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: #59937f;
+  transform-origin: left;
+}
+.km-mod-caption { display: inline-flex; align-items: center; }
+.km-mod-compact .km-mod-caption::after { display: none; }
+.km-mod-pill svg { display: none; }
+.km-mod-compact[data-kind="delete"] svg { display: block; width: 14px; height: 14px; }
+@media (pointer: coarse) {
+  #modTrial .km-mod-grip { width: 44px; height: 44px; margin-block: 0; }
+  #chatroom-messages .km-mod-grip { width: 32px; }
+}

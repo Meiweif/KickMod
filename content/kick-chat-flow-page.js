@@ -14,14 +14,7 @@
  * and the second only hears about scrolling you did. React looks its handlers up on the element at
  * each event, so only that lookup is changed, and switching the option off restores Kick at once.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModPageRuntime.mount(({ listen, signal }) => {
   const FLAG = "data-km-hide-newmessages"; // set on <html> by kick-declutter.js
   const SMOOTH = "data-km-smooth"; // the glide level 1-10, set while the option is on
   // how long a single new line takes to settle (to 90%), by level
@@ -48,18 +41,8 @@
   let frame = 0;
   let active = false; // on a channel, popout or stream / moderator dashboard page: nowhere else is touched
 
-  // first path segments on kick.com that are not channels (Home has a chat of its own)
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
   function routeOk() {
-    const [first = "", second] = location.pathname.split("/").filter(Boolean);
-    if (location.hostname === "dashboard.kick.com") {
-      return (first === "stream" && !second) || (first === "moderator" && Boolean(second));
-    }
-    return first !== "" && !NOT_CHANNELS.has(first.toLowerCase());
+    return !document.dispatchEvent(new Event("kickmod:channel-route", { cancelable: true }));
   }
 
   // Kick's "Thread" drawer re-uses the chat list, id and all, and can come first on the page:
@@ -319,7 +302,7 @@
       resumeAtBottom(chat);
     }
   }
-  document.addEventListener("scroll", onAnyScroll, true);
+  listen(document, "scroll", onAnyScroll, true);
 
   /** Is this wheel turn or key press a move up the chat? */
   const upward = (event) =>
@@ -346,10 +329,10 @@
       }
     }
   };
-  document.addEventListener("wheel", intend, { capture: true, passive: true });
-  document.addEventListener("touchmove", intend, { capture: true, passive: true });
-  document.addEventListener("keydown", (event) => SCROLL_KEYS.has(event.key) && intend(event), true);
-  document.addEventListener(
+  listen(document, "wheel", intend, { capture: true, passive: true });
+  listen(document, "touchmove", intend, { capture: true, passive: true });
+  listen(document, "keydown", (event) => SCROLL_KEYS.has(event.key) && intend(event), true);
+  listen(document,
     "pointerdown",
     (event) => {
       if (!active) {
@@ -384,10 +367,10 @@
       }
     }
   };
-  window.addEventListener("pointerup", release, true);
-  window.addEventListener("pointercancel", release, true);
-  window.addEventListener("blur", release);
-  document.addEventListener(
+  listen(window, "pointerup", release, true);
+  listen(window, "pointercancel", release, true);
+  listen(window, "blur", release);
+  listen(document,
     "kickmod:freeze-chat",
     () => {
       altPaused = true;
@@ -395,7 +378,7 @@
     },
     true
   );
-  document.addEventListener(
+  listen(document,
     "kickmod:thaw-chat",
     (event) => {
       altPaused = false;
@@ -412,7 +395,7 @@
 
   /** Watch the page only while it is a chat route; on leaving, hand everything back to Kick. */
   function route() {
-    const next = routeOk();
+    const next = !signal.aborted && routeOk();
     if (next === active) {
       return;
     }
@@ -430,15 +413,33 @@
     }
   }
 
+  const historyCleanups = [];
   ["pushState", "replaceState"].forEach((name) => {
     const original = history[name];
-    history[name] = function (...args) {
+    function navigate(...args) {
       const result = original.apply(this, args);
-      route();
+      if (!signal.aborted) route();
       return result;
-    };
+    }
+    history[name] = navigate;
+    historyCleanups.push(() => { if (history[name] === navigate) history[name] = original; });
   });
-  window.addEventListener("popstate", route);
-  globalThis.navigation?.addEventListener("navigatesuccess", route);
+  listen(window, "popstate", route);
+  listen(globalThis.navigation, "navigatesuccess", route);
+  listen(document, "DOMContentLoaded", route, { once: true });
   route();
-})();
+
+  return () => {
+    const chat = mainChat();
+    const box = chat && hoverBox(chat);
+    route();
+    for (const element of [chat, box]) {
+      if (!element || !patched.has(element)) continue;
+      const key = propsKey(element);
+      if (key) Object.defineProperty(element, key, {
+        configurable: true, enumerable: true, writable: true, value: patched.get(element)
+      });
+    }
+    historyCleanups.forEach((restore) => restore());
+  };
+});

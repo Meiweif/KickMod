@@ -10,18 +10,11 @@
  * The last result is kept under kickmod:eventsCache, so the card opens with numbers at once and
  * fresh ones replace them every few minutes.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
   if (globalThis.__kickmodEventsTracker || !globalThis.KickModHoverCard) {
     return;
   }
-  globalThis.__kickmodEventsTracker = true;
+  life.provide("__kickmodEventsTracker", true);
 
   const ON_KEY = "kickmod:eventsTracker";
   const CACHE_KEY = "kickmod:eventsCache"; // { at, lang, events: [...], stats: { [categoryId]: {...} } }
@@ -82,21 +75,18 @@
   };
 
   const STYLE = `
-    .event { display: block; padding: 10px; border-radius: 10px; color: inherit; text-decoration: none; }
-    .event:hover { background: #202328; }
-    .event + .event { border-top: 1px solid #24272c; }
-    .etop { display: flex; gap: 10px; align-items: center; }
-    .thumb { flex: none; width: 64px; height: 36px; border-radius: 6px; object-fit: cover; background: #24272c; }
-    .ename { min-width: 0; flex: 1; }
-    .ename b { display: block; overflow: hidden; color: #fff; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-    .ename small { display: block; overflow: hidden; color: #8b9199; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-    .game {
-      display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 6px 8px;
-      border-radius: 8px; background: #141619; font-size: 12px;
+    .event { text-decoration: none; }
+    @media (hover: hover) and (pointer: fine) {
+      .event:hover { border-color: #45554d; background: #1e2625; }
     }
-    .game span:first-child { min-width: 0; overflow: hidden; color: #a9adb5; white-space: nowrap; text-overflow: ellipsis; }
-    .game span:last-child { flex: none; color: #e8eaed; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .game.waiting span:last-child { color: #6b7077; }
+    .thumb { flex: none; width: 72px; height: 46px; border-radius: 8px; object-fit: cover; background: #101315; }
+    .game {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px;
+      margin-top: 11px; padding-top: 10px; border-top: 1px solid #ffffff14;
+      color: var(--muted); font-size: 12px;
+    }
+    .game span:last-child { color: #e5ecee; font-weight: 600; }
+    .game.waiting span:last-child { color: var(--muted); }
   `;
 
   let enabled = true;
@@ -105,7 +95,7 @@
   let failed = false;
   let loading = null;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const tr = (key, vars) =>
     String((TEXT[lang] || TEXT.en)[key] ?? TEXT.en[key]).replace(/\{(\w+)\}/g, (_, name) => vars?.[name] ?? "");
   const resolveLang = (code) => {
@@ -263,13 +253,14 @@
   chrome.storage.local
     .get([ON_KEY, CACHE_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[ON_KEY] !== false;
       const stored = data[CACHE_KEY];
       cache = stored && Array.isArray(stored.events) ? stored : null;
       lang = resolveLang(data[LANG_KEY] || navigator.language);
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
@@ -297,4 +288,8 @@
       }
     }
   });
-})();
+
+  return () => {
+    hover.close();
+  };
+});

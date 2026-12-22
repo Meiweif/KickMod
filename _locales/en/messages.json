@@ -10,5 +10,245 @@
   "extShortName": {
     "message": "KickMod",
     "description": "Short name"
+  },
+  "popupExtension": {
+    "message": "Extension"
+  },
+  "chatWidth": {
+    "message": "Chat width"
+  },
+  "chatWidthHint": {
+    "message": "Choose a sidebar width for desktop streams. Kick keeps its layout on small screens."
+  },
+  "chatWidthReset": {
+    "message": "Reset to Kick default"
+  },
+  "chatWidthDefault": {
+    "message": "Default"
+  },
+  "sendKeep": {
+    "message": "Send and keep text (Ctrl+Enter)"
+  },
+  "sendKeepHint": {
+    "message": "Press Ctrl+Enter to send your message and keep it in the chat box to edit or send again."
+  },
+  "repeatMessage": {
+    "message": "Allow repeat messages"
+  },
+  "repeatMessageHint": {
+    "message": "Adds an invisible character when you send the same message twice in a row. Chat limits still apply."
+  },
+  "modEdit": {
+    "message": "Edit duration in minutes"
+  },
+  "modInvalid": {
+    "message": "Enter a whole number from 1 to 10,080."
+  },
+  "modRange": {
+    "message": "Choose up to 5 durations from 1 to 10,080 minutes, shortest first."
+  },
+  "dimDeleted": {
+    "message": "Dim deleted messages"
+  },
+  "dimDeletedHint": {
+    "message": "Slightly dims the entire row, including badges and the username, after a deletion, timeout or ban."
+  },
+  "sessionStatsHint": {
+    "message": "Hover over the viewer count to see unique chatters in the last 15 minutes and messages per minute. Resets on each channel."
+  },
+  "catchUpLive": {
+    "message": "Catch Up to Live"
+  },
+  "catchUpHint": {
+    "message": "If you fall behind, video and audio speed up slightly. On unstable connections, KickMod keeps more video buffered to avoid stalls."
+  },
+  "modStyle": {
+    "message": "Moderation action style"
+  },
+  "modStandard": {
+    "message": "Standard"
+  },
+  "modSlider": {
+    "message": "Slider"
+  },
+  "modStandardHint": {
+    "message": "Use Kick’s buttons next to a message to delete it, time out the sender or ban them."
+  },
+  "modStyleHint": {
+    "message": "Drag right to delete, time out or permanently ban. Release to confirm. Drag back, move up or down, or press Esc to cancel."
+  },
+  "modTryTitle": {
+    "message": "Try it out"
+  },
+  "modTryHint": {
+    "message": "Practice only. No actions are sent to Kick."
+  },
+  "modReplay": {
+    "message": "Reset chat"
+  },
+  "modSampleHello": {
+    "message": "What a finish!"
+  },
+  "modSampleSpam": {
+    "message": "FREE prizes! Click my profile!"
+  },
+  "modSampleOwn": {
+    "message": "Please keep links out of chat."
+  },
+  "modSampleQuestion": {
+    "message": "One more round?"
+  },
+  "modYou": {
+    "message": "You"
+  },
+  "sliderHandle": {
+    "message": "Drag to moderate or tap for actions"
+  },
+  "sliderDelete": {
+    "message": "Delete"
+  },
+  "sliderTimeout": {
+    "message": "Timeout"
+  },
+  "sliderBan": {
+    "message": "Ban"
+  },
+  "volumeBoost": {
+    "message": "Volume boost up to 200%"
+  },
+  "volumeBoostHint": {
+    "message": "Use Shift + wheel to go above 100% on supported videos. Orange indicates boosted audio."
+  },
+  "welcomeTitle": {
+    "message": "Welcome to KickMod"
+  },
+  "welcomeHint": {
+    "message": "Your choices save immediately. If you close without choosing a profile, KickMod uses Viewer."
+  },
+  "welcomeViewer": {
+    "message": "Viewer"
+  },
+  "welcomeViewerHint": {
+    "message": "Watch streams and chat with emote previews and role highlights."
+  },
+  "welcomeModerator": {
+    "message": "Moderator"
+  },
+  "welcomeModeratorHint": {
+    "message": "Less chat clutter and a quick 10-minute timeout."
+  },
+  "welcomePrivacy": {
+    "message": "Badge privacy"
+  },
+  "welcomeOwn": {
+    "message": "Show my KickMod badge in chat"
+  },
+  "welcomeOwnHint": {
+    "message": "Other KickMod users will see your badge next to your name."
+  },
+  "welcomeOthers": {
+    "message": "Show other users’ KickMod badges"
+  },
+  "welcomeOthersHint": {
+    "message": "See progression badges beside other users’ names in chat."
+  },
+  "welcomeDone": {
+    "message": "Done"
+  },
+  "welcomeClose": {
+    "message": "Close setup"
+  },
+  "modVisibility": {
+    "message": "Show deleted messages & mod actions"
+  },
+  "modVisibilityHint": {
+    "message": "Keep deleted messages and messages from banned or timed-out users readable. See live ban, timeout and unban notices."
+  },
+  "modVisibilityMixed": {
+    "message": "Your previous settings differ. Switch on to show both messages and notices, or off to hide both."
+  },
+  "release130Timeout": {
+    "message": "Editable timeout durations — Click the minute value on any existing timeout preset in settings to change its duration directly."
+  },
+  "release130Slider": {
+    "message": "Drag to moderate — Drag a message to the right to delete it, time out the sender or ban them. Set up to five timeout durations and try them in the chat preview."
+  },
+  "release130Profiles": {
+    "message": "Viewer and Moderator profiles — At first launch, pick a profile for watching or moderating streams and choose whose KickMod badges appear in chat."
+  },
+  "release130Width": {
+    "message": "Chat width — Set the desktop chat sidebar to 300–600 px or restore Kick’s default width."
+  },
+  "release130Keep": {
+    "message": "Send and keep — Press Ctrl+Enter to send a message and leave it in the chat box for editing or resending."
+  },
+  "release130Repeat": {
+    "message": "Repeat messages — You can send the same message twice in a row. Channel limits still apply."
+  },
+  "release130Dim": {
+    "message": "Dim deleted messages — Slightly darken the entire row, including the username and badges, without a red tint."
+  },
+  "release130Keyboard": {
+    "message": "Interactive keyboard — Press or click a key to see its shortcut or assign an action. Kick’s player shortcuts are marked separately."
+  },
+  "release130CatchUp": {
+    "message": "Catch up to live — Playback speeds up slightly when you fall behind and eases back if the buffer runs low. Choose Auto or a delay of 2–5 seconds."
+  },
+  "release130Boost": {
+    "message": "Volume boost — Use Shift + wheel or the on-screen slider to raise the volume to 200% on supported videos. The indicator turns orange above 100%."
+  },
+  "release130Toggle": {
+    "message": "Enable or disable KickMod — Turn KickMod on or off across open Kick tabs without reloading the stream."
+  },
+  "release130Visibility": {
+    "message": "Deleted messages and mod actions — One switch controls both message visibility and moderation notices. Your previous settings stay in effect until you use the switch."
+  },
+  "release130Metrics": {
+    "message": "Chat activity — Hover over the viewer count to see how many people chatted in the last 15 minutes and how many messages arrive per minute."
+  },
+  "release130Picker": {
+    "message": "7TV emotes — The picker opens and closes smoothly above the chat box, even when switching between Kick and 7TV emotes."
+  },
+  "release130Settings": {
+    "message": "Settings on Kick — The taller, darker window keeps its tint as you drag it. Save, load and reset controls sit together on the Home tab."
+  },
+  "release130Moderation": {
+    "message": "Moderation settings — Set the quick timeout duration under Standard. The channel field and Open statistics button now sit together below the ban counter."
+  },
+  "release130Popup": {
+    "message": "Extension popup — The status and settings button are easier to spot. Opening the language menu no longer resizes the popup."
+  },
+  "release130Statistics": {
+    "message": "Channel analytics — The selected channel is shown in the header. The activity chart, moderator rankings and action log are easier to read on narrow screens."
+  },
+  "release130Widgets": {
+    "message": "Rewards, Drops and Events — Updated sidebar panels make countdowns, reward progress and live events easier to scan."
+  },
+  "release130Speed": {
+    "message": "Playback speed — The speed menu now matches Kick’s player settings."
+  },
+  "release130Following": {
+    "message": "Sorting followed channels — Sorting by viewer count works again in Kick’s updated sidebar. The sort button highlights on hover even when sorting is active."
+  },
+  "release130Toolbar": {
+    "message": "Chat toolbar — Search, Quick Buttons and bulk ban tools stay in the same order after a reload."
+  },
+  "release130Alt": {
+    "message": "Pause with Alt — Holding Alt no longer pauses chat while Chat Settings or Identity is open."
+  },
+  "release130Seek": {
+    "message": "Space after seeking — After clicking a seek button, Space plays or pauses the stream or recording instead of seeking again."
+  },
+  "release130Download": {
+    "message": "Download VOD — The full button label stays visible on narrow screens."
+  },
+  "release130PlayerKeys": {
+    "message": "Player shortcuts — Custom shortcuts no longer override Kick’s player keys, such as M for mute or F for fullscreen."
+  },
+  "release130Presence": {
+    "message": "Channel detection — KickMod no longer treats pages like Rewards Hub or Settings as channels or shows typing activity there."
+  },
+  "release130Review": {
+    "message": "Leave a review — The popup link opens KickMod’s listing in the Chrome Web Store."
   }
 }

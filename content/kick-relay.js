@@ -4,14 +4,8 @@
  * this script answers the statistics page's question "do you have this chat?", which also asks for
  * that chat's events for a few seconds, and forwards them. Nothing is sent unless asked.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setInterval, clearInterval } = life;
   const WANTED = "data-km-relay";
   const ROOMS = "data-km-socket-rooms";
   const WANT_MS = 12000; // a request lasts this long; the statistics page repeats it every few seconds
@@ -20,7 +14,7 @@
   const wanted = new Map(); // chat id -> until when
   const root = document.documentElement;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
 
   function publish() {
     const now = Date.now();
@@ -46,7 +40,7 @@
     }
   }
 
-  chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  life.messages((message, _sender, reply) => {
     if (message?.type !== "KICKMOD_RELAY_WANT" || !/^\d+$/.test(String(message.chatroom))) {
       return false;
     }
@@ -60,12 +54,19 @@
     return false;
   });
 
-  document.addEventListener("kickmod:relay", (event) => {
+  life.listen(document, "kickmod:relay", (event) => {
     if (!alive()) {
       return;
     }
     try {
-      chrome.runtime.sendMessage({ type: "KICKMOD_RELAY_EVENT", ...JSON.parse(event.detail) }).catch(() => {});
+      const { chatroom, event: name, data } = JSON.parse(event.detail);
+      // MAIN always sanitizes before dispatch. Chromium deduplicates files
+      // injected at the same run_at, so the isolated copy loads at document_end.
+      // Early frames must still reach the tracker in their original order.
+      const safe = typeof KickModPrivacy === "undefined" ? data : KickModPrivacy.relayData(name, data);
+      chrome.runtime.sendMessage({
+        type: "KICKMOD_RELAY_EVENT", chatroom, event: name, data: safe
+      }).catch(() => {});
     } catch {
       /* the extension was reloaded */
     }
@@ -73,4 +74,8 @@
 
   // let a finished request lapse; stops for good once the extension is reloaded or updated
   const lapseTimer = setInterval(() => (alive() ? publish() : clearInterval(lapseTimer)), 3000);
-})();
+
+  return () => {
+    root.removeAttribute(WANTED);
+  };
+});

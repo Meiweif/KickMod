@@ -1,12 +1,5 @@
 /* Hands the popup's quick-timeout duration and default ban and timeout reasons to kick-timeout-page.js through attributes. */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
   const SETTINGS = {
     "kickmod:quickTimeout": {
       attr: "data-km-quick-timeout",
@@ -37,11 +30,15 @@
 
   chrome.storage.local
     .get(KEYS)
-    .then((data) => KEYS.forEach((key) => apply(key, data[key])))
+    .then((data) => life.active && KEYS.forEach((key) => apply(key, data[key])))
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area === "local") {
       KEYS.filter((key) => changes[key]).forEach((key) => apply(key, changes[key].newValue));
     }
   });
-})();
+
+  return () => {
+    Object.values(SETTINGS).forEach(({ attr }) => document.documentElement.removeAttribute(attr));
+  };
+});

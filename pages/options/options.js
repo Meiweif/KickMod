@@ -199,10 +199,10 @@ document.getElementById("langMenu").replaceChildren(
 
 const ui = {
   title: document.getElementById("popupTitle"),
-  subtitle: document.getElementById("popupSubtitle"),
   channelLabel: document.getElementById("channelLabel"),
   channelInput: document.getElementById("channelInput"),
   openBtn: document.getElementById("openBtn"),
+  openLabel: document.getElementById("openLabel"),
   errorText: document.getElementById("errorText"),
   langBtns: document.querySelectorAll(".lang-btn")
 };
@@ -224,12 +224,17 @@ function isValidChannel(value) {
 
 function applyLang() {
   document.documentElement.lang = lang;
+  document.documentElement.dir = KickModLang.LANGUAGES.find((item) => item.code === lang)?.rtl ? "rtl" : "ltr";
   document.title = t("fullName");
   document.getElementById("langTrigger").setAttribute("aria-label", t("language"));
   document.getElementById("langTrigger").title = t("language");
-  ui.subtitle.textContent = t("subtitle");
   ui.channelLabel.textContent = t("channelLabel");
-  ui.openBtn.textContent = t("open");
+  ui.openLabel.dataset.idle = t("open");
+  ui.openLabel.dataset.busy = t("opening");
+  ui.openLabel.textContent = t(ui.openBtn.disabled ? "opening" : "open");
+  const status = ui.errorText.parentElement;
+  status.dataset.invalid = t("invalid");
+  status.dataset.notFound = t("notFound");
   renderStaticText();
   renderExtraText();
   renderQuickText(); // popup-quick.js
@@ -245,21 +250,22 @@ function applyLang() {
     btn.classList.toggle("active", selected);
     btn.setAttribute("aria-selected", String(selected));
   });
-  document.documentElement.dir = KickModLang.LANGUAGES.find((item) => item.code === lang)?.rtl ? "rtl" : "ltr";
   byId("langCurrent").textContent = KickModLang.LANGUAGES.find((item) => item.code === lang)?.name || "";
 }
 
 function showError(text) {
+  ui.channelInput.setAttribute("aria-invalid", "true");
   ui.errorText.textContent = text;
   ui.errorText.classList.remove("hidden");
 }
 
 function hideError() {
+  ui.channelInput.removeAttribute("aria-invalid");
   ui.errorText.classList.add("hidden");
+  ui.errorText.textContent = "";
 }
 
-async function loadLang() {
-  const data = await chrome.storage.local.get(LANG_KEY);
+function loadLang(data) {
   const stored = data[LANG_KEY];
   lang = KickModLang.resolve(stored || chrome.i18n.getUILanguage());
   // synchronous copy the statistics page reads for its first frame
@@ -315,7 +321,7 @@ ui.openBtn.addEventListener("click", async () => {
   }
 
   ui.openBtn.disabled = true;
-  ui.openBtn.textContent = t("opening");
+  ui.openLabel.textContent = t("opening");
 
   const valid = await new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: "KICKMOD_VALIDATE_CHANNEL", channel }, resolve);
@@ -324,7 +330,7 @@ ui.openBtn.addEventListener("click", async () => {
   if (!valid?.ok) {
     showError(t("notFound"));
     ui.openBtn.disabled = false;
-    ui.openBtn.textContent = t("open");
+    ui.openLabel.textContent = t("open");
     return;
   }
 
@@ -334,13 +340,13 @@ ui.openBtn.addEventListener("click", async () => {
 
   if (!liveRes?.live && !window.confirm(t("offlineConfirm"))) {
     ui.openBtn.disabled = false;
-    ui.openBtn.textContent = t("open");
+    ui.openLabel.textContent = t("open");
     return;
   }
 
   chrome.runtime.sendMessage({ type: "KICKMOD_OPEN_STATISTICS", channel }, () => {
     ui.openBtn.disabled = false;
-    ui.openBtn.textContent = t("open");
+    ui.openLabel.textContent = t("open");
   });
 });
 
@@ -539,7 +545,7 @@ function renderRecent() {
 // Folding is a max-height + opacity transition; a folded body is then skipped by rendering
 // (content-visibility, see options.css). Built again only when the language changes.
 
-const KINDS = ["added", "changed", "fixed"]; // the order the groups are shown in
+const KINDS = ["added", "improved", "changed", "fixed", "removed"]; // the order the groups are shown in
 const openReleases = new Set([KICKMOD_UPDATES[0].version]); // kept across language changes
 const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -771,7 +777,7 @@ async function reloadSettings() {
   applyQuick(data); // popup-quick.js
   applyAlerts(data); // popup-alerts.js
   applyChatTools(data); // popup-chat-tools.js
-  await loadLang();
+  loadLang(data);
 }
 
 async function init() {

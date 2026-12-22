@@ -6,26 +6,20 @@
  * - Pins: hovering a channel shows a pin on its avatar; pinned channels always come first, sorted
  *   among themselves the same way, and keep a small green pin. As many as you like.
  *
- * How: the sidebar section is a flex column, and the box around its channel links is
- * "display: contents", so the links are laid out by the section itself. Each link gets a CSS
+ * How: the list can be its own flex column or use display:contents, with a link or
+ * a wrapper per channel. Each sortable item gets a CSS
  * `order`; nothing of Kick's is moved, removed or re-created, so its links and click handlers stay
  * as they are, and taking the orders off puts everything back. The viewer count is read from the
  * row (Kick puts the exact number in a title, "7731" for "7,7 тыс."; the text is read otherwise).
  *
  * Only the sidebar as Kick drew it and chrome.storage.local are used: no requests, no cookies.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = life;
   if (globalThis.__kickmodFollowingTools) {
     return;
   }
-  globalThis.__kickmodFollowingTools = true;
+  life.provide("__kickmodFollowingTools", true);
 
   const SORT_ON_KEY = "kickmod:followSort";
   const PINS_ON_KEY = "kickmod:followPins";
@@ -33,10 +27,9 @@
   const PINNED_KEY = "kickmod:followPinned"; // [slug]
   const LANG_KEY = "kickmod:lang";
   const MODES = ["default", "desc", "asc"];
-  const SECTION = 'section[class*="group/section"]';
-  const ROW = 'a[class*="group/channel-link"], a[data-testid*="-channel-"]';
-  const FOLLOWED = '[data-testid^="sidebar-follow"]';
-  const OTHER_ROWS = /^sidebar-(recommended|similar)/;
+  const SECTION = 'section[class*="group/section"], [data-sidebar-section], :is(section, div):has(> [data-sidebar-header])';
+  const ROW = 'a[href][class*="channel-link"], a[href][data-testid*="-channel-"], a[href][data-testid^="sidebar-follow"]:not([href="/following"])';
+  const FOLLOWED = 'a[href][data-testid^="sidebar-follow"][data-testid*="channel"], [data-sidebar-section^="follow"], [data-testid^="sidebar-show-more-follow"]';
   const SORT_ATTR = "data-kickmod-follow-sort";
   const MENU_ATTR = "data-kickmod-follow-menu";
   const PIN_ATTR = "data-kickmod-follow-pin";
@@ -66,14 +59,23 @@
     '<path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   const SORT_STYLE = `
-    :host { display: inline-flex; margin-inline-start: auto; }
+    :host {
+      display: inline-flex; align-self: center; margin-inline-start: auto;
+      position: relative; z-index: 1; pointer-events: auto; flex: none;
+    }
     button {
       display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin: 0;
       border: 0; border-radius: 6px; background: transparent; color: #a9adb5; cursor: pointer;
-      transition: background-color .15s ease, color .15s ease;
     }
-    button:hover, button[aria-expanded="true"] { background: rgba(255,255,255,.08); color: #fff; }
+    svg { pointer-events: none; }
     button.active { color: #53fc18; }
+    @media (hover: hover) and (pointer: fine) {
+      button:hover { background-color: #20352c; color: #9bee83; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button { transition: background-color 110ms ease, color 110ms ease; }
+    }
+    button[aria-expanded="true"], button:active { background-color: #173d2b; color: #53fc18; }
     button:focus-visible { outline: 2px solid #53fc18; outline-offset: 1px; }
   `;
   const MENU_STYLE = `
@@ -98,6 +100,11 @@
   `;
   // the pin over a channel's avatar: hidden until the row is hovered, kept green when pinned
   const PAGE_STYLE = `
+    [data-sidebar-header] > [${SORT_ATTR}] { grid-column: 2 !important; grid-row: 1; }
+    [${ORDERED}] { order: var(--km-follow-order) !important; }
+    [data-km-follow-list] { display: flex !important; flex-direction: column; }
+    [data-km-follow-sorted] :is([data-testid^="sidebar-show-more-follow"], [data-testid^="sidebar-show-less-follow"]),
+    [data-km-follow-sorted] div:has(> [data-testid^="sidebar-show-more-follow"], > [data-testid^="sidebar-show-less-follow"]) { order: 99999; }
     [${PIN_ATTR}] {
       position: absolute; top: -4px; inset-inline-start: -4px; z-index: 2;
       display: grid; place-items: center; width: 18px; height: 18px; padding: 0; margin: 0;
@@ -114,7 +121,7 @@
 
   let sortOn = true;
   let pinsOn = true;
-  let mode = "default";
+  let mode = "desc";
   let pinned = new Set();
   let lang = "en";
   let section = null;
@@ -124,7 +131,7 @@
   let settleTimer = 0;
   let pageStyle = null;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const tr = (key) => (TEXT[lang] || TEXT.en)[key] ?? TEXT.en[key];
   const resolveLang = (code) => {
     if (globalThis.KickModLang?.resolve) {
@@ -143,37 +150,42 @@
 
   // ---------- reading the sidebar ----------
 
-  /** The "Following" section: Kick marks its rows "sidebar-follow…"; failing that, the first channel section that is not Recommended or Similar. */
+  // The navigation bar also has a "sidebar-following" link. Only accept
+  // channel rows inside a list, never the navigation link or recommendations.
   function findSection() {
-    const marked = document.querySelector(FOLLOWED)?.closest(SECTION);
-    if (marked) {
-      return marked;
+    for (const marker of document.querySelectorAll(FOLLOWED)) {
+      const box = marker.closest(SECTION) || marker.closest("section");
+      if (box && rowsOf(box).length) return box;
     }
-    return (
-      [...document.querySelectorAll(SECTION)].find((candidate) => {
-        const rows = [...candidate.querySelectorAll(ROW)];
-        return rows.length && rows.every((row) => !OTHER_ROWS.test(row.dataset.testid || ""));
-      }) || null
-    );
+    return [...document.querySelectorAll(SECTION)].find((box) => {
+      const rows = rowsOf(box);
+      return rows.length && rows.every((row) => !row.dataset.testid || row.dataset.testid.startsWith("sidebar-follow"));
+    }) || null;
   }
 
-  const rowsOf = (box) => [...box.querySelectorAll(ROW)].filter((row) => row.closest(SECTION) === box);
-  const headerOf = (box) => [...box.children].find((child) => !child.querySelector(ROW) && child.textContent.trim()) || null;
+  const rowsOf = (box) => [...box.querySelectorAll(ROW)].filter((row) => (row.closest(SECTION) || row.closest("section")) === box);
+  const headerOf = (box) => box.querySelector("[data-sidebar-header]") ||
+    [...box.children].find((child) => !child.matches(ROW) && !child.querySelector(ROW) && child.textContent.trim()) || null;
   const slugOf = (row) => (row.getAttribute("href") || "").split(/[?#]/)[0].split("/").filter(Boolean)[0]?.toLowerCase() || "";
 
   /** "7731" in a title, or the text: "1,234", "1 234", "26.8K", "26,8 тыс.", "1.2M", "1,2 млн". Null: offline. */
   function viewersOf(row) {
-    const titled = [...row.querySelectorAll("span[title]")].find((span) => /^\d+$/.test(span.title.trim()));
-    if (titled) {
-      return Number(titled.title.trim());
-    }
-    const holder = row.querySelector(".rounded-full + span, [class*='rounded-full'] + span");
-    const text = (holder?.textContent || "").replace(/ | /g, " ").trim().toLowerCase();
-    const found = /(\d+(?:[.,\s]\d+)*)\s*(k|к|тыс\.?|m|м|млн\.?|b|млрд\.?)?/.exec(text);
+    if (row.querySelector('[data-slot="avatar"][data-variant="offline"]')) return null;
+    const holder = row.querySelector('[data-viewer-count], [data-testid*="viewer"], .tabular-nums, .rounded-full + span');
+    const title = holder?.getAttribute("data-viewer-count") || holder?.title || holder?.querySelector("[title]")?.title ||
+      [...row.querySelectorAll("span[title]")].find((span) => /^\d+$/.test(span.title.trim()))?.title;
+    if (title && /^\d+$/.test(title.trim())) return Number(title);
+    const text = (holder?.textContent || title || "").trim().toLowerCase()
+      .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660)).replace(/٫/g, ".").replace(/٬/g, "");
+    const found = /(\d+(?:[.,\s]\d+)*)\s*(млрд|млн|тыс|tys|mil|ألف|مليون|万|萬|[kкmмb])?/.exec(text);
     if (!found) {
-      return null;
+      // Kick sometimes displays just "Live" until the count is available.
+      return row.querySelector('[data-variant="live"]') ? -1 : null;
     }
-    const scale = { k: 1e3, "к": 1e3, "тыс": 1e3, m: 1e6, "м": 1e6, "млн": 1e6, b: 1e9, "млрд": 1e9 }[(found[2] || "").replace(/\.$/, "")] || 1;
+    const scale = {
+      k: 1e3, "к": 1e3, "тыс": 1e3, tys: 1e3, mil: 1e3, "ألف": 1e3, "万": 1e4, "萬": 1e4,
+      m: 1e6, "м": 1e6, "млн": 1e6, "مليون": 1e6, b: 1e9, "млрд": 1e9
+    }[found[2]] || 1;
     let number = found[1].replace(/\s/g, "");
     if (scale > 1) {
       number = number.replace(",", "."); // "26,8 тыс."
@@ -194,13 +206,36 @@
       return;
     }
     const rows = rowsOf(section);
+    // Kick can reuse the same section for recommendations after sign-out.
+    if (rows.some((row) => /^sidebar-(recommended|similar)/.test(row.dataset.testid || ""))) {
+      clearAll();
+      section = null;
+      return;
+    }
     observer?.disconnect(); // our own changes are not news
     rows.forEach((row) => drawPin(row));
     const sorting = sortOn && mode !== "default";
     const pinning = pinsOn && pinned.size > 0;
-    if (!sorting && !pinning) {
-      rows.forEach(clearOrder);
+    if ((!sorting && !pinning) || rows.length < 2) {
+      resetOrder();
     } else {
+      let list = rows[0].parentElement;
+      while (list !== section && !list.contains(rows.at(-1))) list = list.parentElement;
+      const items = rows.map((row) => {
+        let item = row;
+        while (item.parentElement !== list) item = item.parentElement;
+        return item;
+      });
+      const currentItems = new Set(items);
+      if (currentItems.size !== rows.length) {
+        resetOrder();
+        drawSort();
+        watch();
+        return;
+      }
+      if (getComputedStyle(list).display === "block") list.setAttribute("data-km-follow-list", "");
+      section.setAttribute("data-km-follow-sorted", "");
+      section.querySelectorAll(`[${ORDERED}]`).forEach((item) => { if (!currentItems.has(item)) clearOrder(item); });
       const entries = rows.map((row, index) => ({ row, index, pin: pinning && pinned.has(slugOf(row)), viewers: viewersOf(row) }));
       entries.sort((a, b) => {
         if (a.pin !== b.pin) {
@@ -213,6 +248,7 @@
             return aLive ? -1 : 1;
           }
           if (aLive && a.viewers !== b.viewers) {
+            if (a.viewers === -1 || b.viewers === -1) return a.viewers === -1 ? 1 : -1;
             return mode === "desc" ? b.viewers - a.viewers : a.viewers - b.viewers;
           }
         }
@@ -221,10 +257,9 @@
       // the header keeps order 0, so the channels start at 1
       entries.forEach((entry, rank) => {
         const value = String(rank + 1);
-        if (entry.row.style.order !== value) {
-          entry.row.style.order = value;
-        }
-        entry.row.setAttribute(ORDERED, "");
+        const item = items[entry.index];
+        item.style.setProperty("--km-follow-order", value);
+        item.setAttribute(ORDERED, "");
       });
     }
     drawSort();
@@ -233,9 +268,16 @@
 
   function clearOrder(row) {
     if (row.hasAttribute(ORDERED)) {
-      row.style.removeProperty("order");
+      row.style.removeProperty("--km-follow-order");
       row.removeAttribute(ORDERED);
     }
+  }
+
+  function resetOrder() {
+    section?.removeAttribute("data-km-follow-sorted");
+    section?.querySelectorAll(`[${ORDERED}]`).forEach(clearOrder);
+    section?.removeAttribute("data-km-follow-list");
+    section?.querySelector("[data-km-follow-list]")?.removeAttribute("data-km-follow-list");
   }
 
   const applySoon = () => {
@@ -248,7 +290,8 @@
       return;
     }
     observer ||= new MutationObserver(applySoon);
-    observer.observe(section, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "href"] });
+    observer.observe(section, { childList: true, subtree: true, characterData: true, attributes: true,
+      attributeFilter: ["title", "href", "data-testid", "data-viewer-count", "data-variant"] });
   }
 
   // ---------- pins ----------
@@ -406,7 +449,7 @@
     sortUi?.button.setAttribute("aria-expanded", "false");
   }
 
-  document.addEventListener(
+  life.listen(document,
     "pointerdown",
     (event) => {
       if (menu?.host.isConnected && !event.composedPath().some((node) => node === menu.host || node === sortUi?.host)) {
@@ -415,7 +458,7 @@
     },
     true
   );
-  addEventListener("resize", closeMenu, { passive: true });
+  life.listen(window, "resize", closeMenu, { passive: true });
 
   // ---------- keeping it applied ----------
 
@@ -432,12 +475,16 @@
   /** Everything of ours off the sidebar: Kick's own order back. */
   function clearAll() {
     observer?.disconnect();
-    document.querySelectorAll(`[${ORDERED}]`).forEach(clearOrder);
-    document.querySelectorAll(`[${PIN_ATTR}]`).forEach((pin) => pin.remove());
+    resize.disconnect();
+    clearTimeout(settleTimer);
+    settleTimer = 0;
+    resetOrder();
+    section?.querySelectorAll(`[${PIN_ATTR}]`).forEach((pin) => pin.remove());
     sortUi?.host.remove();
     closeMenu();
   }
 
+  const resize = new ResizeObserver(applySoon);
   const find = quietly(() => {
     if (!alive()) {
       clearInterval(findTimer);
@@ -453,34 +500,36 @@
     }
     const next = findSection();
     if (next !== section) {
-      observer?.disconnect();
+      clearAll();
       section = next;
     }
     if (section) {
       setPageStyle();
+      resize.observe(section);
       apply();
     }
   });
 
   let findTimer = 0;
-  const validMode = (value) => (MODES.includes(value) ? value : "default");
+  const validMode = (value) => (MODES.includes(value) ? value : "desc");
   const validPins = (value) => new Set(Array.isArray(value) ? value.filter((slug) => typeof slug === "string" && /^[a-z0-9._-]{1,40}$/.test(slug)) : []);
 
   chrome.storage.local
     .get([SORT_ON_KEY, PINS_ON_KEY, MODE_KEY, PINNED_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       sortOn = data[SORT_ON_KEY] !== false;
       pinsOn = data[PINS_ON_KEY] !== false;
       mode = validMode(data[MODE_KEY]);
       pinned = validPins(data[PINNED_KEY]);
       lang = resolveLang(data[LANG_KEY] || navigator.language);
-      findTimer = setInterval(find, FIND_MS);
-      globalThis.navigation?.addEventListener?.("navigatesuccess", find);
-      addEventListener("popstate", find);
+      findTimer = setInterval(() => { if (!section?.isConnected || !section.querySelector(ROW)) find(); }, FIND_MS);
+      life.listen(globalThis.navigation, "navigatesuccess", find);
+      life.listen(window, "popstate", find);
       find();
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener(
+  life.changes(
     quietly((changes, area) => {
       if (area !== "local") {
         return;
@@ -508,4 +557,9 @@
       find();
     })
   );
-})();
+
+  return () => {
+    clearAll();
+    pageStyle?.remove();
+  };
+});

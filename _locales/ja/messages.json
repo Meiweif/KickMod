@@ -10,5 +10,245 @@
   "extShortName": {
     "message": "KickMod",
     "description": "Short name"
+  },
+  "popupExtension": {
+    "message": "拡張機能"
+  },
+  "chatWidth": {
+    "message": "チャットの幅"
+  },
+  "chatWidthHint": {
+    "message": "デスクトップのチャット欄の幅を調整します。小さい画面では Kick のレイアウトを維持します。"
+  },
+  "chatWidthReset": {
+    "message": "Kick の既定値に戻す"
+  },
+  "chatWidthDefault": {
+    "message": "既定値"
+  },
+  "sendKeep": {
+    "message": "送信後も入力内容を残す (Ctrl+Enter)"
+  },
+  "sendKeepHint": {
+    "message": "Ctrl+Enter で送信すると入力欄に文章が残り、編集や再送ができます。"
+  },
+  "repeatMessage": {
+    "message": "同じメッセージの連続送信"
+  },
+  "repeatMessageHint": {
+    "message": "同じ内容を続けて送信すると、末尾に不可視文字を追加します。チャットの制限は引き続き適用されます。"
+  },
+  "modEdit": {
+    "message": "時間を分単位で編集"
+  },
+  "modInvalid": {
+    "message": "1～10,080 の整数を入力してください。"
+  },
+  "modRange": {
+    "message": "1～10,080 分の範囲で最大 5 件。短い順に並びます。"
+  },
+  "dimDeleted": {
+    "message": "削除されたメッセージを暗くする"
+  },
+  "dimDeletedHint": {
+    "message": "メッセージの削除、タイムアウト、BAN の後に、バッジやユーザー名を含む行全体を少し暗くします。"
+  },
+  "sessionStatsHint": {
+    "message": "視聴者数にカーソルを合わせると、直近 15 分間のチャット参加者数と 1 分あたりのメッセージ数が表示されます。チャンネルを切り替えるとリセットされます。"
+  },
+  "catchUpLive": {
+    "message": "ライブに追いつく"
+  },
+  "catchUpHint": {
+    "message": "遅れがあると映像と音声を少し速めます。接続が不安定な場合はバッファに余裕を持たせ、再生の途切れを防ぎます。"
+  },
+  "modStyle": {
+    "message": "モデレーションの操作方法"
+  },
+  "modStandard": {
+    "message": "標準"
+  },
+  "modSlider": {
+    "message": "スライダー"
+  },
+  "modStandardHint": {
+    "message": "メッセージ横の Kick ボタンで、削除、タイムアウト、BAN を実行します。"
+  },
+  "modStyleHint": {
+    "message": "右にドラッグして削除、タイムアウト、永久 BAN を選択し、離すと確定します。元に戻すか、上下に動かすか、Esc を押すとキャンセルできます。"
+  },
+  "modTryTitle": {
+    "message": "試してみる"
+  },
+  "modTryHint": {
+    "message": "練習用のチャットです。操作は Kick に送信されません。"
+  },
+  "modReplay": {
+    "message": "チャットをリセット"
+  },
+  "modSampleHello": {
+    "message": "すごいラスト！"
+  },
+  "modSampleSpam": {
+    "message": "無料プレゼント！プロフィールを見て！"
+  },
+  "modSampleOwn": {
+    "message": "リンクは貼らないでください。"
+  },
+  "modSampleQuestion": {
+    "message": "もう一戦する？"
+  },
+  "modYou": {
+    "message": "あなた"
+  },
+  "sliderHandle": {
+    "message": "ドラッグで操作、タップで選択肢を表示"
+  },
+  "sliderDelete": {
+    "message": "削除"
+  },
+  "sliderTimeout": {
+    "message": "タイムアウト"
+  },
+  "sliderBan": {
+    "message": "BAN"
+  },
+  "volumeBoost": {
+    "message": "音量を最大200%まで増幅"
+  },
+  "volumeBoostHint": {
+    "message": "対応する動画では Shift + ホイールで音量を100%より大きくできます。増幅中はオレンジ色で表示されます。"
+  },
+  "welcomeTitle": {
+    "message": "KickMod へようこそ"
+  },
+  "welcomeHint": {
+    "message": "変更はすぐに保存されます。プロフィールを選ばずに閉じると、視聴者向けの設定が適用されます。"
+  },
+  "welcomeViewer": {
+    "message": "視聴者"
+  },
+  "welcomeViewerHint": {
+    "message": "配信を見ながら、絵文字のプレビューや役割ごとの強調表示でチャットを楽しめます。"
+  },
+  "welcomeModerator": {
+    "message": "モデレーター"
+  },
+  "welcomeModeratorHint": {
+    "message": "チャットをすっきり整理し、すぐに10分間のタイムアウトを適用できます。"
+  },
+  "welcomePrivacy": {
+    "message": "バッジの公開設定"
+  },
+  "welcomeOwn": {
+    "message": "自分の KickMod バッジをチャットに表示"
+  },
+  "welcomeOwnHint": {
+    "message": "他の KickMod ユーザーに、名前の横のバッジが表示されます。"
+  },
+  "welcomeOthers": {
+    "message": "他のユーザーの KickMod バッジを表示"
+  },
+  "welcomeOthersHint": {
+    "message": "チャットで他のユーザーの名前の横にレベルバッジを表示します。"
+  },
+  "welcomeDone": {
+    "message": "完了"
+  },
+  "welcomeClose": {
+    "message": "セットアップを閉じる"
+  },
+  "modVisibility": {
+    "message": "削除されたメッセージとモデレーション操作を表示"
+  },
+  "modVisibilityHint": {
+    "message": "削除された投稿や、BAN・タイムアウトされたユーザーの投稿を残します。BAN・タイムアウト・BAN 解除をリアルタイムで通知します。"
+  },
+  "modVisibilityMixed": {
+    "message": "以前の設定が異なります。オンでメッセージと通知を両方表示し、オフで両方非表示にします。"
+  },
+  "release130Timeout": {
+    "message": "タイムアウト時間の編集 — 設定で登録済みのタイムアウト時間の分数をクリックすると、その場で変更できます。"
+  },
+  "release130Slider": {
+    "message": "ドラッグでモデレーション — メッセージを右にドラッグして、削除や投稿者のタイムアウト、BAN ができます。タイムアウト時間は最大5つまで登録でき、チャットのプレビューで試せます。"
+  },
+  "release130Profiles": {
+    "message": "視聴者とモデレーターのプロファイル — 初回起動時に視聴用かモデレーション用の設定を選び、チャットに誰の KickMod バッジを表示するか決められます。"
+  },
+  "release130Width": {
+    "message": "チャットの幅 — パソコンではチャット欄の幅を 300～600 px の範囲で調整したり、Kick の標準幅に戻したりできます。"
+  },
+  "release130Keep": {
+    "message": "送信後もテキストを残す — Ctrl+Enter で送信すると入力欄に文章が残り、すぐに編集や再送ができます。"
+  },
+  "release130Repeat": {
+    "message": "同じメッセージの再送 — 同じメッセージを2回続けて送れます。チャンネルの送信制限は引き続き適用されます。"
+  },
+  "release130Dim": {
+    "message": "削除済みメッセージを暗く表示 — 赤く強調せず、ユーザー名やバッジを含む行全体を少し暗くできます。"
+  },
+  "release130Keyboard": {
+    "message": "キーボードからの割り当て — 画面上のキーを選んで、割り当ての確認や変更ができます。Kick プレイヤーのショートカットには専用の印が付きます。"
+  },
+  "release130CatchUp": {
+    "message": "ライブに追いつく — 配信に遅れると再生速度が少し上がり、バッファが少なくなると速度が下がります。遅延は自動または2～5秒から選べます。"
+  },
+  "release130Boost": {
+    "message": "音量ブースト — 対応動画では画面上のスライダーか、Shift キーとマウスホイールで音量を 200% まで上げられます。100% を超えると表示がオレンジ色になります。"
+  },
+  "release130Toggle": {
+    "message": "有効・無効の即時切り替え — 配信を再読み込みせずに、開いているすべての Kick タブで KickMod のオンとオフを切り替えられます。"
+  },
+  "release130Visibility": {
+    "message": "削除済みメッセージとモデレーション通知 — 両方の表示を1つのスイッチにまとめました。切り替えるまでは以前の設定がそれぞれ維持されます。"
+  },
+  "release130Metrics": {
+    "message": "チャットの利用状況 — 視聴者数にカーソルを合わせると、直近15分間の発言者数と1分あたりのメッセージ数が表示されます。"
+  },
+  "release130Picker": {
+    "message": "7TV エモート — 入力欄の上でメニューが滑らかに開閉します。Kick と 7TV の切り替えもスムーズになりました。"
+  },
+  "release130Settings": {
+    "message": "Kick 上の設定画面 — 設定ウィンドウが縦に広がり、移動中も暗い色合いを保ちます。ホームでは保存、読み込み、リセットのボタンが横に並びます。"
+  },
+  "release130Moderation": {
+    "message": "モデレーション設定 — クイックタイムアウトの時間は標準モードで設定できます。BAN カウンターの下にチャンネル入力欄と統計を開くボタンを並べました。"
+  },
+  "release130Popup": {
+    "message": "拡張機能のポップアップ — 動作状況と設定ボタンが見つけやすくなりました。言語メニューを開いてもウィンドウの大きさが変わりません。"
+  },
+  "release130Statistics": {
+    "message": "チャンネル分析 — 選択中のチャンネルをヘッダーに表示します。幅の狭い画面でもアクティビティグラフ、モデレーターの順位、操作履歴が読みやすくなりました。"
+  },
+  "release130Widgets": {
+    "message": "報酬、Drops、イベント — サイドパネルで残り時間、報酬の進捗、開催中のイベントを確認しやすくなりました。"
+  },
+  "release130Speed": {
+    "message": "再生速度 — 速度メニューの見た目を Kick プレイヤーの設定に合わせました。"
+  },
+  "release130Following": {
+    "message": "フォロー中のチャンネルの並べ替え — Kick の新しいサイドバーでも視聴者数順に並べ替えられます。並べ替え中もボタンにカーソルを合わせると色が変わります。"
+  },
+  "release130Toolbar": {
+    "message": "チャットのツールバー — 再読み込み後も検索、クイックボタン、一括 BAN の順序が変わりません。"
+  },
+  "release130Alt": {
+    "message": "Alt キーで一時停止 — チャット設定やプロフィール設定を開いている間は、Alt キーを長押ししてもチャットが止まりません。"
+  },
+  "release130Seek": {
+    "message": "シーク後のスペースキー — 早送りや巻き戻しのボタンを押した後も、スペースキーでライブやアーカイブを一時停止、再開できます。"
+  },
+  "release130Download": {
+    "message": "アーカイブのダウンロード — 幅の狭い画面でもダウンロードボタンの文字がすべて表示されます。"
+  },
+  "release130PlayerKeys": {
+    "message": "プレイヤーのショートカット — カスタムショートカットが Kick プレイヤーのキー操作を妨げなくなりました。M でミュート、F で全画面表示に切り替えられます。"
+  },
+  "release130Presence": {
+    "message": "チャンネルの判定 — 報酬や設定などのページをチャンネルと誤認して入力中の表示を出す問題を修正しました。"
+  },
+  "release130Review": {
+    "message": "レビューを書く — ポップアップのリンクから Chrome ウェブストアの KickMod ページが開きます。"
   }
 }

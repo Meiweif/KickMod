@@ -1,6 +1,6 @@
 /*
- * KickMod's settings window inside Kick's page: a floating card above the site, with no dimming
- * or blur, so the stream stays untouched and usable behind it. pages/options.html runs in a frame
+ * KickMod's settings window inside Kick's page. Only the card samples the page behind it.
+ * The stream remains usable around the card. pages/options.html runs in a frame
  * inside the card; the frame is KickMod's own extension page, so Kick's scripts and styles cannot
  * reach into it, and it reads and writes settings exactly as it does in a tab.
  *
@@ -17,14 +17,8 @@
  *   close()
  *   isOpen         true while the window is shown
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { requestAnimationFrame } = life;
   if (globalThis.KickModSettings) {
     return;
   }
@@ -35,12 +29,12 @@
   const PANEL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   const POS_KEY = "kickmod:settingsPos";
   const WIDTH = 960;
-  const HEIGHT = 660;
+  const HEIGHT = 748;
   const MARGIN = 8; // the card never goes closer than this to the viewport's edge
   const BAR = 40; // title bar height
   const TOP_DEFAULT = 64; // first open: just under Kick's top bar
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const extensionOrigin = () => new URL(chrome.runtime.getURL("")).origin;
 
   const STYLE = `
@@ -50,10 +44,11 @@
       display: flex; flex-direction: column;
       box-sizing: border-box;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 12px;
-      background: #0b0d10;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.5);
+      border: 1px solid #ffffff26;
+      border-top-color: #ffffff3b;
+      border-radius: 16px;
+      background: #0c0f12;
+      box-shadow: 0 16px 48px #0007, 0 2px 6px #0004;
       color-scheme: dark;
       font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       color: #f5f6f7;
@@ -61,13 +56,24 @@
       transition: opacity 120ms ease;
     }
     .window.show { opacity: 1; }
+    /* Keep one material throughout the drag. Desaturate only the video
+       behind the window so bright scenes can't tint the controls. */
+    @supports (backdrop-filter: blur(1px)) {
+      .window {
+        background-color: rgb(10 13 16 / 97%);
+        backdrop-filter: blur(12px) saturate(20%);
+      }
+    }
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+      .window { backdrop-filter: none; background-color: #0c0f12; border-color: #66717a; }
+    }
     .bar {
       flex: none;
       display: flex; align-items: center; gap: 10px;
       height: ${BAR}px; padding: 0 6px 0 14px;
       box-sizing: border-box;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      background: #111419;
+      background: linear-gradient(#ffffff08, #ffffff02), #10171838;
       cursor: grab;
       user-select: none; -webkit-user-select: none;
       touch-action: none;
@@ -75,7 +81,7 @@
     .dragging .bar { cursor: grabbing; }
     .logo { width: 18px; height: 18px; border-radius: 5px; flex: none; pointer-events: none; }
     .title { font-weight: 600; letter-spacing: -0.005em; color: #f5f6f7; white-space: nowrap; }
-    .version { color: #737b86; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .version { color: #b6c0c8; font-weight: 500; font-variant-numeric: tabular-nums; }
     .spacer { flex: 1; }
     .close {
       display: inline-grid; place-items: center;
@@ -90,7 +96,7 @@
     .close:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.35); outline-offset: 1px; }
     iframe {
       flex: 1; display: block; width: 100%; min-height: 0;
-      border: 0; background: #0b0d10; color-scheme: dark;
+      border: 0; background: transparent; color-scheme: dark;
     }
     /* the pointer passes over the frame while dragging: keep it with the bar */
     .dragging iframe { pointer-events: none; }
@@ -110,6 +116,7 @@
   let returnFocus = null;
   let pos = null; // { x, y } of the card's top-left corner
   let drag = null; // { id, dx, dy } while the bar is held
+  let bounds;
 
   // ---------- size and position ----------
 
@@ -123,8 +130,7 @@
   }
 
   /** The card's size: fixed, shrunk only when the viewport is smaller than it. */
-  function size() {
-    const view = viewport();
+  function size(view = viewport()) {
     return {
       w: Math.min(WIDTH, view.w - MARGIN * 2),
       h: Math.min(HEIGHT, view.h - MARGIN * 2)
@@ -132,16 +138,16 @@
   }
 
   function clamp(x, y) {
-    const view = viewport();
-    const { w, h } = size();
     return {
-      x: Math.round(Math.max(MARGIN, Math.min(x, view.w - w - MARGIN))),
-      y: Math.round(Math.max(MARGIN, Math.min(y, view.h - h - MARGIN)))
+      x: Math.round(Math.max(MARGIN, Math.min(x, bounds.x))),
+      y: Math.round(Math.max(MARGIN, Math.min(y, bounds.y)))
     };
   }
 
   function place() {
-    const { w, h } = size();
+    const view = viewport();
+    const { w, h } = size(view);
+    bounds = { x: view.w - w - MARGIN, y: view.h - h - MARGIN };
     box.style.width = `${w}px`;
     box.style.height = `${h}px`;
     pos = clamp(pos.x, pos.y);
@@ -172,7 +178,7 @@
   // ---------- dragging by the title bar ----------
 
   function onPointerDown(event) {
-    if (event.button !== 0 || event.target.closest("button")) {
+    if (drag || !event.isPrimary || event.button !== 0 || event.target.closest("button")) {
       return; // the close button is not a handle
     }
     event.preventDefault(); // no text selection, no focus change
@@ -185,7 +191,9 @@
     if (!drag || event.pointerId !== drag.id) {
       return;
     }
-    pos = clamp(event.clientX - drag.dx, event.clientY - drag.dy);
+    const next = clamp(event.clientX - drag.dx, event.clientY - drag.dy);
+    if (next.x === pos.x && next.y === pos.y) return;
+    pos = next;
     box.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
   }
 
@@ -207,7 +215,17 @@
   // ---------- building and removing ----------
 
   function frameUrl(panel) {
-    return chrome.runtime.getURL(`pages/options.html?embed=1#${panel}`);
+    const url = new URL(chrome.runtime.getURL("pages/options.html"));
+    url.searchParams.set("embed", "1");
+    // Share only the rendered dimensions, never the channel or chat text.
+    const list = document.getElementById("chatroom-messages");
+    const sample = list?.querySelector("[data-index] span.font-normal");
+    if (sample && list.clientWidth) {
+      url.searchParams.set("chatWidth", list.clientWidth);
+      url.searchParams.set("chatFont", parseFloat(getComputedStyle(sample).fontSize));
+    }
+    url.hash = panel;
+    return url.href;
   }
 
   function build(panel) {
@@ -292,6 +310,7 @@
     chrome.storage.local
       .get("kickmod:lang")
       .then((data) => {
+        if (!life.active) return;
         currentLang = data["kickmod:lang"] || "";
       })
       .catch(() => {});
@@ -311,7 +330,7 @@
     returnFocus = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
     build(target);
     closeBtn.focus({ preventScroll: true });
-    window.addEventListener("resize", onResize);
+    life.listen(window, "resize", onResize);
     // one frame later, so the opacity change is drawn as a short fade
     requestAnimationFrame(() => box?.classList.add("show"));
   }
@@ -332,7 +351,7 @@
   }
 
   // the settings page asks to close (Escape inside the frame)
-  window.addEventListener("message", (event) => {
+  life.listen(window, "message", (event) => {
     if (!frame || event.source !== frame.contentWindow || !alive()) {
       return;
     }
@@ -345,7 +364,7 @@
   });
 
   if (alive()) {
-    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    life.messages((message, sender, sendResponse) => {
       // only KickMod's own pages (the popup) send this; never a web page
       if (message?.type !== "KICKMOD_OPEN_SETTINGS" || sender.id !== chrome.runtime.id || window.top !== window) {
         return false;
@@ -354,7 +373,7 @@
       sendResponse({ ok: true });
       return false;
     });
-    chrome.storage.onChanged.addListener((changes, area) => {
+    life.changes((changes, area) => {
       if (area === "local" && changes["kickmod:lang"]) {
         currentLang = changes["kickmod:lang"].newValue || "";
         if (titleText) {
@@ -368,11 +387,13 @@
     });
   }
 
-  globalThis.KickModSettings = {
+  life.provide("KickModSettings", {
     open,
     close,
     get isOpen() {
       return Boolean(host);
     }
-  };
-})();
+  });
+
+  return close;
+});

@@ -5,14 +5,8 @@
  * Kick remembers the choice itself, exactly as if you had clicked. If the panel is still there
  * after a few tries, it is shown again, so you can always accept it yourself.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout } = life;
   const KEY = "kickmod:autoRules";
   const PANEL = "chat-rules-panel";
   const FLAG = "data-km-auto-rules"; // on <html>: the stylesheet hides the panel
@@ -26,7 +20,7 @@
   let tries = new WeakMap(); // panel -> clicks so far
   let pending = null;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
 
   function addStyle() {
     if (document.getElementById("kickmod-auto-rules-style")) {
@@ -89,11 +83,17 @@
   addStyle();
   chrome.storage.local
     .get(KEY)
-    .then((data) => setOn(data[KEY] !== false))
+    .then((data) => life.active && setOn(data[KEY] !== false))
     .catch(() => setOn(false));
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area === "local" && changes[KEY]) {
       setOn(changes[KEY].newValue !== false);
     }
   });
-})();
+
+  return () => {
+    setOn(false);
+    document.getElementById("kickmod-auto-rules-style")?.remove();
+    document.getElementById(PANEL)?.removeAttribute(SHOW);
+  };
+});

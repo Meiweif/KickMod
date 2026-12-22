@@ -2,18 +2,14 @@
  * Applies the popup's "Hide Kick UI elements" choices and the "N new messages" switch (rules in
  * kick-declutter.css), and tells kick-modlog-page.js whether to write ban and timeout notices.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { requestAnimationFrame } = life;
   const SETTING_KEY = "kickmod:hide";
   const NEW_MESSAGES_KEY = "kickmod:hideNewMessages";
-  const MODLOG_KEY = "kickmod:modLog";
-  const KEEP_BANNED_KEY = "kickmod:keepBanned"; // banned / timed-out people's messages stay (kick-modlog-page.js)
+  const VISIBILITY_KEY = "kickmod:modVisibility";
+  const DIM_KEY = "kickmod:dimDeleted";
+  const KEEP_TEXT_KEY = "kickmod:sendKeep";
+  const REPEAT_KEY = "kickmod:repeatMessage";
   const SMOOTH_KEYS = ["kickmod:smooth", "kickmod:smoothLevel"];
   // Kick's "3 new messages ↓", in any language: a count and the arrow
   const NEW_MESSAGES = /^(?=[^]*\p{Nd})[^]*↓\s*$/u;
@@ -47,8 +43,10 @@
 
   let settings = {};
   let hideNewMessages = false;
-  let modLog = false;
-  let keepBanned = true;
+  let visibility = false;
+  let dimDeleted = false;
+  let sendKeep = false;
+  let repeatMessage = false;
   let smooth = 0; // 0 off, else the level 1-10
   let frame = 0;
 
@@ -89,8 +87,11 @@
   function apply() {
     const root = document.documentElement;
     flag("data-km-hide-newmessages", hideNewMessages);
-    flag("data-km-modlog", modLog);
-    flag("data-km-keep-banned", keepBanned);
+    flag("data-km-modlog", visibility === true || visibility === "actions");
+    flag("data-km-keep-banned", visibility === true || visibility === "messages");
+    flag("data-km-dim-deleted", dimDeleted);
+    flag("data-km-send-keep", sendKeep);
+    flag("data-km-repeat-message", repeatMessage);
     if (smooth ? root.getAttribute("data-km-smooth") !== String(smooth) : root.hasAttribute("data-km-smooth")) {
       smooth ? root.setAttribute("data-km-smooth", String(smooth)) : root.removeAttribute("data-km-smooth");
     }
@@ -136,14 +137,14 @@
     }
   }
 
-  window.addEventListener(
+  life.listen(window,
     "pointerdown",
     (event) => {
       selecting = event.button === 0 && location.pathname === "/";
     },
     true
   );
-  ["pointerup", "pointercancel", "dragend", "blur"].forEach((type) => window.addEventListener(type, release, true));
+  ["pointerup", "pointercancel", "dragend", "blur"].forEach((type) => life.listen(window, type, release, true));
 
   function load(value) {
     settings = { ...value };
@@ -160,17 +161,20 @@
   }
 
   chrome.storage.local
-    .get([SETTING_KEY, NEW_MESSAGES_KEY, MODLOG_KEY, KEEP_BANNED_KEY, ...SMOOTH_KEYS])
+    .get([SETTING_KEY, NEW_MESSAGES_KEY, VISIBILITY_KEY, DIM_KEY, KEEP_TEXT_KEY, REPEAT_KEY, ...SMOOTH_KEYS])
     .then((data) => {
+      if (!life.active) return;
       smooth = data[SMOOTH_KEYS[0]] === true ? levelOf(data[SMOOTH_KEYS[1]]) : 0;
       hideNewMessages = data[NEW_MESSAGES_KEY] !== false;
-      modLog = data[MODLOG_KEY] === true;
-      keepBanned = data[KEEP_BANNED_KEY] !== false;
+      visibility = data[VISIBILITY_KEY] ?? true;
+      dimDeleted = data[DIM_KEY] === true;
+      sendKeep = data[KEEP_TEXT_KEY] === true;
+      repeatMessage = data[REPEAT_KEY] === true;
       load(data[SETTING_KEY]);
       markNewMessages();
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
@@ -185,22 +189,29 @@
     }
     if (SMOOTH_KEYS.some((key) => changes[key])) {
       chrome.storage.local.get(SMOOTH_KEYS).then((data) => {
+        if (!life.active) return;
         smooth = data[SMOOTH_KEYS[0]] === true ? levelOf(data[SMOOTH_KEYS[1]]) : 0;
         apply();
       });
     }
-    if (changes[MODLOG_KEY]) {
-      modLog = changes[MODLOG_KEY].newValue === true;
+    if (changes[VISIBILITY_KEY]) {
+      visibility = changes[VISIBILITY_KEY].newValue ?? true;
       apply();
     }
-    if (changes[KEEP_BANNED_KEY]) {
-      keepBanned = changes[KEEP_BANNED_KEY].newValue !== false;
+    if (changes[KEEP_TEXT_KEY] || changes[REPEAT_KEY]) {
+      if (changes[KEEP_TEXT_KEY]) sendKeep = changes[KEEP_TEXT_KEY].newValue === true;
+      if (changes[REPEAT_KEY]) repeatMessage = changes[REPEAT_KEY].newValue === true;
+      apply();
+    }
+    if (changes[DIM_KEY]) {
+      dimDeleted = changes[DIM_KEY].newValue === true;
       apply();
     }
   });
 
   // in case the page rewrote <html>
-  new MutationObserver(apply).observe(document.documentElement, { attributes: true });
+  const flags = new MutationObserver(apply);
+  flags.observe(document.documentElement, { attributes: true });
 
   // Hiding is plain CSS. The whole page is watched only while an option needs elements marked first.
   const pageObserver = new MutationObserver(onMutation);
@@ -223,4 +234,17 @@
       pageObserver.disconnect();
     }
   }
-})();
+
+  return () => {
+    flags.disconnect();
+    pageObserver.disconnect();
+    settings = {};
+    hideNewMessages = visibility = dimDeleted = false;
+    sendKeep = repeatMessage = false;
+    smooth = 0;
+    apply();
+    for (const attribute of ["data-km-mode-notice", "data-km-new-messages"]) {
+      document.querySelectorAll("[" + attribute + "]").forEach((el) => el.removeAttribute(attribute));
+    }
+  };
+});

@@ -17,18 +17,12 @@
  * most three times; Kick's refusals pause the run. The run lives in this tab: it survives Kick's
  * in-app navigation, and after a reload it comes back paused, for you to resume or discard.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = life;
   if (window.top !== window || globalThis.__kickmodBulkMod) {
     return;
   }
-  globalThis.__kickmodBulkMod = true;
+  life.provide("__kickmodBulkMod", true);
 
   const ON_KEY = "kickmod:bulkMod";
   const COOLDOWN_KEY = "kickmod:bulkModCooldown";
@@ -267,7 +261,6 @@
   let ui = null; // { host, trigger, layer, root, panel }
   let mounted = null; // { row, title, href }
   let open = false;
-  let titleWatch = null;
   let scanTimer = 0;
   let observer = null;
   let draftOp = "ban";
@@ -282,7 +275,7 @@
   let wake = null; // resolves the cooldown wait early (pause, stop)
 
   const tools = () => globalThis.KickModChatTools || null;
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const t = (key, vars) => {
     let out = (TEXT[lang] || TEXT.en)[key] ?? TEXT.en[key] ?? key;
@@ -394,7 +387,7 @@
         resolve(value);
       };
       finish = done;
-      document.addEventListener(RESULT_EVENT, onResult);
+      life.listen(document, RESULT_EVENT, onResult);
     });
     return { promise, cancel: () => finish(null) };
   }
@@ -1158,45 +1151,11 @@
     return parts;
   }
 
-  // ---------- where the icon goes: just left of the chat's title ----------
-
-  function place(header) {
-    const { host } = ui;
-    const { row, title } = header;
-    titleWatch?.disconnect();
-    titleWatch = null;
-    const box = "width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;z-index:1;";
-    if (title && getComputedStyle(title).position === "absolute") {
-      if (host.parentElement !== row) {
-        row.appendChild(host);
-      }
-      // a centred title: as far left of the middle as Quick Buttons sits right of it
-      host.style.cssText = `position:absolute;top:50%;margin-top:-14px;left:auto;right:calc(50% + var(--km-bulk-offset, 24px));transform:none;${box}`;
-      const setOffset = (width) => host.style.setProperty("--km-bulk-offset", `${Math.ceil(width / 2) + 6}px`);
-      setOffset(title.offsetWidth);
-      if (typeof ResizeObserver === "function") {
-        titleWatch = new ResizeObserver((entries) => {
-          const size = entries[0]?.borderBoxSize?.[0];
-          setOffset(size ? size.inlineSize : entries[0].contentRect.width);
-        });
-        titleWatch.observe(title);
-      }
-      return;
-    }
-    const container = title ? title.parentElement : row;
-    const before = title?.tagName === "H2" ? title.nextElementSibling : title || row.firstElementChild;
-    if (before === host) return;
-    if (host.parentElement !== container || host.nextSibling !== before) {
-      container.insertBefore(host, before);
-    }
-    host.style.cssText = `position:relative;inset:auto;margin-inline:6px;align-self:center;transform:none;${box}`;
-  }
+  // ---------- shared chat header ----------
 
   function unmount() {
     setOpen(false);
-    titleWatch?.disconnect();
-    titleWatch = null;
-    ui?.host.remove();
+    tools()?.removeAction(ui?.host);
     mounted = null;
   }
 
@@ -1233,7 +1192,7 @@
     if (!ui) {
       build();
     }
-    place(header);
+    chat.placeAction(header.row, ui.host);
     mounted = { ...header, href: location.href };
     warmFonts(); // the panel's faces are ready before it is first opened
     render(); // the run is in memory: the icon and panel come back as they were
@@ -1249,7 +1208,7 @@
     restore();
     observer = new MutationObserver(scanSoon);
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener(
+    life.listen(document,
       "pointerdown",
       (event) => {
         if (open && ui) {
@@ -1262,10 +1221,10 @@
       true
     );
     const follow = () => open && (ui?.host.isConnected ? alignPanel() : setOpen(false));
-    addEventListener("scroll", follow, { capture: true, passive: true });
-    addEventListener("resize", follow, { passive: true });
-    addEventListener("popstate", scanSoon);
-    globalThis.navigation?.addEventListener?.("currententrychange", scanSoon);
+    life.listen(window, "scroll", follow, { capture: true, passive: true });
+    life.listen(window, "resize", follow, { passive: true });
+    life.listen(window, "popstate", scanSoon);
+    life.listen(globalThis.navigation, "currententrychange", scanSoon);
     scan();
   }
 
@@ -1274,6 +1233,7 @@
   chrome.storage.local
     .get([ON_KEY, COOLDOWN_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[ON_KEY] === true;
       cooldownS = cleanCooldown(data[COOLDOWN_KEY]);
       lang = resolveLang(data[LANG_KEY] || navigator.language);
@@ -1281,7 +1241,7 @@
     })
     .catch(() => {});
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -1305,7 +1265,7 @@
     }
   });
 
-  addEventListener("pagehide", () => {
+  life.listen(window, "pagehide", () => {
     if (run) {
       run.savedAt = Date.now();
       save();
@@ -1313,5 +1273,12 @@
   });
 
   // for KickMod's own tests: the validator, nothing else
-  globalThis.__kickmodBulkModParse = parseList;
-})();
+  life.provide("__kickmodBulkModParse", parseList);
+
+  return () => {
+    observer?.disconnect();
+    stop();
+    disarmReason();
+    unmount();
+  };
+});

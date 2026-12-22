@@ -10,5 +10,245 @@
   "extShortName": {
     "message": "KickMod",
     "description": "Short name"
+  },
+  "popupExtension": {
+    "message": "Extensión"
+  },
+  "chatWidth": {
+    "message": "Ancho del chat"
+  },
+  "chatWidthHint": {
+    "message": "Ajusta el ancho del chat en el escritorio. En pantallas pequeñas se mantiene el diseño de Kick."
+  },
+  "chatWidthReset": {
+    "message": "Restablecer ancho de Kick"
+  },
+  "chatWidthDefault": {
+    "message": "Predeterminado"
+  },
+  "sendKeep": {
+    "message": "Enviar y conservar el texto (Ctrl+Enter)"
+  },
+  "sendKeepHint": {
+    "message": "Pulsa Ctrl+Enter para enviar el mensaje y dejar el texto en el cuadro de chat para editarlo o volver a enviarlo."
+  },
+  "repeatMessage": {
+    "message": "Permitir mensajes repetidos"
+  },
+  "repeatMessageHint": {
+    "message": "Añade un carácter invisible al enviar el mismo mensaje dos veces seguidas. Se mantienen los límites del chat."
+  },
+  "modEdit": {
+    "message": "Editar duración en minutos"
+  },
+  "modInvalid": {
+    "message": "Introduce un número entero entre 1 y 10.080."
+  },
+  "modRange": {
+    "message": "Elige hasta 5 duraciones de 1 a 10.080 minutos, de menor a mayor."
+  },
+  "dimDeleted": {
+    "message": "Atenuar mensajes eliminados"
+  },
+  "dimDeletedHint": {
+    "message": "Atenúa ligeramente toda la fila, incluidas las insignias y el nombre, al eliminar un mensaje, silenciar o expulsar a alguien."
+  },
+  "sessionStatsHint": {
+    "message": "Pasa el cursor sobre la cifra de espectadores para ver los participantes únicos en los últimos 15 minutos y los mensajes por minuto. El recuento se reinicia al cambiar de canal."
+  },
+  "catchUpLive": {
+    "message": "Alcanzar el directo"
+  },
+  "catchUpHint": {
+    "message": "Si te quedas atrás, el vídeo y el audio se aceleran un poco. Si la conexión es inestable, KickMod reserva más búfer para evitar cortes."
+  },
+  "modStyle": {
+    "message": "Estilo de moderación"
+  },
+  "modStandard": {
+    "message": "Estándar"
+  },
+  "modSlider": {
+    "message": "Deslizador"
+  },
+  "modStandardHint": {
+    "message": "Usa los botones de Kick junto al mensaje para eliminarlo, silenciar al autor o expulsarlo."
+  },
+  "modStyleHint": {
+    "message": "Arrastra a la derecha para eliminar, silenciar o expulsar permanentemente. Suelta para confirmar. Vuelve al inicio, mueve en vertical o pulsa Esc para cancelar."
+  },
+  "modTryTitle": {
+    "message": "Pruébalo"
+  },
+  "modTryHint": {
+    "message": "Solo es una práctica. No se envían acciones a Kick."
+  },
+  "modReplay": {
+    "message": "Reiniciar chat"
+  },
+  "modSampleHello": {
+    "message": "¡Qué final!"
+  },
+  "modSampleSpam": {
+    "message": "¡Premios GRATIS en mi perfil!"
+  },
+  "modSampleOwn": {
+    "message": "Sin enlaces en el chat, por favor."
+  },
+  "modSampleQuestion": {
+    "message": "¿Otra ronda?"
+  },
+  "modYou": {
+    "message": "Tú"
+  },
+  "sliderHandle": {
+    "message": "Arrastra para moderar o pulsa para ver las acciones"
+  },
+  "sliderDelete": {
+    "message": "Eliminar"
+  },
+  "sliderTimeout": {
+    "message": "Silenciar"
+  },
+  "sliderBan": {
+    "message": "Expulsar"
+  },
+  "volumeBoost": {
+    "message": "Amplificar el volumen hasta el 200 %"
+  },
+  "volumeBoostHint": {
+    "message": "En vídeos compatibles, usa Mayús + rueda para superar el 100 %. El indicador naranja señala el volumen amplificado."
+  },
+  "welcomeTitle": {
+    "message": "Te damos la bienvenida a KickMod"
+  },
+  "welcomeHint": {
+    "message": "Los cambios se guardan al instante. Si cierras sin elegir un perfil, se aplica el de espectador."
+  },
+  "welcomeViewer": {
+    "message": "Espectador"
+  },
+  "welcomeViewerHint": {
+    "message": "Disfruta de los directos y del chat con vistas previas de emotes y mensajes destacados según el rol."
+  },
+  "welcomeModerator": {
+    "message": "Moderador"
+  },
+  "welcomeModeratorHint": {
+    "message": "Un chat más despejado y silencios rápidos de 10 minutos."
+  },
+  "welcomePrivacy": {
+    "message": "Privacidad de las insignias"
+  },
+  "welcomeOwn": {
+    "message": "Mostrar mi insignia de KickMod en el chat"
+  },
+  "welcomeOwnHint": {
+    "message": "Los demás usuarios de KickMod verán la insignia junto a tu nombre."
+  },
+  "welcomeOthers": {
+    "message": "Mostrar las insignias de KickMod de otros usuarios"
+  },
+  "welcomeOthersHint": {
+    "message": "Verás las insignias de nivel junto a sus nombres en el chat."
+  },
+  "welcomeDone": {
+    "message": "Listo"
+  },
+  "welcomeClose": {
+    "message": "Cerrar la configuración"
+  },
+  "modVisibility": {
+    "message": "Mostrar mensajes eliminados y acciones de moderación"
+  },
+  "modVisibilityHint": {
+    "message": "Conserva los mensajes eliminados y los de usuarios expulsados o silenciados. Recibe avisos de expulsiones, silencios y levantamientos de sanciones en directo."
+  },
+  "modVisibilityMixed": {
+    "message": "Tus ajustes anteriores son distintos. Activa para ver mensajes y avisos, o desactiva para ocultar ambos."
+  },
+  "release130Timeout": {
+    "message": "Editar la duración de los silencios — Haz clic en los minutos de cualquier silencio predefinido en los ajustes para cambiar su duración."
+  },
+  "release130Slider": {
+    "message": "Moderación por arrastre — Arrastra un mensaje a la derecha para borrarlo, silenciar al autor o expulsarlo. Define hasta cinco duraciones y pruébalas en la vista previa."
+  },
+  "release130Profiles": {
+    "message": "Perfiles de espectador y moderador — Al iniciar KickMod por primera vez, elige un perfil para ver o moderar directos y decide qué insignias de KickMod se muestran en el chat."
+  },
+  "release130Width": {
+    "message": "Ancho del chat — En el ordenador, ajusta el ancho del chat entre 300 y 600 px o restaura el valor predeterminado de Kick."
+  },
+  "release130Keep": {
+    "message": "Enviar y conservar el texto — Pulsa Ctrl+Enter para enviar el mensaje y dejar el texto en el cuadro de chat por si quieres editarlo o reenviarlo."
+  },
+  "release130Repeat": {
+    "message": "Repetir mensajes — Puedes enviar el mismo mensaje dos veces seguidas. Se mantienen los límites del canal."
+  },
+  "release130Dim": {
+    "message": "Atenuar mensajes borrados — Oscurece ligeramente toda la fila, incluidos el nombre y las insignias, sin teñirla de rojo."
+  },
+  "release130Keyboard": {
+    "message": "Teclado interactivo — Selecciona una tecla para ver su función o asignarle una acción. Los atajos del reproductor de Kick tienen una marca propia."
+  },
+  "release130CatchUp": {
+    "message": "Volver al directo — Si te quedas atrás, el reproductor acelera un poco y vuelve a bajar la velocidad si queda poco vídeo en el búfer. Elige el modo automático o un retraso de 2 a 5 segundos."
+  },
+  "release130Boost": {
+    "message": "Volumen hasta el 200 % — En vídeos compatibles, sube el volumen con el deslizador en pantalla o con Mayús y la rueda del ratón. Por encima del 100 %, el indicador se vuelve naranja."
+  },
+  "release130Toggle": {
+    "message": "Activación inmediata — Activa o desactiva KickMod en todas las pestañas abiertas de Kick sin recargar el directo."
+  },
+  "release130Visibility": {
+    "message": "Mensajes borrados y acciones de moderación — Un solo interruptor controla la visibilidad de los mensajes y los avisos de moderación. Tus preferencias anteriores se mantienen hasta que lo cambies."
+  },
+  "release130Metrics": {
+    "message": "Actividad del chat — Pasa el cursor por el número de espectadores para ver cuántas personas escribieron en los últimos 15 minutos y cuántos mensajes se envían por minuto."
+  },
+  "release130Picker": {
+    "message": "Emoticonos de 7TV — El menú se abre y se cierra con suavidad encima del cuadro de chat, incluso al cambiar entre Kick y 7TV."
+  },
+  "release130Settings": {
+    "message": "Ajustes en Kick — La ventana es más alta y oscura y mantiene el tono al moverla. En Inicio, los botones para guardar, cargar y restablecer los ajustes están juntos."
+  },
+  "release130Moderation": {
+    "message": "Ajustes de moderación — La duración del silencio rápido se ajusta en el modo estándar. El campo del canal y el botón para abrir las estadísticas aparecen juntos bajo el contador de expulsiones."
+  },
+  "release130Popup": {
+    "message": "Menú de la extensión — El estado y el botón de ajustes destacan más. El menú ya no cambia de tamaño al elegir el idioma."
+  },
+  "release130Statistics": {
+    "message": "Estadísticas del canal — El canal seleccionado aparece en la cabecera. El gráfico de actividad, la clasificación de moderadores y el registro de acciones se leen mejor en pantallas estrechas."
+  },
+  "release130Widgets": {
+    "message": "Recompensas, Drops y eventos — Los paneles laterales renovados facilitan el seguimiento de las cuentas atrás, el progreso de las recompensas y los eventos en curso."
+  },
+  "release130Speed": {
+    "message": "Velocidad de reproducción — El menú de velocidad tiene el mismo aspecto que los ajustes del reproductor de Kick."
+  },
+  "release130Following": {
+    "message": "Orden de los canales seguidos — La nueva barra lateral de Kick vuelve a ordenar los canales por espectadores. El botón se ilumina al pasar el cursor incluso con la opción activa."
+  },
+  "release130Toolbar": {
+    "message": "Barra de herramientas del chat — La búsqueda, los botones rápidos y las expulsiones en bloque mantienen el mismo orden al recargar la página."
+  },
+  "release130Alt": {
+    "message": "Pausa con Alt — Mantener Alt pulsada ya no pausa el chat si están abiertos los ajustes del chat o el menú de identidad."
+  },
+  "release130Seek": {
+    "message": "Barra espaciadora tras avanzar o retroceder — Después de usar los botones de avance o retroceso, la barra espaciadora vuelve a pausar o reanudar el directo o la grabación."
+  },
+  "release130Download": {
+    "message": "Descargar vídeo — El texto completo del botón de descarga se ve incluso en pantallas estrechas."
+  },
+  "release130PlayerKeys": {
+    "message": "Atajos del reproductor — Los atajos personalizados ya no interfieren con las teclas del reproductor de Kick, como M para silenciar o F para ver a pantalla completa."
+  },
+  "release130Presence": {
+    "message": "Detección de canales — KickMod ya no confunde las páginas de recompensas o ajustes con canales ni muestra allí el indicador de escritura."
+  },
+  "release130Review": {
+    "message": "Dejar una reseña — El enlace del menú de la extensión abre la página de KickMod en Chrome Web Store."
   }
 }

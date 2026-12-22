@@ -3,14 +3,8 @@
  * small note in the corner says what it is now. Ignored while typing in a box. Bindings, and the
  * names for the note in the popup's language, are saved by the popup.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout } = life;
   const BIND_KEY = "kickmod:hotkeys"; // { feature id: "Alt+B" }
   const NAMES_KEY = "kickmod:featureNames"; // { feature id: name, in the popup's language }
   const LANG_KEY = "kickmod:lang";
@@ -59,18 +53,22 @@
       return;
     }
     const data = await chrome.storage.local.get(KickModFeatures.storageKeys());
+    if (!life.active) return;
     const { next, write } = KickModFeatures.flip(feature, data);
     await chrome.storage.local.set(write);
+    if (!life.active) return;
     const name = names[id] || (feature.suffix ? `${feature.suffix}` : id);
     show(`${name}: ${KickModText.get(lang, next ? "on" : "off")}`);
   }
 
   function onKey(event) {
-    if (event.repeat || !globalThis.chrome?.runtime?.id || typingIn(event.target)) {
+    if (event.repeat || event.isComposing || event.defaultPrevented || !globalThis.chrome?.runtime?.id ||
+        event.target?.matches?.("[data-kickmod-welcome]") || typingIn(event.composedPath()[0]) || typingIn(event.target)) {
       return;
     }
     const combo = KickModFeatures.comboOf(event);
-    const id = combo && Object.keys(bindings).find((name) => bindings[name] === combo);
+    if (!combo || KickModFeatures.playerKeys[combo]) return;
+    const id = Object.keys(bindings).find((name) => bindings[name] === combo);
     if (!id) {
       return;
     }
@@ -79,22 +77,23 @@
     toggle(id).catch(() => {});
   }
 
-  window.addEventListener("keydown", onKey, true);
+  life.listen(window, "keydown", onKey, true);
 
   chrome.storage.local
     .get([BIND_KEY, NAMES_KEY, LANG_KEY])
     .then((data) => {
-      bindings = data[BIND_KEY] || {};
+      if (!life.active) return;
+      bindings = KickModFeatures.cleanHotkeys(data[BIND_KEY]);
       names = data[NAMES_KEY] || {};
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
     if (changes[BIND_KEY]) {
-      bindings = changes[BIND_KEY].newValue || {};
+      bindings = KickModFeatures.cleanHotkeys(changes[BIND_KEY].newValue);
     }
     if (changes[NAMES_KEY]) {
       names = changes[NAMES_KEY].newValue || {};
@@ -103,4 +102,8 @@
       lang = KickModText.language(changes[LANG_KEY].newValue);
     }
   });
-})();
+
+  return () => {
+    note?.remove();
+  };
+});

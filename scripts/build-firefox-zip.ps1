@@ -1,10 +1,12 @@
 # Build the Firefox Add-ons (AMO) package: KickMod-Firefox-v<version>.zip in the project root.
 # Same files as the other store ZIPs; the ZIP's manifest.json (a temporary copy, the project's own is
 # never touched) gets Firefox's background.scripts, browser_specific_settings.gecko and no minimum_chrome_version.
+param([string]$OutputDirectory)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $version = (Get-Content -Raw -LiteralPath (Join-Path $root "manifest.json") | ConvertFrom-Json).version
-$out = Join-Path $root "KickMod-Firefox-v$version.zip"
+if (!$OutputDirectory) { $OutputDirectory = $root }
+$out = Join-Path $OutputDirectory "KickMod-Firefox-v$version.zip"
 
 $folders = "_locales", "background", "content", "icons", "lib", "pages", "popup"
 $include = @("manifest.json") + @(
@@ -21,19 +23,20 @@ with open(os.path.join(root, 'manifest.json'), encoding='utf8') as f:
 m.pop('minimum_chrome_version', None)
 m['background'] = {
     'service_worker': m['background']['service_worker'],
-    'scripts': ['lib/constants.js', 'lib/languages.js', 'lib/net-rules.js', 'lib/kick-api.js',
-                'lib/moderation-parser.js', 'background/seventv.js', 'background/background.js'],
+    'scripts': ['lib/constants.js', 'lib/languages.js', 'lib/look.js', 'lib/features.js', 'lib/net-rules.js', 'lib/kick-api.js',
+                'lib/vendor/noble-sha256.js', 'lib/privacy-filter.js', 'lib/moderation-parser.js',
+                'background/seventv.js', 'background/background.js'],
 }
-# What leaves the browser for api.kickmod.dev while "Show my badge" (on by default) works: the public Kick
-# username (personallyIdentifyingInfo), the channel being watched (browsingActivity) and, for moderators,
-# an "is typing" flag (websiteActivity, while the typing indicator is on). Firefox shows these at install. 140 is the first desktop version
+# The optional badge, name colour and typing features can send the public Kick username
+# (personallyIdentifyingInfo), the channel (browsingActivity) and typing status (websiteActivity).
+# Firefox shows these at install. 140 is the first desktop version
 # with data_collection_permissions. No gecko_android: the add-on is offered for desktop Firefox only.
 m['browser_specific_settings'] = {'gecko': {
     'id': 'kickmod@kickmod.dev', 'strict_min_version': '140.0',
-    'data_collection_permissions': {'required': ['personallyIdentifyingInfo', 'browsingActivity', 'websiteActivity']}}}
-if os.path.exists(out):
-    os.remove(out)
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
+    'data_collection_permissions': {
+        'required': ['personallyIdentifyingInfo', 'browsingActivity', 'websiteActivity']
+    }}}
+with zipfile.ZipFile(out, 'x', zipfile.ZIP_DEFLATED) as zf:
     for rel in files:
         path = os.path.join(root, *rel.split('/'))
         if not os.path.isfile(path):

@@ -6,14 +6,8 @@
  * React still owns its node, and switching off puts the text back. Each picture takes a box of a
  * fixed size, the same as a Kick emote's, so a row never changes height when it loads.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } = life;
   const KEY = "kickmod:sevenTv";
   const CHAT = "#chatroom-messages";
   const CONTENT = `${CHAT} [data-index] span.font-normal`; // a message's text, not its sender or "(Deleted)"
@@ -284,7 +278,7 @@
     path = location.pathname;
     observer = new MutationObserver(onMutations);
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-    document.addEventListener("pointerover", onPointerOver, true);
+    life.listen(document, "pointerover", onPointerOver, true);
     notify();
     load();
   }
@@ -329,7 +323,7 @@
   }
 
   // for kick-emote-picker.js
-  globalThis.KickModEmotes = {
+  life.provide("KickModEmotes", {
     channel: () => channel,
     sets: () => sets,
     find: (name) => byName.get(name),
@@ -340,11 +334,12 @@
     warmed: (address) => warmed.has(address),
     showTip,
     hideTip
-  };
+  });
 
   chrome.storage.local
     .get(KEY)
     .then((data) => {
+      if (!life.active) return;
       enabled = data[KEY] !== false;
       check();
       // check() itself stops the emotes once the extension is gone; the timer then stops too
@@ -354,14 +349,19 @@
           clearInterval(checkTimer);
         }
       }, CHECK_MS);
-      globalThis.navigation?.addEventListener("navigatesuccess", check);
-      window.addEventListener("popstate", check);
+      life.listen(globalThis.navigation, "navigatesuccess", check);
+      life.listen(window, "popstate", check);
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area === "local" && changes[KEY]) {
       enabled = changes[KEY].newValue !== false;
       check();
     }
   });
-})();
+
+  return () => {
+    listeners.clear();
+    stop();
+  };
+});

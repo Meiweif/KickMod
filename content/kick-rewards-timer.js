@@ -13,14 +13,8 @@
  * "Claimed" card) is stored as that reward's next reset: the last reset moment Kick showed for its
  * tier, rolled forward by a day or a week, or the claim time plus one cycle when none was seen.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame } = life;
   const ON_KEY = "kickmod:rewardsTimer";
   // { at, items: [{ name, state, until?, minutes?, claimed? }], anchors: { tier: a reset moment, ms } }
   const DATA_KEY = "kickmod:rewardTimers";
@@ -74,30 +68,42 @@
     :host { all: initial; }
     .pill {
       position: absolute; top: -5px; right: -6px; z-index: 1;
-      min-width: 14px; height: 15px; padding: 0 4px; box-sizing: border-box;
-      border-radius: 8px; border: 1px solid #0b0e11;
-      background: #24292f; color: #e6edf3;
-      font: 700 9px/13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      text-align: center; white-space: nowrap; pointer-events: none;
-      font-variant-numeric: tabular-nums;
+      min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box;
+      border-radius: 9px; border: 1px solid #41494e; box-shadow: 0 0 0 2px #101315;
+      background: #23292e; color: #eef2f4;
+      font: 650 10px/15px Onest, Inter, "Segoe UI", system-ui, sans-serif;
+      text-align: center; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
     }
-    .pill.ready { background: #53fc18; color: #0b0e11; }
+    .pill.ready { background: #53fc18; color: #0b0e0f; border-color: #53fc18; }
     .pill[hidden] { display: none; }
     .tip {
-      position: fixed; z-index: 2147483000; min-width: 210px; max-width: 280px;
-      padding: 10px 12px; border-radius: 10px; box-sizing: border-box;
-      border: 1px solid rgba(255, 255, 255, 0.1); background: #14181d; color: #f4f6f8;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-      font: 500 12px/17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      pointer-events: none; opacity: 0; transition: opacity 120ms ease;
+      position: fixed; z-index: 2147483000; width: min(310px, 100vw - 16px);
+      box-sizing: border-box; border-radius: 15px; border: 1px solid #373d42;
+      background: #101315; color: #f5f7f6; box-shadow: 0 12px 36px #0007, 0 2px 6px #0003;
+      font: 500 13px/1.45 Onest, Inter, "Segoe UI", system-ui, sans-serif;
+      padding: 0 15px; pointer-events: none; overflow-wrap: anywhere;
+      opacity: 0; transition: opacity 125ms ease;
     }
     .tip.open { opacity: 1; }
-    .tip h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #8e98a4; }
-    .row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
-    .row b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .row span { color: #8e98a4; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .row span.ready { color: #53fc18; font-weight: 700; }
-    .note { margin: 6px 0 0; color: #8e98a4; font-size: 11px; }
+    @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+    .tip h3 {
+      display: flex; align-items: center; gap: 10px; margin: 0 -15px 3px; padding: 13px 15px;
+      border-bottom: 1px solid #30363c; font-size: 15px; font-weight: 670; letter-spacing: -.015em;
+    }
+    .tip h3::before {
+      content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #83ea66;
+      background: linear-gradient(#83ea66 0 0) 6px 2px/2px 6px no-repeat, linear-gradient(#83ea66 0 0) 6px 6px/5px 2px no-repeat;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; }
+    .row + .row { border-top: 1px solid #ffffff0f; }
+    .row b { font-weight: 580; min-width: 0; }
+    .row span {
+      flex: none; max-width: 56%; padding: 3px 7px; border-radius: 6px; background: #23292e; color: #d3dae0;
+      font-size: 12px; font-weight: 580; text-align: end; font-variant-numeric: tabular-nums;
+    }
+    .row span.ready { background: #1b3929; color: #a4f6a0; }
+    .note { margin: 3px -15px 0; padding: 11px 15px; border-top: 1px solid #30363c; color: #abb5bd; font-size: 12px; }
+    h3 + .note { border: 0; margin-top: 0; }
   `;
 
   let on = true;
@@ -116,7 +122,7 @@
   let bodyObserver = null;
   let lastClaim = null; // { name, at }: the Claim button last clicked in the rewards window
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const tr = (key, vars = {}) =>
     Object.entries(vars).reduce((text, [name, value]) => text.replace(`{${name}}`, value), (TEXT[lang] || TEXT.en)[key] ?? TEXT.en[key]);
   const quietly = (work) => (...args) => {
@@ -730,6 +736,7 @@
     if (!tip) {
       return;
     }
+    tip.dir = lang === "ar" ? "rtl" : "ltr";
     const heading = document.createElement("h3");
     heading.textContent = tr("title");
     tip.replaceChildren(heading);
@@ -764,6 +771,7 @@
     renderPill(now);
     if (hovering) {
       renderTip(now);
+      placeTip();
     }
   });
 
@@ -772,7 +780,10 @@
     const width = tip.offsetWidth;
     const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, innerWidth - width - 8));
     tip.style.left = `${left}px`;
-    tip.style.top = `${rect.bottom + 8}px`;
+    const height = tip.offsetHeight;
+    const below = rect.bottom + 8;
+    const top = below + height <= innerHeight - 8 ? below : rect.top - height - 8;
+    tip.style.top = `${Math.max(8, top)}px`;
   }
 
   const showTip = quietly(() => {
@@ -806,6 +817,8 @@
     headerReady = false;
     button?.removeEventListener("mouseenter", showTip);
     button?.removeEventListener("mouseleave", hideTip);
+    button?.removeEventListener("focus", showTip);
+    button?.removeEventListener("blur", hideTip);
     button?.removeEventListener("click", onButtonClick);
     host?.remove();
     hideTip();
@@ -849,6 +862,8 @@
     button.appendChild(host);
     button.addEventListener("mouseenter", showTip);
     button.addEventListener("mouseleave", hideTip);
+    button.addEventListener("focus", showTip);
+    button.addEventListener("blur", hideTip);
     button.addEventListener("click", onButtonClick);
     // Kick's own marker on the button comes and goes: watched on the button alone
     buttonObserver = new MutationObserver((records) => {
@@ -900,6 +915,7 @@
   chrome.storage.local
     .get([ON_KEY, DATA_KEY, LANG_KEY])
     .then((stored) => {
+      if (!life.active) return;
       on = stored[ON_KEY] !== false;
       data = stored[DATA_KEY] && Array.isArray(stored[DATA_KEY].items) ? stored[DATA_KEY] : null;
       if (data && data.v !== DATA_VERSION) {
@@ -920,7 +936,7 @@
     })
     .catch(() => {});
   globalThis.KickModPageState?.onChange((blocked) => (blocked ? stop() : start()));
-  chrome.storage.onChanged.addListener(
+  life.changes(
     quietly((changes, area) => {
       if (area !== "local") {
         return;
@@ -941,4 +957,8 @@
       render();
     })
   );
-})();
+
+  life.listen(window, "resize", () => { if (hovering) placeTip(); });
+  life.listen(document, "keydown", (event) => { if (event.key === "Escape" && hovering) hideTip(); });
+  return stop;
+});

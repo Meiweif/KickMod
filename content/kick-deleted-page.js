@@ -7,14 +7,7 @@
  * still holds. Kick's own element is only hidden, never rewritten, so switching the feed off puts
  * the chat back as it was. Nothing is stored or sent.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModPageRuntime.mount(() => {
   const ENABLED = "data-km-modlog"; // set on <html> by kick-declutter.js from the popup switch
   const CHAT = "chatroom-messages";
   const BODY = "span.leading-\\[1\\.55\\]"; // a message's body, deleted or not
@@ -23,12 +16,6 @@
   const MAX_CACHED = 500;
   const NAV_CHECK_MS = 1000;
   const EMOTE = /\[emote:(\d+):([^\]]*)\]/g;
-  // first path segments on kick.com that are not channels (Home has a chat of its own)
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
 
   const cache = new Map(); // message id -> { body, signature }, oldest first
   let chat = null; // the chat list being watched
@@ -38,8 +25,7 @@
 
   // moderators and dashboard visitors already see deleted messages
   const onChatRoute = () => {
-    const first = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase() || "";
-    return location.hostname === "kick.com" && first !== "" && !NOT_CHANNELS.has(first);
+    return location.hostname === "kick.com" && !document.dispatchEvent(new Event("kickmod:channel-route", { cancelable: true }));
   };
 
   // Kick's "Thread" drawer re-uses the chat list's id: its list sits right under a titled panel
@@ -212,6 +198,12 @@
     }
   }
 
-  new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: [ENABLED] });
+  const flags = new MutationObserver(apply);
+  flags.observe(document.documentElement, { attributes: true, attributeFilter: [ENABLED] });
   apply();
-})();
+
+  return () => {
+    flags.disconnect();
+    stop();
+  };
+});

@@ -1,0 +1,42 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Cursor / local assets (not part of the extension build)
+.cursor/
+.claude/
+node_modules/
+assets/
+!website/assets/
+
+# Archives and store packages
+*.zip
+*.crx
+*.pem
+*.xpi
+.store-build/
+.build-firefox/
+.build-opera/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs and env (secrets must never be committed)
+*.log
+.env
+.env.*
+
+# Local showcase capture tooling (needs playwright + sharp)
+scripts/capture-showcase.mjs
+.showcase-profile/

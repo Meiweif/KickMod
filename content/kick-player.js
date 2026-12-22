@@ -5,15 +5,11 @@
  * buffer when it reaches far enough, and Kick's own rewind recording (kick-player-page.js) when it
  * does not or when the player pulls back to live.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } = life;
   const SETTING_KEY = "kickmod:playerControls";
+  const CATCH_UP_KEY = "kickmod:catchUpLive";
+  const DELAY_KEY = "kickmod:catchDelay";
   const LANG_KEY = "kickmod:lang";
   const HOST_ATTR = "data-kickmod-player";
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -35,7 +31,7 @@
   let frame = 0;
   let holdTimers = [];
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const findVideo = () => document.getElementById("video-player") || document.querySelector("video");
   const isLive = (video) => video.duration === Infinity;
 
@@ -49,6 +45,95 @@
     }
     const last = buffered.length - 1;
     return last < 0 ? null : { start: buffered.start(last), end: buffered.end(last) };
+  }
+
+  // The live edge is an estimate, not the timestamp at the broadcaster.
+  // Sample the low point across a segment cycle rather than speeding up at
+  // every chunk arrival. Never spend the last second of playable media.
+  let catchUp = false;
+  let delay = "auto";
+  let liveSession = null;
+
+  function releaseRate(session) {
+    const { video, rate } = session;
+    if (rate && Math.abs(video.playbackRate - rate) < .001) video.playbackRate = 1;
+    session.rate = 0;
+    session.samples.length = 0;
+  }
+
+  function stopCatchUp() {
+    if (!liveSession) return;
+    clearInterval(liveSession.timer);
+    releaseRate(liveSession);
+    liveSession = null;
+  }
+
+  function recoverBuffer(session) {
+    releaseRate(session);
+    // Kick briefly replaces the buffer on a seek. Wait for healthy samples
+    // without treating the player's own seek as a network stall.
+    if (performance.now() < session.seekUntil) return;
+    session.recoverUntil = performance.now() + 8000;
+    session.unstableUntil = performance.now() + 30000;
+  }
+
+  function sampleLive() {
+    const session = liveSession;
+    const { video, samples } = session;
+    if (!alive() || !video.isConnected || session.path !== location.pathname || restricted()) {
+      stopCatchUp();
+      return;
+    }
+    // Let manual rate controls (including Kick's) own the rate until reset.
+    if (session.manual || boosted || Math.abs(video.playbackRate - (session.rate || 1)) > .001) {
+      session.rate = 0;
+      samples.length = 0;
+      return;
+    }
+    const now = performance.now();
+    if (!isLive(video) || video.paused || video.ended || video.seeking || now < session.recoverUntil) {
+      releaseRate(session);
+      return;
+    }
+    const range = bufferedRange(video);
+    const pos = video.currentTime;
+    const ahead = range && range.start <= pos ? range.end - pos : 0;
+    if (!Number.isFinite(ahead) || ahead < 1 || video.readyState < 3) {
+      recoverBuffer(session);
+      return;
+    }
+    const seekable = video.seekable;
+    const edge = seekable.length ? seekable.end(seekable.length - 1) : 0;
+    // Some live MediaSource streams report an unbounded seekable range.
+    const lag = edge > range.end && edge < range.end + 30 ? edge - pos : ahead;
+    const fragile = now < session.unstableUntil;
+    const target = delay === "auto" ? (fragile || video.readyState < 4 ? 1.5 : 1.15) : Number(delay);
+    const reserve = fragile ? 2.5 : 1.05;
+    const margin = Math.min(lag - target, ahead - reserve);
+    samples.push(margin);
+    if (samples.length > 6) samples.shift();
+    const excess = Math.min(...samples);
+    if (excess <= .08) {
+      releaseRate(session);
+      return;
+    }
+    if (samples.length < 6 || (!session.rate && excess < .35)) return;
+    const desired = 1 + Math.min(fragile ? .05 : .18, excess * .06);
+    const rate = Math.round(Math.min(desired, (session.rate || 1) + .02) * 100) / 100;
+    if (rate !== session.rate) {
+      video.playbackRate = rate;
+      session.rate = rate;
+    }
+  }
+
+  function syncCatchUp() {
+    const video = catchUp && onChannelPage() && !restricted() &&
+      !/\/(?:videos?|clips?)(?:\/|$)/i.test(location.pathname) ? findVideo() : null;
+    if (liveSession?.video === video && liveSession.path === location.pathname) return;
+    stopCatchUp();
+    if (!video) return;
+    liveSession = { video, path: location.pathname, samples: [], rate: 0, manual: false,
+      seekUntil: 0, recoverUntil: 0, unstableUntil: 0, timer: setInterval(sampleLive, 400) };
   }
 
   // a faster speed eats the buffer faster, so it has to let go a little earlier
@@ -86,6 +171,10 @@
     const video = findVideo();
     if (!video) {
       return;
+    }
+    if (liveSession?.video === video) {
+      releaseRate(liveSession);
+      liveSession.manual = true;
     }
     stopWatching();
     video.playbackRate = rate;
@@ -130,6 +219,7 @@
     }
     stopHolding();
     const now = video.currentTime;
+    if (liveSession?.video === video) liveSession.seekUntil = performance.now() + 1500;
     if (!isLive(video)) {
       const end = Math.max(video.duration - BACK_MARGIN_S, 0);
       // Kick's rewind recording stops short of live: stepping past it returns to the stream
@@ -193,13 +283,20 @@
     .rate { min-width: 50px; padding: 0 6px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .menu {
       position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-      background: rgba(27,32,38,0.92); border: 1px solid rgba(255,255,255,0.10); border-top-color: rgba(255,255,255,0.18);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.45); backdrop-filter: saturate(140%) blur(16px);
+      z-index: 5; display: flex; flex-direction: column; padding: 6px; border-radius: 16px;
+      background: var(--color-media-bg-default, rgba(9,11,15,.8)); border: 1px solid #ffffff14;
+      box-shadow: 0 10px 30px -10px rgb(0 0 0 / 60%); backdrop-filter: blur(16px);
+      font: 600 14px/20px Inter, "Inter Fallback", system-ui, sans-serif;
     }
-    .menu { z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 12px; }
     .menu[hidden] { display: none; }
-    .menu button { min-width: 68px; height: 28px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .menu button[aria-checked="true"] { color: #53fc18; background: rgba(83,252,24,0.10); }
+    .menu button {
+      min-width: 100px; height: 36px; border-radius: 12px; font-variant-numeric: tabular-nums;
+      color: var(--color-media-fg-default, #f5f7f6);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .menu button:hover { background: rgb(255 255 255 / 10%); }
+    }
+    .menu button[aria-checked="true"] { color: #53fc18; background: rgb(255 255 255 / 8%); }
   `;
 
   function createControls() {
@@ -280,6 +377,15 @@
 
   const hosts = () => [...document.querySelectorAll(`[${HOST_ATTR}]`)];
 
+  // Pointer activation leaves a button focused, so the browser sends its next
+  // Space back as a click. Release only that focus and let Kick handle playback.
+  // Keyboard activation (detail 0), sliders, menus and text fields keep focus.
+  function releasePointerFocus(event) {
+    if (!event.detail || !event.target.closest?.(".z-controls")?.querySelector(FULLSCREEN)) return;
+    const button = event.composedPath().find((node) => node instanceof HTMLButtonElement);
+    if (button && !button.closest('[role="menu"]')) button.blur();
+  }
+
   function showRate() {
     const rate = findVideo()?.playbackRate || 1;
     const label = `${rate.toFixed(2)}x`;
@@ -309,16 +415,8 @@
   }
 
   const FULLSCREEN = '[data-testid="video-player-fullscreen"]';
-  // first path segments on kick.com that are not channels (Home has a player of its own)
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
-  const onChannelPage = () => {
-    const first = location.pathname.split("/")[1]?.toLowerCase() || "";
-    return first !== "" && !NOT_CHANNELS.has(first);
-  };
+  // Home has a player of its own. Only add the controls on channel pages.
+  const onChannelPage = () => Boolean(KickModRoutes.channel());
   const controlBar = () => (onChannelPage() ? document.querySelector(FULLSCREEN)?.closest(".z-controls") : null);
 
   /**
@@ -372,6 +470,7 @@
       shutdown();
       return;
     }
+    syncCatchUp();
     const bar = enabled ? controlBar() : null;
     hosts().forEach((host) => {
       if (host.parentElement !== bar) {
@@ -410,14 +509,18 @@
   }
 
   function shutdown() {
+    stopCatchUp();
     document.removeEventListener("pointerdown", onPressOutside, true);
+    document.removeEventListener("click", releasePointerFocus, true);
     stopHolding();
     observer.disconnect();
     resizes.disconnect();
     observed = [];
     cancelAnimationFrame(frame);
     frame = 0;
-    backToNormal();
+    // Leave playback speeds chosen outside KickMod alone on teardown.
+    if (life.active || boosted) backToNormal();
+    else stopWatching();
     hosts().forEach((host) => host.remove());
   }
 
@@ -429,27 +532,39 @@
     if (!loaded || restricted() || !alive()) {
       return;
     }
-    document.addEventListener("pointerdown", onPressOutside, true);
+    life.listen(document, "pointerdown", onPressOutside, true);
+    life.listen(document, "click", releasePointerFocus, true);
     observer.observe(document.documentElement, { childList: true, subtree: true });
     sync();
   }
 
   globalThis.KickModPageState?.onChange((blocked) => (blocked ? shutdown() : resume()));
 
-  document.addEventListener("pointerdown", onPressOutside, true);
+  life.listen(document, "pointerdown", onPressOutside, true);
+  life.listen(document, "click", releasePointerFocus, true);
   // media events do not bubble: listen on the way down
-  document.addEventListener("ratechange", showRate, true);
-  document.addEventListener(
+  life.listen(document, "ratechange", showRate, true);
+  for (const event of ["pause", "seeking", "emptied", "durationchange"]) {
+    life.listen(document, event, ({ target }) => {
+      if (liveSession?.video !== target) return;
+      if (event === "durationchange" && isLive(target)) return;
+      releaseRate(liveSession);
+      if (event === "seeking") liveSession.seekUntil = performance.now() + 1500;
+      if (event === "emptied") liveSession.manual = false;
+    }, true);
+  }
+  life.listen(document,
     "waiting",
     (event) => {
       // a seek also "waits" for a moment; only a real stall should stop the faster speed
+      if (event.target === liveSession?.video && !event.target.seeking) recoverBuffer(liveSession);
       if (event.target === boosted && isLive(boosted) && !boosted.seeking) {
         backToNormal();
       }
     },
     true
   );
-  document.addEventListener(
+  life.listen(document,
     "emptied",
     (event) => {
       if (event.target === boosted) {
@@ -460,9 +575,18 @@
     true
   );
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
+    }
+    if (changes[CATCH_UP_KEY] || changes[DELAY_KEY]) {
+      if (changes[CATCH_UP_KEY]) catchUp = changes[CATCH_UP_KEY].newValue === true;
+      if (changes[DELAY_KEY]) {
+        const value = changes[DELAY_KEY].newValue;
+        delay = KickModFeatures.liveDelays.includes(value) ? value : "auto";
+      }
+      stopCatchUp();
+      if (loaded) syncCatchUp();
     }
     if (changes[SETTING_KEY]) {
       enabled = changes[SETTING_KEY].newValue !== false;
@@ -480,13 +604,17 @@
   });
 
   chrome.storage.local
-    .get([SETTING_KEY, LANG_KEY])
+    .get([SETTING_KEY, LANG_KEY, CATCH_UP_KEY, DELAY_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[SETTING_KEY] !== false;
+      catchUp = data[CATCH_UP_KEY] === true;
+      if (KickModFeatures.liveDelays.includes(data[DELAY_KEY])) delay = data[DELAY_KEY];
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {})
     .finally(() => {
+      if (!life.active) return;
       loaded = true;
       if (restricted()) {
         shutdown();
@@ -495,4 +623,6 @@
         sync();
       }
     });
-})();
+
+  return shutdown;
+});

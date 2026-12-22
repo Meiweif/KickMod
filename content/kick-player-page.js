@@ -3,14 +3,7 @@
  * recording, which Kick's timeline switches to; this calls that timeline's own handler when
  * kick-player.js asks. It reads the player's position and nothing else.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModPageRuntime.mount(({ listen }) => {
   const REQUEST = "kickmod:kick-rewind";
   const TIMELINE = '[aria-label="Current video time"], [class~="group/seekbar"]';
 
@@ -30,7 +23,7 @@
   }
 
   // cancelling the event tells the asking script that Kick took the request
-  document.addEventListener(REQUEST, (event) => {
+  listen(document, REQUEST, (event) => {
     let request;
     try {
       request = JSON.parse(event.detail);
@@ -49,4 +42,4 @@
     bar.handleSeekbarClick(Math.max(0, Math.round(bar.durationInMs - behind * 1000)));
     event.preventDefault();
   });
-})();
+});

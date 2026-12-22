@@ -14,18 +14,12 @@
  *   - switched off (button, settings, page restricted, extension reloaded) the graph is not torn
  *     down but bypassed: the video plays straight to the speakers through the same context.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } = life;
   if (window.top !== window || globalThis.__kickmodCompressor) {
     return;
   }
-  globalThis.__kickmodCompressor = true;
+  life.provide("__kickmodCompressor", true);
 
   const SETTING_KEY = "kickmod:audioCompressor";
   const LANG_KEY = "kickmod:lang";
@@ -34,127 +28,38 @@
   // Kick's "LIVE" badge in the left group: a button with the "Online" dot
   const LIVE_ICON = 'svg[data-ds-icon="Online"]';
   const GREEN = "#53fc18";
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
-  // a gentle broadcast-style setting: quiet speech up, sudden peaks down, then a little makeup gain
-  const SETTINGS = { threshold: -28, knee: 24, ratio: 5, attack: 0.006, release: 0.25 };
-  const MAKEUP = 1.35;
 
   let featureOn = false; // the settings switch: the button exists
   let active = false; // the button: compression is running (this tab only)
   let lang = "en";
-  let ctx = null;
-  const graphs = new Map(); // video -> { source, compressor, makeup }
+  const audio = globalThis.KickModAudio;
+  let compressedVideo = null;
   let observer = null;
   let frame = 0;
   let aliveTimer = 0;
   let stopped = false;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const text = (key) => KickModText.get(lang, key);
   const compressing = () => featureOn && active && !stopped;
   const findVideo = () => document.getElementById("video-player") || document.querySelector("video");
 
   function onChannelPage() {
-    const first = location.pathname.split("/")[1]?.toLowerCase() || "";
-    return first !== "" && !NOT_CHANNELS.has(first);
+    return Boolean(KickModRoutes.channel());
   }
 
   // ---------------------------------------------------------------- audio
 
-  /** Whether the video's audio can be read: through Media Source, a blob, or this origin. */
-  function readable(video) {
-    if (video.srcObject) {
-      return true; // MediaSourceHandle / MediaSource / MediaStream: data the page itself fed in
-    }
-    const src = video.currentSrc || video.src;
-    if (!src) {
-      return false; // nothing loaded yet: ask again later
-    }
-    if (src.startsWith("blob:")) {
-      return true;
-    }
-    try {
-      return new URL(src, location.href).origin === location.origin;
-    } catch {
-      return false;
-    }
-  }
-
-  function route(graph, on) {
-    const { source, compressor, makeup } = graph;
-    try {
-      source.disconnect();
-      compressor.disconnect();
-      makeup.disconnect();
-      if (on) {
-        source.connect(compressor);
-        compressor.connect(makeup);
-        makeup.connect(ctx.destination);
-      } else {
-        source.connect(ctx.destination); // bypass: never silent
-      }
-    } catch {
-      /* a closed context: nothing to route */
-    }
-  }
-
-  /** Route the video through the compressor; only from a user gesture the first time. */
-  function attach(video, fromGesture) {
-    if (!video || !readable(video)) {
-      return false;
-    }
-    if (!ctx) {
-      if (!fromGesture) {
-        return false;
-      }
-      try {
-        ctx = new AudioContext({ latencyHint: "playback" });
-      } catch {
-        return false;
-      }
-      ctx.addEventListener("statechange", () => {
-        if (ctx.state !== "running" && ctx.state !== "closed") {
-          waitForGesture(); // the browser paused it: resume on the next click or key
-        }
-      });
-    }
-    if (ctx.state !== "running") {
-      ctx.resume().catch(() => {});
-    }
-    let graph = graphs.get(video);
-    if (!graph) {
-      try {
-        const source = ctx.createMediaElementSource(video);
-        const compressor = ctx.createDynamicsCompressor();
-        Object.entries(SETTINGS).forEach(([name, value]) => {
-          compressor[name].value = value;
-        });
-        const makeup = ctx.createGain();
-        makeup.gain.value = MAKEUP;
-        graph = { source, compressor, makeup };
-        graphs.set(video, graph);
-      } catch {
-        return false; // already routed by someone else: leave it as it is
-      }
-    }
-    route(graph, compressing());
-    return true;
-  }
-
   function applyRouting() {
-    graphs.forEach((graph, video) => {
-      if (!video.isConnected && !compressing()) {
-        graphs.delete(video);
-      }
-      route(graph, compressing());
-    });
-    if (compressing() && ctx) {
-      attach(findVideo(), false); // a new <video> after navigation: the context already runs
-      if (ctx.state !== "running") {
+    const video = compressing() && onChannelPage() ? findVideo() : null;
+    if (compressedVideo && compressedVideo !== video) {
+      audio.compress(compressedVideo, false);
+      compressedVideo = null;
+    }
+    if (video && !compressedVideo && audio.readable(video)) {
+      if (audio.compress(video, true)) {
+        compressedVideo = video;
+      } else {
         waitForGesture();
       }
     }
@@ -168,11 +73,8 @@
     if (stopped || !alive()) {
       return;
     }
-    if (ctx && ctx.state !== "running") {
-      ctx.resume().catch(() => {});
-    }
     if (compressing()) {
-      attach(findVideo(), true);
+      applyRouting();
       render();
     }
   }
@@ -182,8 +84,8 @@
       return;
     }
     waiting = true;
-    document.addEventListener("pointerdown", onGesture, true);
-    document.addEventListener("keydown", onGesture, true);
+    life.listen(document, "pointerdown", onGesture, true);
+    life.listen(document, "keydown", onGesture, true);
   }
 
   // ---------------------------------------------------------------- the button
@@ -254,15 +156,12 @@
     button.addEventListener("blur", hide);
     button.addEventListener("click", () => {
       const video = findVideo();
-      if (video && !readable(video) && !graphs.has(video)) {
+      if (video && !audio.readable(video)) {
         render();
         show();
         return; // can't be compressed: the audio stays exactly as it is
       }
       active = !active; // this tab only: the stored switch is the settings' alone
-      if (compressing()) {
-        attach(video, true); // inside the click: the context may start here
-      }
       applyRouting();
       render();
       show();
@@ -283,7 +182,7 @@
 
   function render() {
     const video = findVideo();
-    const blocked = Boolean(video) && !graphs.has(video) && Boolean(video.currentSrc || video.src || video.srcObject) && !readable(video);
+    const blocked = Boolean(video) && Boolean(video.currentSrc || video.src || video.srcObject) && !audio.readable(video);
     hosts().forEach((host) => {
       const button = host.shadowRoot.querySelector("button");
       const on = compressing() && !blocked;
@@ -348,14 +247,9 @@
       }
       render();
     }
-    if (compressing()) {
-      const video = findVideo();
-      if (!ctx) {
-        waitForGesture(); // no context yet: the next click or key makes one
-      } else if (video && !graphs.has(video)) {
-        attach(video, false);
-        render();
-      }
+    if (compressing() && (compressedVideo !== findVideo() || !onChannelPage())) {
+      applyRouting();
+      render();
     }
   }
 
@@ -396,15 +290,12 @@
     observer = new MutationObserver(schedule);
     observer.observe(document.documentElement, { childList: true, subtree: true });
     applyRouting();
-    if (compressing() && !ctx) {
-      waitForGesture(); // switched on earlier: start with the first click or key on the page
-    }
     sync();
   }
 
   globalThis.KickModPageState?.onChange((blocked) => (blocked ? stop() : start()));
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -431,7 +322,7 @@
   }, 2000);
 
   // the source of the video changes (another stream, Kick's recording): see if it can be read now
-  document.addEventListener("loadedmetadata", () => {
+  life.listen(document, "loadedmetadata", () => {
     if (!stopped) {
       schedule();
       render();
@@ -441,9 +332,12 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       featureOn = data[SETTING_KEY] === true;
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {})
-    .finally(start);
-})();
+    .finally(() => life.active && start());
+
+  return shutdown;
+});

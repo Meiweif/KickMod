@@ -2,6 +2,7 @@
 // The settings rows themselves keep their words in options-i18n.js and options.js.
 const KICKMOD_SHELL_TEXT = {
   en: {
+    settingsTitle: "KickMod settings",
     pageTitle: "KickMod — Settings",
     navHome: "Home",
     leadHome: "Your KickMod at a glance: version, links and your settings backup.",
@@ -26,6 +27,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "Every KickMod release, newest first.",
     cl_added: "Added",
     cl_fixed: "Fixed",
+    cl_improved: "Improved",
+    cl_removed: "Removed",
     cl_changed: "Changed",
     cl_latest: "Latest",
     navChat: "Chat",
@@ -61,6 +64,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "Command Auto-Responder"
   },
   ru: {
+    settingsTitle: "Настройки KickMod",
     pageTitle: "KickMod — Настройки",
     navHome: "Главная",
     leadHome: "KickMod с первого взгляда: версия, ссылки и резервная копия настроек.",
@@ -85,6 +89,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "Все версии KickMod, начиная с новой.",
     cl_added: "Что нового",
     cl_fixed: "Исправления ошибок",
+    cl_improved: "Улучшено",
+    cl_removed: "Удалено",
     cl_changed: "Улучшения",
     cl_latest: "Новая",
     navChat: "Чат",
@@ -120,6 +126,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "Автоответчик на команды"
   },
   tr: {
+    settingsTitle: "KickMod ayarları",
     pageTitle: "KickMod — Ayarlar",
     navHome: "Ana sayfa",
     leadHome: "KickMod'a hızlı bakış: sürüm, bağlantılar ve ayar yedeğiniz.",
@@ -144,6 +151,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "Tüm KickMod sürümleri, en yenisi önce.",
     cl_added: "Eklendi",
     cl_fixed: "Düzeltildi",
+    cl_improved: "İyileştirildi",
+    cl_removed: "Kaldırıldı",
     cl_changed: "Değişti",
     cl_latest: "En yeni",
     navChat: "Sohbet",
@@ -179,6 +188,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "Komut Otomatik Yanıtlayıcı"
   },
   zh: {
+    settingsTitle: "KickMod 设置",
     pageTitle: "KickMod — 设置",
     navHome: "主页",
     leadHome: "KickMod 一览：版本、链接和设置备份。",
@@ -203,6 +213,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "KickMod 的每个版本，最新的在前。",
     cl_added: "新增",
     cl_fixed: "修复",
+    cl_improved: "改进",
+    cl_removed: "移除",
     cl_changed: "变更",
     cl_latest: "最新",
     navChat: "聊天",
@@ -238,6 +250,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "命令自动回复"
   },
   ja: {
+    settingsTitle: "KickMod の設定",
     pageTitle: "KickMod — 設定",
     navHome: "ホーム",
     leadHome: "KickMod の概要：バージョン、リンク、設定のバックアップ。",
@@ -262,6 +275,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "KickMod のすべてのリリース（新しい順）。",
     cl_added: "追加",
     cl_fixed: "修正",
+    cl_improved: "改善",
+    cl_removed: "削除",
     cl_changed: "変更",
     cl_latest: "最新",
     navChat: "チャット",
@@ -297,6 +312,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "コマンド自動応答"
   },
   es: {
+    settingsTitle: "Ajustes de KickMod",
     pageTitle: "KickMod — Ajustes",
     navHome: "Inicio",
     leadHome: "Tu KickMod de un vistazo: versión, enlaces y copia de seguridad de ajustes.",
@@ -321,6 +337,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "Todas las versiones de KickMod, de la más reciente a la más antigua.",
     cl_added: "Añadido",
     cl_fixed: "Corregido",
+    cl_improved: "Mejoras",
+    cl_removed: "Eliminado",
     cl_changed: "Cambiado",
     cl_latest: "Última",
     navChat: "Chat",
@@ -356,6 +374,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "Respuesta automática a comandos"
   },
   ar: {
+    settingsTitle: "إعدادات KickMod",
     pageTitle: "KickMod — الإعدادات",
     navHome: "الرئيسية",
     leadHome: "نظرة سريعة على KickMod: الإصدار والروابط والنسخة الاحتياطية للإعدادات.",
@@ -380,6 +399,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "كل إصدارات KickMod، الأحدث أولًا.",
     cl_added: "أُضيف",
     cl_fixed: "أُصلح",
+    cl_improved: "تحسينات",
+    cl_removed: "تمت الإزالة",
     cl_changed: "تغيّر",
     cl_latest: "الأحدث",
     navChat: "الدردشة",
@@ -415,6 +436,7 @@ const KICKMOD_SHELL_TEXT = {
     sub_mod_responder: "الرد التلقائي على الأوامر"
   },
   pl: {
+    settingsTitle: "Ustawienia KickMod",
     pageTitle: "KickMod — Ustawienia",
     navHome: "Start",
     leadHome: "KickMod w skrócie: wersja, linki i kopia zapasowa ustawień.",
@@ -439,6 +461,8 @@ const KICKMOD_SHELL_TEXT = {
     leadChangelog: "Wszystkie wydania KickMod, od najnowszego.",
     cl_added: "Dodano",
     cl_fixed: "Naprawiono",
+    cl_improved: "Ulepszenia",
+    cl_removed: "Usunięto",
     cl_changed: "Zmieniono",
     cl_latest: "Najnowsza",
     navChat: "Czat",

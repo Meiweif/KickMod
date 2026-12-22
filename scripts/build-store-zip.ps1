@@ -1,9 +1,11 @@
-# Build the clean store ZIP (Chrome, Edge, Opera): forward slashes, extension files only.
+# Build the shared Chrome and Edge ZIP with forward slashes and extension files only.
 # Never included: website/, scripts/, docs/, *.md and other dev files.
+param([string]$OutputDirectory)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $version = (Get-Content -Raw -LiteralPath (Join-Path $root "manifest.json") | ConvertFrom-Json).version
-$out = Join-Path $root "KickMod-v$version.zip"
+if (!$OutputDirectory) { $OutputDirectory = $root }
+$out = Join-Path $OutputDirectory "KickMod-v$version.zip"
 
 # every file in the extension's own folders, so a new one is never left out
 $folders = "_locales", "background", "content", "icons", "lib", "pages", "popup"
@@ -17,9 +19,7 @@ import zipfile, os, sys
 root = sys.argv[1]
 out = sys.argv[2]
 files = sys.argv[3:]
-if os.path.exists(out):
-    os.remove(out)
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
+with zipfile.ZipFile(out, 'x', zipfile.ZIP_DEFLATED) as zf:
     for rel in files:
         path = os.path.join(root, *rel.split('/'))
         if not os.path.isfile(path):

@@ -15,18 +15,12 @@
  *    less the time left. Counting goes on from there.
  * Stored under kickmod:dropsWatch.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = life;
   if (globalThis.__kickmodDropsTracker || !globalThis.KickModHoverCard) {
     return;
   }
-  globalThis.__kickmodDropsTracker = true;
+  life.provide("__kickmodDropsTracker", true);
 
   const ON_KEY = "kickmod:dropsTracker";
   const WATCH_KEY = "kickmod:dropsWatch"; // { [campaignId]: { min, last, ends, synced? } }
@@ -43,11 +37,6 @@
   const CDN = "https://ext.cdn.kick.com/";
   const DROPS_PAGE = "https://kick.com/rewards-hub/drops";
 
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
 
   const TEXT = {
     en: {
@@ -117,31 +106,22 @@
   };
 
   const STYLE = `
-    .camp { padding: 10px; border-radius: 10px; }
-    .camp + .camp { border-top: 1px solid #24272c; border-radius: 0 0 10px 10px; }
-    .camp.now { background: rgba(83,252,24,.06); }
-    .ctop { display: flex; gap: 10px; align-items: center; }
-    .logo { flex: none; width: 34px; height: 34px; border-radius: 8px; object-fit: cover; background: #24272c; }
-    .cname { min-width: 0; flex: 1; }
-    .cname b { display: block; overflow: hidden; color: #fff; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-    .cname small { display: block; overflow: hidden; color: #8b9199; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-    .chip.synced { background: rgba(83,252,24,.08); color: #9be77a; }
-    .reward { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
-    .rimg { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: contain; background: #0f1113; border: 1px solid #24272c; }
+    .camp.now { border-color: #315343; background: #16231f; }
+    .logo, .rimg { flex: none; width: 40px; height: 40px; border-radius: 9px; object-fit: cover; background: #101315; }
+    .chip.synced { color: #b7dfd1; background: #21372f; }
+    .reward { display: flex; gap: 11px; align-items: center; padding-top: 12px; }
+    .chips + .reward { margin-top: 12px; border-top: 1px solid #ffffff14; }
+    .rimg { width: 46px; height: 46px; object-fit: contain; border: 1px solid #ffffff12; }
     .rbody { min-width: 0; flex: 1; }
-    .rline { display: flex; gap: 6px; align-items: baseline; justify-content: space-between; }
-    .rname {
-      overflow: hidden; font-weight: 600; line-height: 16px;
-      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-    }
-    .state { flex: none; font-size: 11px; font-weight: 700; color: #8b9199; }
-    .state.progress { color: #e8eaed; }
-    .state.claimable { color: #53fc18; }
-    .state.locked { color: #6b7077; }
-    .bar { height: 6px; margin: 4px 0 2px; border-radius: 9999px; background: #2a2e34; overflow: hidden; }
-    .fill { height: 100%; border-radius: inherit; background: #53fc18; transition: width .3s ease; }
-    .fill.locked { background: #4a4f57; }
-    .mins { color: #8b9199; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .rline { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; justify-content: space-between; }
+    .rname { font-weight: 610; line-height: 1.35; }
+    .state, .mins { font-size: 12px; color: var(--muted); }
+    .state { font-weight: 600; }
+    .state.progress { color: #e4e9ec; }
+    .state.claimable { color: var(--green); }
+    .bar { height: 5px; margin: 7px 0 4px; border-radius: 5px; background: #383f44; overflow: hidden; }
+    .fill { height: 100%; border-radius: inherit; background: #53fc18; }
+    .fill.locked { background: #606b73; }
   `;
 
   let enabled = true;
@@ -153,7 +133,7 @@
   let loading = null;
   let channelInfo = null; // { slug, live, category, at }
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const tr = (key, vars) =>
     String((TEXT[lang] || TEXT.en)[key] ?? TEXT.en[key]).replace(/\{(\w+)\}/g, (_, name) => vars?.[name] ?? "");
   const resolveLang = (code) => {
@@ -211,7 +191,7 @@
     }
     const parts = location.pathname.split("/").filter(Boolean);
     // a live stream is the channel's own page: /slug (VODs and clips do not count for drops)
-    if (parts.length !== 1 || NOT_CHANNELS.has(parts[0].toLowerCase())) {
+    if (parts.length !== 1 || !KickModRoutes.valid(parts[0])) {
       return "";
     }
     return parts[0].toLowerCase();
@@ -429,6 +409,7 @@
     line.append(make("span", "mins", tr("min", { a: got, b: reward.minutes })), make("span", `state ${state}`, tr(state)));
     const bar = make("div", "bar");
     bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-label", reward.name);
     bar.setAttribute("aria-valuemin", "0");
     bar.setAttribute("aria-valuemax", String(need));
     bar.setAttribute("aria-valuenow", String(got));
@@ -564,13 +545,14 @@
   chrome.storage.local
     .get([ON_KEY, WATCH_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[ON_KEY] !== false;
       watch = data[WATCH_KEY] && typeof data[WATCH_KEY] === "object" ? data[WATCH_KEY] : {};
       lang = resolveLang(data[LANG_KEY] || navigator.language);
       watchPage(enabled && !restricted());
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
@@ -592,4 +574,10 @@
       redraw();
     }
   });
-})();
+
+  return () => {
+    enabled = false;
+    watchPage(false);
+    hover.close();
+  };
+});

@@ -12,14 +12,7 @@
  * "message" only) as a "kickmod:ban-result" event: the bulk ban / unban tool (kick-bulk-mod.js)
  * sends Kick's own /ban and /unban chat commands and counts a user as done only on Kick's answer.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModPageRuntime.mount(({ listen, signal }) => {
   // both set by kick-timeout.js
   const SETTING_ATTR = "data-km-quick-timeout";
   const REASON_ATTR = "data-km-ban-reason";
@@ -38,7 +31,8 @@
 
   const BAN_HOSTS = new Set(["kick.com", "dashboard.kick.com"]);
 
-  let armed = null; // { minutes, until }
+  let armed = null; // { minutes, until } for an ordinary hourglass click
+  const pendingSteps = new Map();
 
   function chosenMinutes() {
     const value = Number(document.documentElement.getAttribute(SETTING_ATTR));
@@ -54,12 +48,27 @@
     return TIMEOUT_LABELS.has(button.getAttribute("aria-label")) || row.querySelectorAll(":scope > button")[1] === button;
   }
 
-  document.addEventListener(
+  listen(document,
     "click",
     (event) => {
       const button = event.target.closest?.("button");
-      const minutes = chosenMinutes();
-      armed = button && minutes && !button.disabled && isHourglass(button) ? { minutes, until: Date.now() + ARMED_MS } : null;
+      armed = null;
+      if (!button || button.disabled || !isHourglass(button)) return;
+      // Kick may issue the request after the pointer's own click has fired.
+      // Keep that one-shot override separate from ordinary hourglass clicks.
+      const step = Number(button.dataset.kmMinutes);
+      const target = button.dataset.kmTarget;
+      if (target && Number.isInteger(step) && step >= 1 && step <= MAX_MINUTES) {
+        const request = { minutes: step, path: location.pathname, until: Date.now() + ARMED_MS };
+        clearTimeout(pendingSteps.get(target)?.timer);
+        pendingSteps.set(target, request);
+        request.timer = setTimeout(() => {
+          if (pendingSteps.get(target) === request) pendingSteps.delete(target);
+        }, ARMED_MS);
+      } else {
+        const minutes = chosenMinutes();
+        if (minutes) armed = { minutes, until: Date.now() + ARMED_MS };
+      }
     },
     true
   );
@@ -109,10 +118,19 @@
     } else {
       let changed = false;
       // only the exact timeout the hourglass icon makes gets the popup's duration
-      if (armed && Date.now() <= armed.until && body.permanent === false && Number(body.duration) === KICK_MINUTES) {
-        body.duration = armed.minutes;
-        armed = null; // one click, one request
-        changed = true;
+      if (body.permanent === false && Number(body.duration) === KICK_MINUTES) {
+        const target = body.banned_username.toLowerCase();
+        const step = pendingSteps.get(target);
+        if (step && step.path === location.pathname && Date.now() <= step.until) {
+          body.duration = step.minutes;
+          clearTimeout(step.timer);
+          pendingSteps.delete(target);
+          changed = true;
+        } else if (armed && Date.now() <= armed.until) {
+          body.duration = armed.minutes;
+          armed = null;
+          changed = true;
+        }
       }
       const reason = document.documentElement.getAttribute(TIMEOUT_REASON_ATTR);
       // a reason typed by the moderator always wins
@@ -144,12 +162,14 @@
   }
 
   function report(request, status, message) {
+    if (signal.aborted) return;
     const detail = JSON.stringify({ ...request, status, ok: status >= 200 && status < 300, message: String(message || "").slice(0, 300), at: Date.now() });
     document.dispatchEvent(new CustomEvent(RESULT_EVENT, { detail }));
   }
 
   const originalFetch = window.fetch;
-  window.fetch = function kickmodFetch(input, init) {
+  function kickmodFetch(input, init) {
+    if (signal.aborted) return originalFetch.apply(this, arguments);
     let options = init;
     let request = null;
     try {
@@ -175,5 +195,12 @@
         .catch(() => report(request, 0, "network error"));
     }
     return pending;
+  }
+  window.fetch = kickmodFetch;
+
+  return () => {
+    pendingSteps.forEach((step) => clearTimeout(step.timer));
+    pendingSteps.clear();
+    if (window.fetch === kickmodFetch) window.fetch = originalFetch;
   };
-})();
+});

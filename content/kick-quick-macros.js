@@ -10,18 +10,12 @@
  * Kick's input is a Lexical editor, which undoes edits made to its nodes directly. So text goes in
  * the way a keyboard would put it there (focus, select, insertText), with a paste as the fallback.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = life;
   if (globalThis.__kickmodQuickMacros) {
     return;
   }
-  globalThis.__kickmodQuickMacros = true;
+  life.provide("__kickmodQuickMacros", true);
 
   const SETTING_KEY = "kickmod:quickButtons";
   const PRESETS_KEY = "kickmod:quickPresets";
@@ -29,7 +23,6 @@
   const HOST_ATTR = "data-kickmod-quick";
   const LAYER_ATTR = "data-kickmod-quick-menu";
   const CHATROOM = "#channel-chatroom";
-  const CHAT_PARTS = "#chatroom-messages, #chat-input-wrapper";
   const WRAPPER = "#chat-input-wrapper";
   const EDITOR = '[data-lexical-editor="true"][contenteditable="true"]';
   const SEND_BUTTON = "#send-message-button";
@@ -115,7 +108,7 @@
     .status:empty { display: none; }
   `;
 
-  let enabled = true;
+  let enabled = false;
   let presets = [];
   let lang = "en";
   let ui = null; // { host, wrap, trigger, menu, list, status }
@@ -127,7 +120,7 @@
   let mounted = null; // { row, title, anchor, href }: the header the icon sits in, and for which chat
   let busy = false;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const t = (key) => (TEXT[lang] || TEXT.en)[key] || TEXT.en[key];
   const resolveLang = (code) => {
@@ -167,11 +160,6 @@
   // address, a Mod View link to this channel, or the moderation controls Kick puts on chat rows
   // only for people who can moderate. No cookies, no tokens, no requests.
   const MOD_ACTIONS = '#chatroom-messages [style*="--chatroom-mod-actions-display"]';
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard", "subscriptions",
-    "transactions", "clips", "videos", "auth", "login", "signup", "wallet", "drops", "rewards-hub", "events", "about", "help",
-    "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
   const runs = new Set(); // channels where a role was seen this visit; Kick's markers come and go as chat scrolls
   // After an in-app switch Kick keeps the last channel's chat in the page, hidden, moderation
   // controls and all. Whatever was there at the switch belonged to the channel left behind, so it
@@ -181,20 +169,13 @@
 
   // channel addresses use "-" where usernames have "_"
   const slugOf = (name) => String(name || "").trim().toLowerCase().replace(/_/g, "-");
-  const validSlug = (name) => /^[a-z0-9.-]{2,40}$/.test(name);
-
-  const routeParts = () => location.pathname.split("/").filter(Boolean);
-
-  /** Kick's dashboard (your stream, Mod View) and any Mod View address: only owners and moderators get there. */
-  const onModRoute = () => location.hostname === "dashboard.kick.com" || routeParts().some((part) => part.toLowerCase() === "moderator");
-
-  /** The channel in the address: kick.com/<channel>, its pop-out chat, or a Mod View address. */
   function currentChannel() {
-    const [first = "", second] = routeParts();
-    const name = first === "popout" || first === "moderator" ? second : NOT_CHANNELS.has(first.toLowerCase()) ? "" : first;
-    const channel = slugOf(name);
-    return validSlug(channel) ? channel : null;
+    const name = KickModRoutes.ownerDashboard() ? globalThis.KickModChat?.name() : KickModRoutes.channel();
+    return name && KickModRoutes.valid(name) ? slugOf(name) : null;
   }
+
+  const onModRoute = () => KickModRoutes.ownerDashboard() ||
+    Boolean(currentChannel() && (location.hostname === "dashboard.kick.com" || /\/moderator(?:\/|$)/i.test(location.pathname)));
 
   /** Everything on the page now that could pass for a sign of a role: from here on it is the old channel's. */
   function markStale() {
@@ -240,167 +221,125 @@
 
   // ---------- where the icon goes ----------
 
-  // Kick's "Thread" drawer re-uses the chat list, id and all: its list sits right under a titled panel
-  const isThreadList = (list) =>
-    Boolean(list.parentElement?.classList.contains("flex-1") && list.parentElement.parentElement?.querySelector(":scope > div > h2"));
+  const ISLAND = 'div[class*="@container/island"]';
+  const HEADING = ':is(h2, [role="heading"])';
+  // Settings sheets and the full-height Chatters drawer can be mounted before the main toolbar.
+  const SECONDARY = '#chat-settings-panel, .relative.flex.h-13.shrink-0, .absolute.inset-0.z-dropdown > section, ' +
+    '[role="dialog"], [role="menu"], [inert], [aria-hidden="true"]';
+  const CHATTERS = `button:is(
+    [aria-label*="chatters" i], [title*="chatters" i], [data-testid*="chatters" i],
+    [aria-controls*="chatters" i], :has([data-testid="active-chatters-new-indicator"])
+  )`;
 
-  /** Short text with no controls in it: a title. */
-  const isLabel = (element) =>
-    !element.hasAttribute(HOST_ATTR) &&
-    element.tagName !== "BUTTON" &&
-    !element.querySelector("button, svg, img") &&
-    element.textContent.trim().length > 0 &&
-    element.textContent.trim().length <= 24;
-
-  /**
-   * The title of a header bar: one of its own children (the channel page's centred "Chat"), or,
-   * on the dashboard, where a panel's bar holds a group of an icon and the "Chat" label, that label.
-   */
-  function titleOf(row) {
-    const plain = [...row.children].find(isLabel);
-    if (plain) {
-      return plain;
-    }
-    for (const group of row.children) {
-      if (group.hasAttribute(HOST_ATTR) || group.tagName === "BUTTON" || group.querySelector("button")) {
-        continue;
-      }
-      const label = [...group.children].find(isLabel);
-      if (label) {
-        return label;
-      }
-    }
-    return null;
+  // The Thread drawer reuses the message list id. Its heading is outside the chat island.
+  function isThreadList(list) {
+    const parent = list.parentElement;
+    if (!parent?.classList.contains("flex-1")) return false;
+    const panel = parent.parentElement;
+    return Boolean(panel?.querySelector(":scope > div > h2") && !panel.querySelector(`${ISLAND} ${HEADING}`));
   }
 
   /** Shown on the page: Kick keeps the last channel's chat mounted but hidden after an in-app switch. */
   const shown = (element) =>
     typeof element.checkVisibility === "function" ? element.checkVisibility() : element.getClientRects().length > 0;
 
-  const KNOWN_HEADER = 'div[class*="min-h-[38px]"], div.shrink-0.items-center.justify-between';
+  const titleOf = (row) => row.querySelector(`:scope > ${HEADING}`);
 
-  /** A slim bar of buttons and a title: what Kick's chat header looks like, whatever icons it holds. */
-  function looksLikeHeader(element) {
-    if (!(element instanceof HTMLElement) || element.hasAttribute(HOST_ATTR) || element.querySelector(CHAT_PARTS)) {
-      return false;
-    }
-    if (!element.querySelector("button") || !titleOf(element) || getComputedStyle(element).display !== "flex") {
-      return false;
-    }
-    const height = element.getBoundingClientRect().height;
-    return height >= 20 && height <= 90;
-  }
-
-  /** The header bar above one chat: Kick's own classes first, then the nearest bar above it. */
-  function headerAbove(anchor) {
-    let scope = anchor.closest(CHATROOM);
-    // Kick's live chat toolbar contains the heading between its two controls.
-    const toolbar = scope?.querySelector("div:has(> h2):has(> button[data-icon-only])");
-    if (toolbar && shown(toolbar) && looksLikeHeader(toolbar) &&
-        (toolbar.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-      return toolbar;
-    }
-    if (!scope) {
-      scope = anchor;
-      for (let depth = 0; depth < 5 && scope.parentElement && scope.parentElement !== document.body; depth += 1) {
-        scope = scope.parentElement;
-      }
-    }
-    const known = [...scope.querySelectorAll(KNOWN_HEADER)].find(
-      (row) => row.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING && looksLikeHeader(row)
-    );
-    if (known) {
-      return known;
-    }
-    // no header inside the chat: the dashboard puts the panel's own bar above it. Start at the
-    // chat's edge, so a pinned message or banner inside the chat is never taken for a header.
-    const start = anchor.closest(CHATROOM) || anchor;
-    for (let node = start, depth = 0; node && node !== document.body && depth < 10; node = node.parentElement, depth += 1) {
-      for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-        const row = looksLikeHeader(sibling) ? sibling : [...sibling.children].find(looksLikeHeader);
-        if (row) {
-          return row;
-        }
-      }
+  // Match the whole toolbar, including the control to the right of the title. A close button
+  // or an unrelated button elsewhere in the island (e.g. the leaderboard) is never an anchor.
+  function actionTarget(row) {
+    if (!row.closest(ISLAND) || row.closest(SECONDARY)) return null;
+    const title = titleOf(row);
+    if (!title || !/^(chat|чат)$/i.test(title.textContent.trim())) return null;
+    for (let item = title.nextElementSibling; item; item = item.nextElementSibling) {
+      if (item.matches(CHATTERS) || item.querySelector(`:scope > ${CHATTERS}`)) return item;
     }
     return null;
   }
 
-  /**
-   * The chat's header bar and its title. Found from the chat upwards, not from any one icon: logged
-   * in or out, channel page, Mod View or dashboard, Kick puts different buttons in it. The chat is
-   * its message list, or its input box where there is no list of that name. Only one on screen
-   * counts. Reads layout, so it only runs when the icon has no place yet.
-   */
+  function headerAbove(anchor) {
+    const room = anchor.closest(CHATROOM);
+    let scope = room || anchor;
+    if (!room) {
+      // Popouts can lack #channel-chatroom. Keep the search local to this chat.
+      for (let depth = 0; depth < 5 && scope.parentElement && scope !== document.body; depth += 1) {
+        scope = scope.parentElement;
+      }
+    }
+    for (const title of scope.querySelectorAll(`${ISLAND} ${HEADING}`)) {
+      const row = title.parentElement;
+      if (row.closest(CHATROOM) !== room || !(row.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      const target = actionTarget(row);
+      if (target && shown(row) && shown(title) && shown(target) && getComputedStyle(row).visibility === "visible") return row;
+    }
+    return null;
+  }
+
+  /** Prefer the visible message list, falling back to the input when Kick omits the list. */
   function findHeader() {
     const lists = [...document.querySelectorAll("#chatroom-messages")].filter((list) => !isThreadList(list));
     const inputs = [...document.querySelectorAll(WRAPPER), ...document.querySelectorAll(EDITOR)];
     for (const anchor of [...lists, ...inputs]) {
-      if (!shown(anchor)) {
-        continue;
-      }
+      if (!shown(anchor)) continue;
       const row = headerAbove(anchor);
-      if (row) {
-        return { row, title: titleOf(row), anchor };
-      }
+      if (row) return { row, title: titleOf(row), anchor };
     }
     return null;
   }
 
-  // the icon's box never changes size, so Kick's panels opening in the chat never move around it
-  const ICON_BOX = "width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;z-index:1;";
-  let hostCss = "";
-  let titleWatch = null; // ResizeObserver on a centred title: its width sets the icon's offset
+  // One anchor and a real DOM order for all three independently enabled tools.
+  // Never move a mounted sibling (it may own focus or an open shadow menu).
+  const ACTIONS = ["data-kickmod-search", HOST_ATTR, "data-kickmod-bulk"];
+  const GROUP = "data-kickmod-actions";
 
-  function setHostCss(css) {
-    if (css !== hostCss) {
-      hostCss = css;
-      ui.host.style.cssText = css;
-    }
+  // React can turn this same row into a sub-view by changing only text or attributes.
+  // Drop the group before it paints there, without watching attributes across the whole page.
+  function watchToolbar(row, group) {
+    const watch = new MutationObserver(() => {
+      if (group.parentElement === row && actionTarget(row)) return;
+      watch.disconnect();
+      group.remove();
+    });
+    watch.observe(row, {
+      childList: true, subtree: true, characterData: true,
+      attributeFilter: ["class", "role", "aria-label", "aria-controls", "title", "data-testid", "inert", "aria-hidden"]
+    });
   }
 
-  function setOffset(width) {
-    ui.host.style.setProperty("--km-quick-offset", `${Math.ceil(width / 2) + 6}px`);
+  function actionInPlace(row, host) {
+    const group = host?.parentElement;
+    return row.isConnected && group?.parentElement === row && group.hasAttribute(GROUP) &&
+      group.nextElementSibling !== null && group.nextElementSibling === actionTarget(row);
   }
 
-  /** Right after the "Chat" title: beside it when the title is centred over the bar, else after it in the row. */
-  function place(header) {
-    const { host } = ui;
-    const { row, title } = header;
-    titleWatch?.disconnect();
-    titleWatch = null;
-    hostCss = host.style.cssText; // whatever is there now (a fresh host has none)
-    if (title && getComputedStyle(title).position === "absolute") {
-      if (host.parentElement !== row) {
-        row.appendChild(host);
-      }
-      // inside the header's own stacking: Kick's dialogs, backdrops and menus cover and dim it
-      setHostCss(`position:absolute;top:50%;margin-top:-14px;left:calc(50% + var(--km-quick-offset, 24px));${ICON_BOX}`);
-      setOffset(title.offsetWidth);
-      if (typeof ResizeObserver === "function") {
-        // the title's width changes with Kick's language; read without forcing a layout
-        titleWatch = new ResizeObserver((entries) => {
-          const box = entries[0]?.borderBoxSize?.[0];
-          setOffset(box ? box.inlineSize : entries[0].contentRect.width);
-        });
-        titleWatch.observe(title);
-      }
-      return;
-    }
-    // a title in the flow: right after it, in whatever holds it (the bar, or the dashboard's
-    // icon-and-label group); no title: just before the bar's right-hand button
-    const container = title ? title.parentElement : row;
-    const buttons = [...row.children].filter((child) => child !== host && (child.tagName === "BUTTON" || child.querySelector?.("button, svg")));
-    const before = title ? title.nextSibling : buttons.length > 1 ? buttons[buttons.length - 1] : null;
-    if (host.parentElement !== container || (before && host.nextSibling !== before && host !== before)) {
-      container.insertBefore(host, before);
-    }
-    setHostCss(`position:relative;margin-inline:6px;align-self:center;${ICON_BOX}`);
+  function removeAction(host) {
+    const parent = host?.parentElement;
+    host?.remove();
+    if (parent?.hasAttribute(GROUP) && !parent.childElementCount) parent.remove();
   }
 
-  /** What the icon sits in: the bar, or the group around a nested title. */
-  const containerOf = (header) =>
-    header.title && header.title.parentElement !== header.row && header.title.parentElement ? header.title.parentElement : header.row;
+  function placeAction(row, host) {
+    const before = actionTarget(row);
+    if (!before) return;
+    let group = row.querySelector(`:scope > [${GROUP}]`);
+    if (!group) {
+      group = document.createElement("span");
+      group.setAttribute(GROUP, "");
+      // Reserve the three positions while role detection and storage finish in any order.
+      group.style.cssText = "display:inline-grid;grid-template-columns:repeat(3,28px);gap:8px;margin-inline:auto;flex:none;align-items:center";
+      watchToolbar(row, group);
+    }
+    if (group.nextElementSibling !== before) {
+      row.insertBefore(group, before);
+    }
+    if (host.parentElement === group) return;
+    removeAction(host);
+    const rank = ACTIONS.findIndex((attr) => host.hasAttribute(attr));
+    const next = [...group.children].find((item) => ACTIONS.slice(rank + 1).some((attr) => item.hasAttribute(attr)));
+    host.style.cssText = "position:relative;width:28px;height:28px;flex:none;box-sizing:border-box;z-index:1";
+    host.style.gridColumn = String(rank + 1);
+    group.insertBefore(host, next || null);
+  }
 
   // ---------- the icon and its list ----------
 
@@ -767,7 +706,7 @@
   function trackFocus() {
     const now = document.activeElement;
     lastFocus = now && now !== document.body && !isOurs(now) ? now : null;
-    document.addEventListener(
+    life.listen(document,
       "focusin",
       (event) => {
         if (!isOurs(event.target)) {
@@ -776,7 +715,7 @@
       },
       true
     );
-    document.addEventListener(
+    life.listen(document,
       "focusout",
       (event) => {
         // focus went nowhere (a click on empty page): nothing to give it back to
@@ -1008,17 +947,14 @@
 
   function unmount() {
     close();
-    titleWatch?.disconnect();
-    titleWatch = null;
-    ui?.host.remove();
+    removeAction(ui?.host);
     ui?.layer.remove();
     mounted = null;
   }
 
   /**
-   * The icon's place, checked after DOM changes. While it still sits in the header it was put in
-   * (same page address, same row, same title, its chat still there) nothing is read or written:
-   * no layout, no style. Only when that no longer holds is the header looked for again.
+   * Check the current toolbar without reading layout. Look for another header only
+   * when the current one is no longer valid for this chat.
    */
   function scan() {
     scanTimer = 0;
@@ -1043,21 +979,15 @@
     const still =
       mounted &&
       mounted.href === location.href &&
-      mounted.row.isConnected &&
       mounted.anchor.isConnected &&
-      ui?.host.parentElement === containerOf(mounted) &&
-      (!mounted.title || mounted.title.isConnected);
+      actionInPlace(mounted.row, ui?.host);
     if (still) {
       return;
     }
     const header = findHeader();
     if (!header) {
       // no chat on screen (yet): nothing of ours is left in a hidden or old one
-      if (ui?.host.isConnected) {
-        close();
-        ui.host.remove();
-      }
-      mounted = null;
+      if (mounted || ui?.host.isConnected || ui?.layer.isConnected) unmount();
       return;
     }
     if (!ui) {
@@ -1066,7 +996,7 @@
     if (mounted?.row !== header.row) {
       close(); // a list opened for another header has nothing to stand under
     }
-    place(header);
+    placeAction(header.row, ui.host);
     mounted = { ...header, href: location.href };
   }
 
@@ -1116,7 +1046,8 @@
     onRoute();
     polls += 1;
     // Kick can also hide the chat the icon sits in without changing the address
-    if (polls % VISIBILITY_EVERY === 0 && mounted && !shown(mounted.row)) {
+    if (polls % VISIBILITY_EVERY === 0 && enabled &&
+        (!mounted || !shown(mounted.row) || !shown(mounted.anchor) || !actionInPlace(mounted.row, ui?.host))) {
       mounted = null;
       scanSoon();
     }
@@ -1152,7 +1083,7 @@
     trackFocus();
     observer = new MutationObserver(scanSoon);
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener(
+    life.listen(document,
       "pointerdown",
       (event) => {
         const path = event.composedPath();
@@ -1164,10 +1095,10 @@
     );
     // the list is fixed to the screen: follow the icon while the page or the chat moves
     const follow = () => ui?.menu.classList.contains("open") && (ui.host.isConnected ? alignMenu() : close());
-    addEventListener("scroll", follow, { capture: true, passive: true });
-    addEventListener("resize", follow, { passive: true });
-    addEventListener("popstate", onRoute);
-    globalThis.navigation?.addEventListener?.("currententrychange", onRoute);
+    life.listen(window, "scroll", follow, { capture: true, passive: true });
+    life.listen(window, "resize", follow, { passive: true });
+    life.listen(window, "popstate", onRoute);
+    life.listen(globalThis.navigation, "currententrychange", onRoute);
     pollTimer = setInterval(poll, POLL_MS);
     scan();
   }
@@ -1175,12 +1106,16 @@
   // ---------- shared with the bulk ban / unban tool (kick-bulk-mod.js, same isolated world) ----------
   // The same role check, the same chat header and the same way into Kick's chat box, so the two
   // tools never disagree about who may use them or where the chat is.
-  globalThis.KickModChatTools = {
+  life.provide("KickModChatTools", {
     hasRole,
     onModRoute,
     currentChannel,
     findHeader,
     headerAbove,
+    isThreadList,
+    actionInPlace,
+    placeAction,
+    removeAction,
     shown,
     /** Text in the chat box (a draft of the user's), "" when empty, null when there is no box. */
     draft() {
@@ -1223,24 +1158,25 @@
       unmask();
       return result;
     }
-  };
+  });
 
   chrome.storage.local
     .get([SETTING_KEY, PRESETS_KEY, LANG_KEY])
     .then((data) => {
-      enabled = data[SETTING_KEY] !== false;
+      if (!life.active) return;
+      enabled = data[SETTING_KEY] === true;
       presets = cleanPresets(data[PRESETS_KEY]);
       lang = resolveLang(data[LANG_KEY] || navigator.language);
       start();
     })
     .catch(() => {});
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
     if (changes[SETTING_KEY]) {
-      enabled = changes[SETTING_KEY].newValue !== false;
+      enabled = changes[SETTING_KEY].newValue === true;
       scan(); // off: the icon goes at once
     }
     if (changes[PRESETS_KEY]) {
@@ -1254,4 +1190,12 @@
       }
     }
   });
-})();
+
+  return () => {
+    enabled = false;
+    observer?.disconnect();
+    overlayWatch?.disconnect();
+    unmask();
+    unmount();
+  };
+});

@@ -1,14 +1,11 @@
 /* Words the page scripts put on Kick, in every KickMod language. */
 (() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
   const TEXT = {
     en: {
+      sliderHandle: "Drag to moderate",
+      sliderDelete: "Delete",
+      sliderTimeout: "Timeout",
+      sliderBan: "Ban",
       on: "ON",
       off: "OFF",
       volume: "Volume: {n}%",
@@ -80,6 +77,10 @@
       vodRetry: "Try again"
     },
     ru: {
+      sliderHandle: "Потяните для модерации",
+      sliderDelete: "Удалить",
+      sliderTimeout: "Тайм-аут",
+      sliderBan: "Бан",
       on: "Вкл",
       off: "Выкл",
       volume: "Громкость: {n}%",
@@ -151,6 +152,10 @@
       vodRetry: "Повторить"
     },
     tr: {
+      sliderHandle: "Yönetmek için sürükleyin",
+      sliderDelete: "Sil",
+      sliderTimeout: "Zaman aşımı",
+      sliderBan: "Yasakla",
       on: "Açık",
       off: "Kapalı",
       volume: "Ses: %{n}",
@@ -222,6 +227,10 @@
       vodRetry: "Tekrar dene"
     },
     zh: {
+      sliderHandle: "拖动管理",
+      sliderDelete: "删除",
+      sliderTimeout: "禁言",
+      sliderBan: "封禁",
       on: "开",
       off: "关",
       volume: "音量：{n}%",
@@ -293,6 +302,10 @@
       vodRetry: "重试"
     },
     ja: {
+      sliderHandle: "ドラッグで操作",
+      sliderDelete: "削除",
+      sliderTimeout: "タイムアウト",
+      sliderBan: "BAN",
       on: "オン",
       off: "オフ",
       volume: "音量：{n}%",
@@ -364,6 +377,10 @@
       vodRetry: "再試行"
     },
     es: {
+      sliderHandle: "Arrastrar para moderar",
+      sliderDelete: "Eliminar",
+      sliderTimeout: "Silenciar",
+      sliderBan: "Expulsar",
       on: "Sí",
       off: "No",
       volume: "Volumen: {n} %",
@@ -435,6 +452,10 @@
       vodRetry: "Reintentar"
     },
     ar: {
+      sliderHandle: "اسحب للإشراف",
+      sliderDelete: "حذف",
+      sliderTimeout: "كتم مؤقت",
+      sliderBan: "حظر",
       on: "مفعّل",
       off: "معطّل",
       volume: "مستوى الصوت: {n}%",
@@ -506,6 +527,10 @@
       vodRetry: "إعادة المحاولة"
     },
     pl: {
+      sliderHandle: "Przeciągnij, aby moderować",
+      sliderDelete: "Usuń",
+      sliderTimeout: "Wycisz",
+      sliderBan: "Ban",
       on: "Wł.",
       off: "Wył.",
       volume: "Głośność: {n}%",

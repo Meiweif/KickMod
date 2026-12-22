@@ -7,14 +7,7 @@
  * or no channel chat) turns the pictures back into text and hides the suggestions.
  * Only names and ids cross over; nothing is fetched or stored here.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
   const ON_KEY = "kickmod:sevenTv";
   const INPUT_KEY = "kickmod:sevenTvInput"; // the settings' Emotes → "Show emote previews in input"
 
@@ -49,19 +42,20 @@
     document.dispatchEvent(new CustomEvent("kickmod:7tv-input", { detail: list }));
   }
 
-  document.addEventListener("kickmod:7tv-input-ask", () => send(true));
+  life.listen(document, "kickmod:7tv-input-ask", () => send(true));
   globalThis.KickModEmotes?.onChange(() => send(false));
 
   chrome.storage.local
     .get([ON_KEY, INPUT_KEY])
     .then((data) => {
+      if (!life.active) return;
       emotesOn = data[ON_KEY] !== false;
       inputOn = data[INPUT_KEY] !== false;
       on = emotesOn && inputOn;
       send(true);
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !(changes[ON_KEY] || changes[INPUT_KEY])) {
       return;
     }
@@ -74,4 +68,9 @@
     on = emotesOn && inputOn;
     send(false);
   });
-})();
+
+  return () => {
+    on = false;
+    send(true);
+  };
+});

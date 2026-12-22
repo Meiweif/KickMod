@@ -633,7 +633,7 @@
       list = list.filter((a) => {
         const target = normalizeKey(a.target);
         const message = String(getActionMessage(a) || "").toLowerCase();
-        const moderator = normalizeKey(a.moderator || "");
+        const moderator = a.moderator === "unknown" ? "" : normalizeKey(a.moderator);
         return target.includes(q) || message.includes(q) || moderator.includes(q);
       });
     }
@@ -660,8 +660,8 @@
     const ctx = canvas.getContext("2d");
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(600, rect.width) * dpr;
-    canvas.height = 300 * dpr;
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const w = canvas.width / dpr;
     const h = canvas.height / dpr;
@@ -683,10 +683,13 @@
 
     const maxActions = Math.max(1, ...actionsData);
     const maxMsgs = Math.max(1, ...messagesData);
-    const pad = { l: 48, r: 48, t: 20, b: 40 };
+    const edge = state.lang === "ar" ? 40 : 28;
+    const pad = { l: edge, r: edge, t: 8, b: 32 };
     const chartW = w - pad.l - pad.r;
     const chartH = h - pad.t - pad.b;
     const step = chartW / Math.max(1, labels.length - 1);
+    const barWidth = Math.max(1, Math.min(16, step * .7));
+    const xAt = (i) => labels.length === 1 ? w / 2 : pad.l + i * step;
 
     ctx.strokeStyle = "rgba(255,255,255,0.08)";
     for (let i = 0; i <= 4; i++) {
@@ -699,19 +702,20 @@
 
     if (state.chartShowActions) {
       labels.forEach((min, i) => {
-        const x = pad.l + i * step;
+        const x = xAt(i);
         const barH = ((actionsData[i] || 0) / maxActions) * chartH * 0.85;
-        ctx.fillStyle = "rgba(83, 252, 24, 0.4)";
-        ctx.fillRect(x - 6, pad.t + chartH - barH, 12, barH);
+        ctx.fillStyle = "rgba(83, 252, 24, 0.47)";
+        ctx.fillRect(x - barWidth / 2, pad.t + chartH - barH, barWidth, barH);
       });
     }
 
     if (state.chartShowMessages) {
       ctx.beginPath();
       ctx.strokeStyle = "#f5a623";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
       labels.forEach((min, i) => {
-        const x = pad.l + i * step;
+        const x = xAt(i);
         const y = pad.t + chartH - ((messagesData[i] || 0) / maxMsgs) * chartH * 0.85;
         if (i === 0) {
           ctx.moveTo(x, y);
@@ -722,15 +726,16 @@
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#8e98a4";
-    ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.fillStyle = "#a1acb5";
+    ctx.font = '500 12px "JetBrains Mono", monospace';
     ctx.textAlign = "center";
-    const tickEvery = Math.max(1, Math.floor(labels.length / 8));
+    // Space ticks by the actual plot width, always including both endpoints.
+    const intervals = Math.max(1, Math.min(labels.length - 1, Math.floor(chartW / (edge * 2 + 20))));
+    const tickIndices = new Set(Array.from({ length: intervals + 1 },
+      (_, i) => Math.round(i * (labels.length - 1) / intervals)));
     labels.forEach((min, i) => {
-      if (i % tickEvery !== 0 && i !== labels.length - 1) {
-        return;
-      }
-      const x = pad.l + i * step;
+      if (!tickIndices.has(i)) return;
+      const x = xAt(i);
       const start = new Date(state.sessionStartedAt + min * 60000);
       const label = start.toLocaleTimeString(LOCALES[state.lang] || "en-GB", {
         timeZone: tz,
@@ -743,7 +748,7 @@
     renderChartWords();
 
     state.chartPoints = labels.map((min, i) => {
-      const x = pad.l + i * step;
+      const x = xAt(i);
       const timeLabel = new Date(state.sessionStartedAt + min * 60000).toLocaleTimeString(
         LOCALES[state.lang] || "en-GB",
         { timeZone: tz, hour: "2-digit", minute: "2-digit" }
@@ -751,7 +756,7 @@
       return {
         x,
         y: pad.t,
-        w: Math.max(12, step),
+        w: step,
         h: chartH,
         timeLabel,
         actions: actionsData[i] || 0,
@@ -776,7 +781,8 @@
     }
     tip.innerHTML = lines.join("");
     tip.classList.remove("hidden");
-    tip.style.left = `${clientX - rect.left}px`;
+    const half = tip.offsetWidth / 2;
+    tip.style.left = `${Math.max(half, Math.min(rect.width - half, clientX - rect.left))}px`;
     tip.style.top = `${clientY - rect.top - 8}px`;
   }
 
@@ -820,6 +826,10 @@
 
   function renderModeratorBars(modList) {
     const max = modList[0]?.[1] || 1;
+    if (!modList.length) {
+      ui.modsBars.innerHTML = `<p class="empty">${escapeHtml(t("empty"))}</p>`;
+      return;
+    }
     ui.modsBars.innerHTML = modList
       .slice(0, 10)
       .map(([name, count, parts], idx) => {
@@ -995,13 +1005,13 @@
     ui.logBody.innerHTML = rows
       .map((action, i) => {
         const status = getActionStatus(action);
-        const modName = action.moderator && action.moderator !== "unknown" ? action.moderator : t("dash");
+        const modName = action.moderator === "unknown" ? "" : action.moderator;
         const messageText = getActionMessage(action) || t("noMessage");
         return `<tr>
         <td class="col-index">${i + 1}</td>
         <td class="col-date">${escapeHtml(formatDateTime(action.createdAt))}</td>
         <td class="col-nick"><button type="button" class="user-link mod-pill" data-user="${escapeHtml(action.target)}" data-slug="${escapeHtml(action.targetSlug || "")}" aria-haspopup="dialog"><span class="mod-pill-inner">${badgeFor(action.target)}<span class="user-link-name">${highlightSearchText(action.target, state.search)}</span></span></button></td>
-        <td><span class="mod-pill"><span class="mod-pill-inner">${badgeFor(action.moderator)}${escapeHtml(modName)}</span></span></td>
+        <td><span class="mod-pill"><span class="mod-pill-inner">${modName ? badgeFor(modName) : ""}${escapeHtml(modName || t("dash"))}</span></span></td>
         <td class="col-message" title="${escapeHtml(messageText)}">${highlightSearchText(messageText, state.search)}</td>
         <td>${escapeHtml(formatDuration(action))}</td>
         <td><span class="status-pill ${statusClass(status)}">${escapeHtml(statusLabel(status))}</span></td>
@@ -1028,6 +1038,7 @@
 
   function applyI18n() {
     document.documentElement.lang = state.lang;
+    document.documentElement.dir = KickModLang.LANGUAGES.find((item) => item.code === state.lang)?.rtl ? "rtl" : "ltr";
     ui.pageTitle.textContent = t("pageTitle");
     ui.brandSubtitle.textContent = t("brandSubtitle");
     document.title = t("fullName");
@@ -1043,11 +1054,14 @@
     ui.toggleBans.textContent = t("toggleBans");
     ui.toggleTimeouts.textContent = t("toggleTimeouts");
     ui.chartTitle.textContent = t("chartTitle");
+    ui.activityChart.setAttribute("aria-label", t("chartTitle"));
+    ui.toggleAll.parentElement.setAttribute("aria-label", t("statTotalActions"));
     buildChartLegend();
     ui.modsChartTitle.textContent = t("modsChartTitle");
     ui.modsChartLegend.textContent = byMode("modsLegendAll", "modsLegendBans", "modsLegend");
     ui.logTitleText.textContent = t("logTitle");
     ui.searchInput.placeholder = t("searchPlaceholder");
+    ui.searchInput.setAttribute("aria-label", t("searchPlaceholder"));
     ui.exportBtnText.textContent = t("export");
     ui.exportClipboardBtn.textContent = t("exportClipboard");
     ui.exportTxtBtn.textContent = t("exportTxt");
@@ -1069,6 +1083,7 @@
     ui.switchCancelBtn.textContent = t("switchCancel");
     ui.switchConfirmBtn.textContent = t("switchConfirm");
     ui.switchChannelInput.placeholder = t("switchPlaceholder");
+    ui.switchChannelInput.setAttribute("aria-label", t("switchTitle"));
     [[ui.toggleAll, "all"], [ui.toggleBans, "ban"], [ui.toggleTimeouts, "timeout"]].forEach(([btn, mode]) => {
       btn.classList.toggle("active", state.statMode === mode);
       btn.setAttribute("aria-pressed", String(state.statMode === mode));
@@ -1100,7 +1115,8 @@
     };
     const [cls, label] = map[state.connection] || map.connecting;
     ui.connectionBadge.className = `badge ${cls}`;
-    ui.connectionBadge.textContent = label;
+    ui.connectionBadge.dataset.connected = map.connected[1];
+    ui.connectionBadge.firstElementChild.textContent = label;
   }
 
   function renderStatCards(stats) {
@@ -1565,6 +1581,7 @@
     // transitions are switched on only after the first complete frame
     requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("preload")));
 
+    document.fonts.ready.then(drawActivityChart);
     const langData = await chrome.storage.local.get(LANG_KEY);
     if (I18N[langData[LANG_KEY]] && langData[LANG_KEY] !== state.lang) {
       state.lang = langData[LANG_KEY];
@@ -1642,14 +1659,26 @@
   });
   ui.openPlayerBtn.addEventListener("click", togglePlayer);
   ui.closePlayerBtn?.addEventListener("click", () => closePlayer());
-  ui.switchChannelBtn.addEventListener("click", () => {
+  function openSwitch() {
+    document.querySelectorAll(".app, .bottom-bar").forEach((el) => { el.inert = true; });
     ui.switchModal.classList.remove("hidden");
+    ui.switchModal.setAttribute("aria-hidden", "false");
     ui.switchChannelError.classList.add("hidden");
     ui.switchChannelInput.value = "";
     ui.switchChannelInput.focus();
+  }
+  ui.switchChannelBtn.addEventListener("click", openSwitch);
+  function closeSwitch() {
+    ui.switchModal.classList.add("hidden");
+    ui.switchModal.setAttribute("aria-hidden", "true");
+    document.querySelectorAll(".app, .bottom-bar").forEach((el) => { el.inert = false; });
+    ui.switchChannelBtn.focus({ preventScroll: true });
+  }
+  ui.switchCancelBtn.addEventListener("click", closeSwitch);
+  ui.switchModal.querySelector("[data-close]").addEventListener("click", closeSwitch);
+  ui.switchModal.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSwitch();
   });
-  ui.switchCancelBtn.addEventListener("click", () => ui.switchModal.classList.add("hidden"));
-  ui.switchModal.querySelector("[data-close]").addEventListener("click", () => ui.switchModal.classList.add("hidden"));
   ui.switchChannelInput.addEventListener("input", () => {
     ui.switchChannelInput.value = ui.switchChannelInput.value.replace(/[^a-zA-Z0-9_.-]/g, "");
     ui.switchChannelError.classList.add("hidden");

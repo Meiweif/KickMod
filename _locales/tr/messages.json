@@ -10,5 +10,245 @@
   "extShortName": {
     "message": "KickMod",
     "description": "Kısa ad"
+  },
+  "popupExtension": {
+    "message": "Uzantı"
+  },
+  "chatWidth": {
+    "message": "Sohbet genişliği"
+  },
+  "chatWidthHint": {
+    "message": "Masaüstünde sohbet panelinin genişliğini ayarlayın. Küçük ekranlarda Kick düzeni korunur."
+  },
+  "chatWidthReset": {
+    "message": "Kick genişliğine dön"
+  },
+  "chatWidthDefault": {
+    "message": "Varsayılan"
+  },
+  "sendKeep": {
+    "message": "Gönder ve metni koru (Ctrl+Enter)"
+  },
+  "sendKeepHint": {
+    "message": "Mesajı göndermek ve düzenlemek veya tekrar göndermek için metni kutuda tutmak üzere Ctrl+Enter tuşlarına basın."
+  },
+  "repeatMessage": {
+    "message": "Aynı mesajı tekrarla"
+  },
+  "repeatMessageHint": {
+    "message": "Aynı mesajı art arda gönderdiğinizde görünmez bir karakter ekler. Sohbet sınırları geçerlidir."
+  },
+  "modEdit": {
+    "message": "Süreyi dakika olarak düzenle"
+  },
+  "modInvalid": {
+    "message": "1 ile 10.080 arasında bir tam sayı girin."
+  },
+  "modRange": {
+    "message": "1 ile 10.080 dakika arasında en fazla 5 süre seçin. Süreler küçükten büyüğe sıralanır."
+  },
+  "dimDeleted": {
+    "message": "Silinen mesajları soluk göster"
+  },
+  "dimDeletedHint": {
+    "message": "Mesaj silindiğinde veya kullanıcı susturulduğunda ya da yasaklandığında rozetler ve kullanıcı adı dahil tüm satırı hafifçe karartır."
+  },
+  "sessionStatsHint": {
+    "message": "Son 15 dakikada yazan farklı kişi sayısını ve dakikadaki mesaj sayısını görmek için izleyici sayısının üzerine gelin. Kanal değiştiğinde sayaçlar sıfırlanır."
+  },
+  "catchUpLive": {
+    "message": "Canlı yayına yetiş"
+  },
+  "catchUpHint": {
+    "message": "Geride kalırsanız görüntü ve ses biraz hızlanır. Bağlantı zayıfsa KickMod takılmaları önlemek için daha fazla video arabelleğe alır."
+  },
+  "modStyle": {
+    "message": "Moderasyon biçimi"
+  },
+  "modStandard": {
+    "message": "Standart"
+  },
+  "modSlider": {
+    "message": "Kaydırıcı"
+  },
+  "modStandardHint": {
+    "message": "Mesajı silmek, kullanıcıya zaman aşımı vermek veya onu yasaklamak için mesajın yanındaki Kick düğmelerini kullanın."
+  },
+  "modStyleHint": {
+    "message": "Silmek, zaman aşımı vermek veya kalıcı olarak yasaklamak için sağa sürükleyip bırakın. İptal etmek için geri, yukarı veya aşağı sürükleyin ya da Esc tuşuna basın."
+  },
+  "modTryTitle": {
+    "message": "Deneyin"
+  },
+  "modTryHint": {
+    "message": "Burası bir deneme alanı. Kick’e işlem gönderilmez."
+  },
+  "modReplay": {
+    "message": "Sohbeti sıfırla"
+  },
+  "modSampleHello": {
+    "message": "Ne finaldi!"
+  },
+  "modSampleSpam": {
+    "message": "BEDAVA ödül! Profilime tıkla!"
+  },
+  "modSampleOwn": {
+    "message": "Lütfen bağlantı paylaşmayın."
+  },
+  "modSampleQuestion": {
+    "message": "Bir tur daha mı?"
+  },
+  "modYou": {
+    "message": "Siz"
+  },
+  "sliderHandle": {
+    "message": "Yönetmek için sürükleyin veya işlemler için dokunun"
+  },
+  "sliderDelete": {
+    "message": "Sil"
+  },
+  "sliderTimeout": {
+    "message": "Zaman aşımı"
+  },
+  "sliderBan": {
+    "message": "Yasakla"
+  },
+  "volumeBoost": {
+    "message": "Sesi %200’e kadar yükselt"
+  },
+  "volumeBoostHint": {
+    "message": "Desteklenen videolarda Shift + fare tekerleği ile %100’ü aşın. Turuncu gösterge, sesin yükseltildiğini belirtir."
+  },
+  "welcomeTitle": {
+    "message": "KickMod’a hoş geldiniz"
+  },
+  "welcomeHint": {
+    "message": "Seçimleriniz anında kaydedilir. Profil seçmeden kapatırsanız İzleyici ayarları uygulanır."
+  },
+  "welcomeViewer": {
+    "message": "İzleyici"
+  },
+  "welcomeViewerHint": {
+    "message": "Yayınları izleyin, ifade önizlemeleri ve rollere göre vurgulanan mesajlarla sohbet edin."
+  },
+  "welcomeModerator": {
+    "message": "Moderatör"
+  },
+  "welcomeModeratorHint": {
+    "message": "Daha sade bir sohbet ve 10 dakikalık hızlı susturma."
+  },
+  "welcomePrivacy": {
+    "message": "Rozet gizliliği"
+  },
+  "welcomeOwn": {
+    "message": "Sohbette KickMod rozetimi göster"
+  },
+  "welcomeOwnHint": {
+    "message": "Diğer KickMod kullanıcıları adınızın yanında rozetinizi görür."
+  },
+  "welcomeOthers": {
+    "message": "Diğer kullanıcıların KickMod rozetlerini göster"
+  },
+  "welcomeOthersHint": {
+    "message": "Sohbette kullanıcı adlarının yanında seviye rozetlerini görün."
+  },
+  "welcomeDone": {
+    "message": "Bitti"
+  },
+  "welcomeClose": {
+    "message": "Kurulumu kapat"
+  },
+  "modVisibility": {
+    "message": "Silinen mesajları ve moderasyon işlemlerini göster"
+  },
+  "modVisibilityHint": {
+    "message": "Silinen mesajlar ve yasaklanan veya susturulan kişilerin mesajları okunabilir kalır. Yasaklama, susturma ve yasak kaldırma bildirimlerini anında görün."
+  },
+  "modVisibilityMixed": {
+    "message": "Önceki ayarlarınız farklı. Mesajları ve bildirimleri birlikte göstermek için açın, gizlemek için kapatın."
+  },
+  "release130Timeout": {
+    "message": "Düzenlenebilir susturma süreleri — Ayarlarda kayıtlı bir susturma süresini değiştirmek için dakika değerine tıklayın."
+  },
+  "release130Slider": {
+    "message": "Sürükleyerek moderasyon — Mesajı silmek, göndereni susturmak veya yasaklamak için sağa sürükleyin. En fazla beş farklı süre belirleyip örnek sohbette deneyebilirsiniz."
+  },
+  "release130Profiles": {
+    "message": "İzleyici ve Moderatör profilleri — İlk kurulumda yayını izlemek veya yönetmek için bir profil seçin ve sohbette hangi KickMod rozetlerinin görüneceğini belirleyin."
+  },
+  "release130Width": {
+    "message": "Sohbet genişliği — Bilgisayarda sohbet panelinin genişliğini 300–600 piksel arasında ayarlayın veya Kick’in varsayılan genişliğine dönün."
+  },
+  "release130Keep": {
+    "message": "Gönder ve metni koru — Ctrl+Enter ile gönderdiğiniz mesaj giriş alanında kalır. Metni düzenleyebilir veya tekrar gönderebilirsiniz."
+  },
+  "release130Repeat": {
+    "message": "Mesajı tekrarlama — Aynı mesajı art arda iki kez gönderebilirsiniz. Kanalın sohbet sınırları geçerliliğini korur."
+  },
+  "release130Dim": {
+    "message": "Silinen mesajları karartma — Silinen mesaj satırını kullanıcı adı ve rozetlerle birlikte hafifçe karartabilirsiniz. Satır kırmızıya dönmez."
+  },
+  "release130Keyboard": {
+    "message": "Etkileşimli klavye — Bir tuşa atanmış işlemi görmek veya yeni bir işlem atamak için tuşu seçin. Kick oynatıcısının kısayolları ayrıca işaretlenir."
+  },
+  "release130CatchUp": {
+    "message": "Canlı yayına yetişme — Geride kaldığınızda oynatma biraz hızlanır, arabellekte az video kalınca yavaşlar. Otomatik ayarı veya 2–5 saniyelik bir gecikme seçin."
+  },
+  "release130Boost": {
+    "message": "%200’e kadar ses — Desteklenen videolarda ekrandaki kaydırıcıyla veya Shift ve fare tekerleğiyle sesi artırın. %100’ün üzerinde gösterge turuncuya döner."
+  },
+  "release130Toggle": {
+    "message": "Anında açma ve kapatma — KickMod’u tüm açık Kick sekmelerinde yayını yeniden yüklemeden açıp kapatabilirsiniz."
+  },
+  "release130Visibility": {
+    "message": "Silinen mesajlar ve moderasyon işlemleri — Mesajları ve moderasyon bildirimlerini artık tek anahtar yönetiyor. Anahtarı değiştirene kadar eski tercihleriniz korunur."
+  },
+  "release130Metrics": {
+    "message": "Sohbet etkinliği — Son 15 dakikada kaç farklı kişinin yazdığını ve dakikadaki mesaj sayısını görmek için izleyici sayısının üzerine gelin."
+  },
+  "release130Picker": {
+    "message": "7TV ifadeleri — Kick ve 7TV ifadeleri arasında geçiş yaparken de menü sohbet kutusunun üzerinde akıcı biçimde açılıp kapanır."
+  },
+  "release130Settings": {
+    "message": "Kick’te ayarlar — Ayarlar penceresi artık daha yüksek ve koyu, sürüklerken rengi değişmiyor. Kaydetme, yükleme ve sıfırlama düğmeleri ana sayfada yan yana."
+  },
+  "release130Moderation": {
+    "message": "Moderasyon ayarları — Hızlı susturma süresini Standart modda ayarlayın. Kanal alanı ve istatistikleri açma düğmesi artık yasaklama sayacının altında yan yana."
+  },
+  "release130Popup": {
+    "message": "Eklenti menüsü — Durum ve ayarlar düğmesi daha belirgin. Dil listesini açtığınızda pencerenin boyutu değişmiyor."
+  },
+  "release130Statistics": {
+    "message": "Kanal istatistikleri — Seçili kanal başlıkta görünür. Etkinlik grafiğini, moderatör sıralamasını ve işlem günlüğünü dar ekranlarda okumak daha kolay."
+  },
+  "release130Widgets": {
+    "message": "Ödüller, Drop’lar ve etkinlikler — Yenilenen yan panellerde geri sayımları, ödül ilerlemesini ve devam eden etkinlikleri takip etmek daha kolay."
+  },
+  "release130Speed": {
+    "message": "Oynatma hızı — Hız menüsü artık Kick oynatıcısının ayarlarıyla aynı görünüme sahip."
+  },
+  "release130Following": {
+    "message": "Takip edilen kanalları sıralama — Kick’in yeni kenar çubuğunda izleyici sayısına göre sıralama tekrar çalışıyor. Sıralama açıkken de düğme üzerine gelince vurgulanıyor."
+  },
+  "release130Toolbar": {
+    "message": "Sohbet araç çubuğu — Arama, hızlı düğmeler ve toplu yasaklama araçlarının sırası sayfa yenilendiğinde değişmiyor."
+  },
+  "release130Alt": {
+    "message": "Alt ile duraklatma — Sohbet ayarları veya kimlik menüsü açıkken Alt tuşunu basılı tutmak sohbeti duraklatmıyor."
+  },
+  "release130Seek": {
+    "message": "İleri veya geri sardıktan sonra boşluk tuşu — Sarma düğmesine tıkladıktan sonra boşluk tuşu yayını veya kaydı tekrar duraklatıp sürdürüyor."
+  },
+  "release130Download": {
+    "message": "Yayın kaydını indirme — İndirme düğmesinin metni dar ekranlarda da tam olarak görünüyor."
+  },
+  "release130PlayerKeys": {
+    "message": "Oynatıcı kısayolları — Özel kısayollar artık Kick oynatıcısının tuşlarını devre dışı bırakmıyor. M ile sesi kapatabilir, F ile tam ekrana geçebilirsiniz."
+  },
+  "release130Presence": {
+    "message": "Kanal algılama — KickMod artık ödüller ve ayarlar gibi sayfaları kanal olarak algılamıyor ve bu sayfalarda yazma göstergesini göstermiyor."
+  },
+  "release130Review": {
+    "message": "Değerlendirme bağlantısı — Eklenti menüsündeki değerlendirme düğmesi KickMod’un Chrome Web Mağazası sayfasını açıyor."
   }
 }

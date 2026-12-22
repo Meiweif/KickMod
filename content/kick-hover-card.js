@@ -7,14 +7,8 @@
  * The card lives in a shadow root on <body>, position: fixed, past the sidebar's right edge, so
  * nothing in the sidebar (Following, Similar Channels, ...) is moved, closed or covered.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, requestAnimationFrame } = life;
   if (globalThis.KickModHoverCard) {
     return;
   }
@@ -29,28 +23,54 @@
   const BASE_STYLE = `
     :host { all: initial; }
     .card {
-      position: fixed; z-index: 2147483000; width: min(${CARD_WIDTH}px, 100vw - 16px); box-sizing: border-box;
+      --surface: #191d21;
+      --edge: #30363c;
+      --muted: #abb5bd;
+      --green: #83ea66;
+      position: fixed; z-index: 2147483000; width: min(${CARD_WIDTH}px, 100vw - 16px);
       display: flex; flex-direction: column; overflow: hidden;
-      border: 1px solid #2f3339; border-radius: 12px; background: #191b1f; color: #e8eaed;
-      box-shadow: 0 16px 40px rgba(0,0,0,.55);
-      font: 500 13px/18px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      opacity: 0; transform: translateX(-4px); transition: opacity .12s ease, transform .12s ease;
+      border: 1px solid #373d42; border-radius: 16px; background: #101315; color: #f5f7f6;
+      box-shadow: 0 12px 36px #0007, 0 2px 6px #0003;
+      font: 500 13px/1.45 Onest, Inter, "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      opacity: 0; transform: translateY(3px);
+      transition: opacity 125ms ease, transform 150ms cubic-bezier(.23,1,.32,1);
     }
+    .card, .card * { box-sizing: border-box; }
     .card.open { opacity: 1; transform: none; }
-    .head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; border-bottom: 1px solid #24272c; }
-    .head h2 { margin: 0; font-size: 15px; font-weight: 700; color: #fff; }
-    .count { padding: 0 7px; border-radius: 9999px; background: #24272c; color: #a9adb5; font-size: 11px; font-weight: 700; }
-    .list { overflow-y: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: #3a3f46 transparent; }
-    .msg { padding: 18px 12px; color: #8b9199; text-align: center; }
-    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-    .chip { padding: 1px 7px; border-radius: 9999px; background: #24272c; color: #a9adb5; font-size: 11px; font-weight: 600; }
-    .chip.time { color: #e8eaed; }
-    .chip.soon { color: #ffb020; }
-    .chip.live { background: rgba(83,252,24,.14); color: #53fc18; }
-    .foot { padding: 9px 14px 11px; border-top: 1px solid #24272c; color: #8b9199; font-size: 11px; line-height: 15px; }
+    @media (prefers-reduced-motion: reduce) { .card { transform: none; transition: none; } }
+    .head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--edge); }
+    .head svg { color: var(--green); width: 19px; height: 19px; flex: none; }
+    .head h2 { margin: 0; font: 680 16px/1.35 Onest, Inter, "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; }
+    .count {
+      margin-inline-start: auto; padding: 2px 8px; border-radius: 7px; color: #cff7d6;
+      background: #193329; border: 1px solid #2a483b; font: 600 12px/16px "JetBrains Mono", ui-monospace, monospace;
+    }
+    .list { overflow-y: auto; overscroll-behavior: contain; padding: 10px; scrollbar-width: thin; scrollbar-color: #434a50 transparent; }
+    .msg { margin: 0; padding: 22px 10px; color: var(--muted); text-align: center; }
+    .camp, .event {
+      display: block; padding: 12px; border-radius: 11px; border: 1px solid var(--edge);
+      background: var(--surface); color: inherit; overflow-wrap: anywhere;
+    }
+    .list > * + * { margin-top: 8px; }
+    .ctop, .etop { display: flex; gap: 11px; align-items: center; }
+    .cname, .ename { min-width: 0; flex: 1; }
+    .cname b, .ename b { display: block; font-size: 14px; font-weight: 670; line-height: 1.35; }
+    .cname small, .ename small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .chip {
+      padding: 3px 7px; border-radius: 6px; background: #262c31; color: #c3ccd2;
+      font-size: 12px; line-height: 16px; font-weight: 560; max-width: 100%;
+    }
+    .chip.time { color: #ecf1f3; }
+    .chip.soon { color: #f5cb91; background: #362d22; }
+    .chip.live { background: #1b3929; color: #a4f6a0; }
+    .chip.live::before { content: ""; display: inline-block; vertical-align: 2px; margin-inline-end: 6px; width: 6px; height: 6px; border-radius: 50%; background: #53fc18; }
+    .foot { padding: 11px 16px 13px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
     .foot:empty { display: none; }
-    .foot a { color: #53fc18; text-decoration: none; font-weight: 600; }
-    .foot a:hover { text-decoration: underline; }
+    .foot a { color: var(--green); text-decoration: none; font-weight: 620; }
+    a:focus-visible { outline: 2px solid #9af887; outline-offset: 2px; }
+    @media (hover: hover) and (pointer: fine) { .foot a:hover { text-decoration: underline; } }
   `;
 
   function make(tag, className, text) {
@@ -89,9 +109,22 @@
       const card = make("section", "card");
       card.setAttribute("role", "dialog");
       const head = make("div", "head");
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(icon.namespaceURI, "path");
+      path.setAttribute("d", opts.name === "drops"
+        ? "M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 8 6 -4 12 8C18 -4 23 8 12 8"
+        : "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M7 3v4 M17 3v4 M3 10h18 M7 14h3 M14 14h3 M7 17h3");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "1.8");
+      path.setAttribute("stroke-linejoin", "round");
+      path.setAttribute("stroke-linecap", "round");
+      icon.append(path);
       const title = make("h2");
       const count = make("span", "count");
-      head.append(title, count);
+      head.append(icon, title, count);
       const list = make("div", "list");
       const foot = make("div", "foot");
       card.append(head, list, foot);
@@ -161,8 +194,8 @@
       requestAnimationFrame(() => {
         if (link === target) ui.card.classList.add("open");
       });
-      window.addEventListener("scroll", place, { capture: true, passive: true });
-      window.addEventListener("resize", place, { passive: true });
+      life.listen(window, "scroll", place, { capture: true, passive: true });
+      life.listen(window, "resize", place, { passive: true });
     }
 
     function close() {
@@ -200,7 +233,7 @@
       }
     }
 
-    document.addEventListener(
+    life.listen(document,
       "pointerover",
       (event) => {
         const target = opts.enabled() ? linkOf(event.target) : null;
@@ -216,7 +249,7 @@
       { capture: true, passive: true }
     );
 
-    document.addEventListener(
+    life.listen(document,
       "pointerout",
       (event) => {
         const from = linkOf(event.target);
@@ -235,7 +268,7 @@
 
     // crossing the gap between the link and the card keeps it open
     const within = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-    document.addEventListener(
+    life.listen(document,
       "pointermove",
       (event) => {
         if (!link || !ui) {
@@ -259,14 +292,14 @@
       { capture: true, passive: true }
     );
 
-    document.addEventListener("keydown", (event) => event.key === "Escape" && link && close(), true);
-    document.addEventListener("pointerdown", (event) => {
+    life.listen(document, "keydown", (event) => event.key === "Escape" && link && close(), true);
+    life.listen(document, "pointerdown", (event) => {
       if (link && !event.composedPath().includes(ui.host)) close();
     }, true);
-    document.addEventListener("click", (event) => link && linkOf(event.target) === link && close(), true);
+    life.listen(document, "click", (event) => link && linkOf(event.target) === link && close(), true);
 
     return { close, isOpen: () => Boolean(link), card: () => ui?.api || null };
   }
 
-  globalThis.KickModHoverCard = { attach, make, WIDTH: CARD_WIDTH };
-})();
+  life.provide("KickModHoverCard", { attach, make, WIDTH: CARD_WIDTH });
+});

@@ -4,6 +4,10 @@
  */
 const EXTRA_KEYS = {
   player: "kickmod:playerControls",
+  catchUp: "kickmod:catchUpLive",
+  delay: "kickmod:catchDelay",
+  modStyle: "kickmod:modStyle",
+  modSteps: "kickmod:modDurations",
   adblock: "kickmod:adblock",
   showOwn: "kickmod:badgeShowOwn",
   showOthers: "kickmod:badgeShowOthers",
@@ -16,11 +20,14 @@ const EXTRA_KEYS = {
   smooth: "kickmod:smooth",
   smoothLevel: "kickmod:smoothLevel",
   wheelVolume: "kickmod:wheelVolume",
+  volumeBoost: "kickmod:volumeBoost",
   hiddenViewers: "kickmod:hiddenViewers", // the real count where a streamer hid it (content/kick-viewers.js)
   compressor: "kickmod:audioCompressor", // shows the player button (content/kick-compressor.js), which turns compression on and off
   vodDownload: "kickmod:vodDownload", // the Download VOD button (content/kick-vod.js)
-  modLog: "kickmod:modLog",
-  keepBanned: "kickmod:keepBanned",
+  modVisibility: "kickmod:modVisibility",
+  dimDeleted: "kickmod:dimDeleted",
+  sendKeep: "kickmod:sendKeep",
+  repeatMessage: "kickmod:repeatMessage",
   typing: "kickmod:typingIndicator",
   bulkMod: "kickmod:bulkMod", // the bulk ban / unban icon by the chat title (content/kick-bulk-mod.js)
   bulkCooldown: "kickmod:bulkModCooldown", // seconds between two of its actions
@@ -43,11 +50,6 @@ const { CMD_LIMITS } = KickModFeatures;
 let cmdRules = []; // [{ id, trigger, response }], as typed (cleaned again by the page script)
 
 const { NAME_COLORS, NAME_EFFECTS, DEFAULT_NAME_COLOR, TIERS, ROLES } = KickModLook;
-
-const HOTKEYS_KEY = "kickmod:hotkeys"; // { feature id: "Alt+B" }
-const FEATURE_NAMES_KEY = "kickmod:featureNames"; // the same ids, named for the note shown on a press
-let hotkeys = {};
-let recording = null; // { id, button } while a row waits for a key
 
 let activeSeconds = 0;
 let nameColor = DEFAULT_NAME_COLOR;
@@ -119,97 +121,6 @@ function renderSevenTvInput() {
   byId("sevenTvInputToggle").disabled = !on;
 }
 
-// ------------------------------------------------------------ hotkeys
-
-const featureName = (feature) => (feature.suffix ? `${t(feature.label)}: ${feature.suffix}` : t(feature.label));
-const shown = (combo) => combo.split("+").join(" + ");
-
-function setHotkeyStatus(text, failed) {
-  byId("hotkeysStatus").textContent = text;
-  byId("hotkeysStatus").classList.toggle("is-error", Boolean(failed));
-}
-
-function saveHotkeys() {
-  chrome.storage.local.set({ [HOTKEYS_KEY]: hotkeys });
-}
-
-function stopRecording() {
-  if (recording) {
-    recording = null;
-    renderHotkeys();
-  }
-}
-
-function renderHotkeys() {
-  const features = KickModFeatures.all();
-  const heading = { main: t("hotkeysMain"), roles: t("highlightTitle"), hide: t("hideLabel") };
-  const rows = [];
-  let group = null;
-  features.forEach((feature) => {
-    if (feature.group !== group) {
-      group = feature.group;
-      rows.push(node("h3", "hotkey-group", heading[group]));
-    }
-    const row = node("div", "hotkey-row");
-    const key = node("button", "key-btn");
-    key.type = "button";
-    const listening = recording?.id === feature.id;
-    key.textContent = listening ? t("hotkeyPress") : hotkeys[feature.id] ? shown(hotkeys[feature.id]) : t("hotkeyNone");
-    key.classList.toggle("is-set", Boolean(hotkeys[feature.id]));
-    key.classList.toggle("is-listening", listening);
-    key.addEventListener("click", () => {
-      recording = { id: feature.id };
-      setHotkeyStatus("");
-      renderHotkeys();
-      byId("hotkeysList").querySelector(".is-listening")?.focus();
-    });
-    const clear = node("button", "key-clear", "×");
-    clear.type = "button";
-    clear.setAttribute("aria-label", t("hotkeyClear"));
-    clear.title = t("hotkeyClear");
-    clear.style.visibility = hotkeys[feature.id] ? "visible" : "hidden";
-    clear.addEventListener("click", () => {
-      delete hotkeys[feature.id];
-      saveHotkeys();
-      setHotkeyStatus("");
-      renderHotkeys();
-    });
-    row.append(node("span", "hotkey-name", featureName(feature)), key, clear);
-    rows.push(row);
-  });
-  byId("hotkeysList").replaceChildren(...rows);
-  // the page names a switch in the language chosen here
-  chrome.storage.local.set({ [FEATURE_NAMES_KEY]: Object.fromEntries(features.map((feature) => [feature.id, featureName(feature)])) });
-}
-
-/** While a row listens, the next key (or modifier + key) is its hotkey. */
-function onRecordKey(event) {
-  if (!recording) {
-    return;
-  }
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.key === "Escape") {
-    stopRecording();
-    return;
-  }
-  const combo = KickModFeatures.comboOf(event);
-  if (!combo) {
-    return; // only a modifier so far
-  }
-  const taken = Object.keys(hotkeys).find((id) => hotkeys[id] === combo && id !== recording.id);
-  if (taken) {
-    const other = KickModFeatures.all().find((feature) => feature.id === taken);
-    setHotkeyStatus(t("hotkeyTaken", { key: shown(combo), name: other ? featureName(other) : taken }), true);
-    stopRecording();
-    return;
-  }
-  hotkeys[recording.id] = combo;
-  saveHotkeys();
-  setHotkeyStatus("");
-  stopRecording();
-}
-
 function renderColor() {
   const on = byId("colorToggle").checked;
   byId("swatches").classList.toggle("is-off", !on);
@@ -239,11 +150,175 @@ function renderColor() {
   byId("previewBadge").classList.toggle("hidden", !byId("showOwnToggle").checked);
 }
 
+let modSteps = KickModFeatures.sliderDefaults;
+
+function renderModSteps() {
+  const list = byId("modSteps");
+  // Keep the tab stops mounted when a blur saves and reorders the list.
+  while (list.childElementCount > modSteps.length) list.lastElementChild.remove();
+  modSteps.forEach((minutes, index) => {
+    let chip = list.children[index];
+    if (!chip) {
+      chip = node("span", "chip");
+      const edit = node("button", "step-edit");
+      const remove = node("button", "step-remove", "×");
+      edit.type = remove.type = "button";
+      chip.append(edit, remove);
+      list.append(chip);
+    }
+    const edit = chip.querySelector(".step-edit");
+    const remove = chip.querySelector(".step-remove");
+    chip.dataset.minutes = minutes;
+    edit.textContent = KickModGesture.duration(lang, minutes);
+    edit.title = t("modEdit");
+    edit.setAttribute("aria-label", t("modEdit") + " · " + KickModLang.duration(lang, minutes));
+    remove.disabled = modSteps.length === 1;
+    remove.setAttribute("aria-label", t("quickDelete") + " " + edit.textContent);
+  });
+  byId("modError").textContent = "";
+  byId("modMinutes").disabled = byId("modAdd").disabled = modSteps.length >= KickModFeatures.sliderLimit;
+  showTrial();
+}
+
+function selectedStyle() {
+  return byId("modStyle").querySelector("input:checked").value;
+}
+
+function showTrial() {
+  const slider = selectedStyle() === "slider";
+  byId("modStandardOptions").classList.toggle("hidden", slider);
+  byId("modSliderOptions").classList.toggle("hidden", !slider);
+  byId("modStyleHint").textContent = t(slider ? "modStyleHint" : "modStandardHint");
+  KickModTrial.render(slider, modSteps);
+}
+
+function setStyle(style) {
+  const mode = style === "slider" ? "slider" : "standard";
+  byId("modStyle").querySelector(`[value="${mode}"]`).checked = true;
+}
+
+function renderModes(delay, style) {
+  const select = byId("catchDelay");
+  select.setAttribute("aria-label", t("catchDelay"));
+  select.replaceChildren(...KickModFeatures.liveDelays.map((value) =>
+    new Option(value === "auto" ? t("catchAuto") : KickModLang.duration(lang, Number(value), "second"), value)));
+  select.value = KickModFeatures.liveDelays.includes(delay) ? delay : "auto";
+  select.disabled = !byId("catchUpToggle").checked;
+  setStyle(style);
+  renderModSteps();
+}
+
+function wireModes(save) {
+  byId("modStyle").addEventListener("change", () => {
+    save(EXTRA_KEYS.modStyle, selectedStyle());
+    showTrial();
+  });
+  byId("modReplay").addEventListener("click", showTrial);
+  byId("catchDelay").addEventListener("change", (event) => save(EXTRA_KEYS.delay, event.target.value));
+  byId("catchUpToggle").addEventListener("change", (event) => {
+    byId("catchDelay").disabled = !event.target.checked;
+  });
+  const setSteps = (next) => {
+    if (!KickModFeatures.validSteps(next)) return;
+    modSteps = next;
+    save(EXTRA_KEYS.modSteps, next);
+    renderModSteps();
+  };
+  byId("modAddForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const minutes = byId("modMinutes").valueAsNumber;
+    if (modSteps.includes(minutes)) {
+      byId("modError").textContent = t("modDuplicate");
+      return;
+    }
+    setSteps([...modSteps, minutes].sort((a, b) => a - b));
+    byId("modMinutes").value = "";
+  });
+  const list = byId("modSteps");
+  // Pointer down precedes blur. Saving the previous edit can move the
+  // duration under the pointer before the browser dispatches click.
+  let pressedMinutes;
+  list.addEventListener("pointerdown", (event) => {
+    pressedMinutes = event.target.closest(".chip")?.dataset.minutes;
+  });
+  list.addEventListener("click", (event) => {
+    const target = event.target.closest("button");
+    if (!target) return;
+    const chip = event.detail && pressedMinutes
+      ? list.querySelector(`[data-minutes="${pressedMinutes}"]`) : target.closest(".chip");
+    pressedMinutes = null;
+    if (!chip) return;
+    const original = Number(chip.dataset.minutes);
+    if (target.classList.contains("step-remove")) {
+      setSteps(modSteps.filter((m) => m !== original));
+      return;
+    }
+    const button = chip.querySelector(".step-edit");
+    const input = node("input", "step-input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "1";
+    input.max = "10080";
+    input.step = "1";
+    input.required = true;
+    input.value = String(original);
+    input.setAttribute("aria-label", t("modEdit"));
+    input.setAttribute("aria-describedby", "modRange modError");
+    const error = byId("modError");
+    error.textContent = "";
+    button.hidden = true;
+    button.after(input);
+
+    function finish(cancel, focus) {
+      input.removeEventListener("blur", onBlur);
+      const minutes = input.valueAsNumber;
+      const invalid = !input.validity.valid || !Number.isInteger(minutes);
+      input.remove();
+      button.hidden = false;
+      // Another options tab may have replaced the list during this edit.
+      if (!cancel && minutes !== original && modSteps.includes(original)) {
+        if (invalid) error.textContent = t("modInvalid");
+        else if (modSteps.includes(minutes)) error.textContent = t("modDuplicate");
+        else {
+          if (pressedMinutes === String(original)) pressedMinutes = String(minutes);
+          setSteps(modSteps.map((m) => m === original ? minutes : m).sort((a, b) => a - b));
+        }
+      }
+      if (focus) {
+        const current = error.textContent || cancel ? original : minutes;
+        (list.querySelector(`[data-minutes="${current}"] .step-edit`) || button).focus();
+      }
+    }
+    const onBlur = () => finish(false, false);
+    input.addEventListener("blur", onBlur);
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing || (e.key !== "Escape" && e.key !== "Enter")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish(e.key === "Escape", true);
+    });
+    input.focus();
+    input.select();
+  });
+  byId("modStepsReset").addEventListener("click", () => {
+    byId("modMinutes").value = "";
+    setSteps(KickModFeatures.sliderDefaults);
+  });
+}
+
 function applyExtras(data) {
   const fallback = data[EXTRA_KEYS.oldBadge] !== false;
   byId("playerToggle").checked = data[EXTRA_KEYS.player] !== false;
+  byId("catchUpToggle").checked = data[EXTRA_KEYS.catchUp] === true;
+  const savedSteps = data[EXTRA_KEYS.modSteps];
+  modSteps = KickModFeatures.cleanSteps(savedSteps);
+  if (KickModFeatures.readableSteps(savedSteps) && savedSteps.length > modSteps.length) {
+    chrome.storage.local.set({ [EXTRA_KEYS.modSteps]: modSteps });
+  }
+  renderModes(data[EXTRA_KEYS.delay], data[EXTRA_KEYS.modStyle]);
   byId("adblockToggle").checked = data[EXTRA_KEYS.adblock] === true;
   byId("wheelVolumeToggle").checked = data[EXTRA_KEYS.wheelVolume] === true;
+  byId("volumeBoostToggle").checked = data[EXTRA_KEYS.volumeBoost] !== false;
   byId("hiddenViewersToggle").checked = data[EXTRA_KEYS.hiddenViewers] !== false;
   byId("compressorToggle").checked = data[EXTRA_KEYS.compressor] === true;
   byId("vodToggle").checked = data[EXTRA_KEYS.vodDownload] !== false;
@@ -255,8 +330,10 @@ function applyExtras(data) {
   byId("sevenTvToggle").checked = data[EXTRA_KEYS.sevenTv] !== false;
   byId("sevenTvInputToggle").checked = data[EXTRA_KEYS.sevenTvInput] !== false;
   renderSevenTvInput();
-  byId("modLogToggle").checked = data[EXTRA_KEYS.modLog] === true;
-  byId("keepBannedToggle").checked = data[EXTRA_KEYS.keepBanned] !== false;
+  syncModVisibility(data[EXTRA_KEYS.modVisibility] ?? true);
+  byId("dimDeletedToggle").checked = data[EXTRA_KEYS.dimDeleted] === true;
+  byId("sendKeepToggle").checked = data[EXTRA_KEYS.sendKeep] === true;
+  byId("repeatMessageToggle").checked = data[EXTRA_KEYS.repeatMessage] === true;
   byId("typingToggle").checked = data[EXTRA_KEYS.typing] === true;
   byId("bulkModToggle").checked = data[EXTRA_KEYS.bulkMod] === true;
   byId("bulkCooldownInput").value = String(clampCooldown(data[EXTRA_KEYS.bulkCooldown]));
@@ -270,9 +347,7 @@ function applyExtras(data) {
   byId("colorToggle").checked = Boolean(data[EXTRA_KEYS.colorOn]);
   nameColor = data[EXTRA_KEYS.color] || DEFAULT_NAME_COLOR;
   activeSeconds = Number(data[EXTRA_KEYS.activeSeconds]) || 0;
-  hotkeys = Object.fromEntries(
-    Object.entries(data[HOTKEYS_KEY] || {}).filter(([, combo]) => KickModFeatures.validCombo(combo))
-  );
+  KickModHotkeys.load(data["kickmod:hotkeys"]);
   highlighted = KickModLook.highlightSettings(data[EXTRA_KEYS.highlight]);
   document.querySelectorAll("[data-role]").forEach((box) => {
     box.checked = highlighted[box.dataset.role];
@@ -306,10 +381,26 @@ function renderExtraText() {
   renderEffectNames();
   const labels = {
     playerToggleLabel: "playerToggle",
+    catchUpLabel: "catchUpLive",
+    catchUpHint: "catchUpHint",
+    catchDelayLabel: "catchDelay",
+    modStyleLabel: "modStyle",
+    modStandardLabel: "modStandard",
+    modSliderLabel: "modSlider",
+    modReplayText: "modReplay",
+    modTryTitle: "modTryTitle",
+    modTryHint: "modTryHint",
+    modStepsLabel: "modSteps",
+    modStepsReset: "modStepsReset",
+    modMinutesUnit: "timeoutUnit",
+    modAdd: "modAdd",
+    modRange: "modRange",
     adblockToggleLabel: "adblockToggle",
     hideNewLabel: "hideNew",
     smoothLabel: "smooth",
     wheelVolumeLabel: "wheelVolume",
+    volumeBoostLabel: "volumeBoost",
+    volumeBoostHint: "volumeBoostHint",
     hiddenViewersLabel: "hiddenViewers",
     hiddenViewersHint: "hiddenViewersHint",
     compressorLabel: "compressorToggle",
@@ -317,9 +408,14 @@ function renderExtraText() {
     vodLabel: "vodToggle",
     vodHint: "vodHint",
     sevenTvLabel: "sevenTv",
-    modLogLabel: "modLog",
-    keepBannedLabel: "keepBanned",
-    keepBannedHint: "keepBannedHint",
+    modVisibilityLabel: "modVisibility",
+    modVisibilityHint: byId("modVisibilityToggle").indeterminate ? "modVisibilityMixed" : "modVisibilityHint",
+    dimDeletedLabel: "dimDeleted",
+    dimDeletedHint: "dimDeletedHint",
+    sendKeepLabel: "sendKeep",
+    sendKeepHint: "sendKeepHint",
+    repeatMessageLabel: "repeatMessage",
+    repeatMessageHint: "repeatMessageHint",
     typingLabel: "typing",
     typingHint: "typingHint",
     bulkModLabel: "bulkModToggle",
@@ -371,7 +467,8 @@ function renderExtraText() {
   ROLES.forEach(showRoleColor);
   byId("cmdAddBtn").textContent = `+ ${t("cmdAdd")}`;
   renderCmdList();
-  renderHotkeys();
+  KickModHotkeys.render();
+  renderModes(byId("catchDelay").value, selectedStyle());
   byId("backupStatus").textContent = "";
   renderProgress();
 }
@@ -470,7 +567,7 @@ const BACKUP = {
     "kickmod:smooth": flag(false),
     "kickmod:followSort": flag(true),
     "kickmod:followPins": flag(true),
-    "kickmod:followSortMode": { fallback: "default", valid: (value) => ["default", "desc", "asc"].includes(value) },
+    "kickmod:followSortMode": { fallback: "desc", valid: (value) => ["default", "desc", "asc"].includes(value) },
     "kickmod:followPinned": {
       fallback: [],
       valid: (value) => Array.isArray(value) && value.length <= 500 && value.every((slug) => typeof slug === "string" && /^[a-z0-9._-]{1,40}$/.test(slug))
@@ -478,7 +575,7 @@ const BACKUP = {
     "kickmod:smoothLevel": { fallback: 5, valid: (value) => Number.isInteger(value) && value >= 1 && value <= 10 },
     "kickmod:headerButton": flag(true),
     "kickmod:followCounter": flag(false),
-    "kickmod:quickButtons": flag(true),
+    "kickmod:quickButtons": flag(false),
     "kickmod:rewardsTimer": flag(true),
     "kickmod:dropsTracker": flag(true),
     "kickmod:eventsTracker": flag(true),
@@ -490,8 +587,12 @@ const BACKUP = {
     "kickmod:hlColorOn": flag(true),
     "kickmod:hlSound": flag(false),
     "kickmod:chatSearch": flag(true),
+    "kickmod:chatWidth": { fallback: null, valid: (v) => v === null || (Number.isInteger(v) && v >= 300 && v <= 600) },
     "kickmod:charCounter": flag(true),
     "kickmod:sessionStats": flag(true),
+    "kickmod:dimDeleted": flag(false),
+    "kickmod:sendKeep": flag(false),
+    "kickmod:repeatMessage": flag(false),
     "kickmod:hlTone": { fallback: "chime", valid: (value) => KickModSounds.TONES.includes(value) },
     "kickmod:hlVolume": { fallback: 60, valid: (value) => Number.isInteger(value) && value >= 0 && value <= 100 },
     "kickmod:quickPresets": {
@@ -515,14 +616,15 @@ const BACKUP = {
     "kickmod:sevenTvInput": flag(true)
   },
   moderation: {
+    "kickmod:modStyle": { fallback: "standard", valid: (value) => ["standard", "slider"].includes(value) },
+    "kickmod:modDurations": { fallback: KickModFeatures.sliderDefaults, valid: KickModFeatures.readableSteps, clean: KickModFeatures.cleanSteps },
     "kickmod:quickTimeout": {
       fallback: null,
       valid: (value) => value === null || (Number.isInteger(value) && value >= 1 && value <= 10080)
     },
     "kickmod:banReason": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 100 },
     "kickmod:timeoutReason": { fallback: "", valid: (value) => typeof value === "string" && value.length <= 100 },
-    "kickmod:modLog": flag(false),
-    "kickmod:keepBanned": flag(true),
+    "kickmod:modVisibility": { fallback: true, valid: (v) => [true, false, "messages", "actions"].includes(v) },
     "kickmod:typingIndicator": flag(false),
     "kickmod:bulkMod": flag(false),
     "kickmod:bulkModCooldown": { fallback: 4, valid: (value) => Number.isInteger(value) && value >= 2 && value <= 60 },
@@ -547,14 +649,18 @@ const BACKUP = {
   hotkeys: {
     "kickmod:hotkeys": {
       fallback: {},
-      valid: (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) && Object.values(value).every(KickModFeatures.validCombo),
-      clean: (value) => Object.fromEntries(Object.entries(value).filter(([id]) => KickModFeatures.all().some((feature) => feature.id === id)))
+      valid: (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value) &&
+        Object.values(value).every(KickModFeatures.validCombo),
+      clean: KickModFeatures.cleanHotkeys
     }
   },
   player: {
     "kickmod:playerControls": flag(true),
+    "kickmod:catchUpLive": flag(false),
+    "kickmod:catchDelay": { fallback: "auto", valid: (value) => KickModFeatures.liveDelays.includes(value) },
     "kickmod:adblock": flag(false),
     "kickmod:wheelVolume": flag(false),
+    "kickmod:volumeBoost": flag(true),
     "kickmod:hiddenViewers": flag(true),
     "kickmod:audioCompressor": flag(false),
     "kickmod:vodDownload": flag(true),
@@ -616,6 +722,16 @@ function readBackup(text, categories = Object.keys(BACKUP)) {
       }
     });
   });
+  if (categories.includes("moderation") && !Object.hasOwn(values, EXTRA_KEYS.modVisibility)) {
+    const legacy = {};
+    for (const key of ["kickmod:modLog", "kickmod:keepBanned"]) {
+      const section = sections.find((part) => Object.hasOwn(part, key));
+      if (!section) continue;
+      if (typeof section[key] === "boolean") legacy[key] = section[key];
+      else skipped++;
+    }
+    if (Object.keys(legacy).length) values[EXTRA_KEYS.modVisibility] = KickModFeatures.legacyVisibility(legacy);
+  }
   return Object.keys(values).length ? { values, skipped } : null;
 }
 
@@ -661,7 +777,7 @@ async function importSettings(file) {
 async function resetSettings() {
   await chrome.storage.local.clear();
   await chrome.storage.local.set({
-    "kickmod:defaultsVersion": 2,
+    "kickmod:defaultsVersion": 3,
     "kickmod:lang": KickModLang.resolve(chrome.i18n.getUILanguage())
   });
   await reloadSettings();
@@ -887,19 +1003,35 @@ function wireCmd() {
 
 // ------------------------------------------------------------ wiring
 
+function syncModVisibility(value) {
+  const box = byId("modVisibilityToggle");
+  box.indeterminate = value === "messages" || value === "actions";
+  box.checked = value === true;
+  byId("modVisibilityHint").textContent = t(box.indeterminate ? "modVisibilityMixed" : "modVisibilityHint");
+}
+
 function wireExtras() {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[EXTRA_KEYS.modVisibility]) {
+      syncModVisibility(changes[EXTRA_KEYS.modVisibility].newValue ?? true);
+    }
+  });
   byId("previewBadge").innerHTML = KickModLook.BADGE_GLYPH; // constant markup
   const save = (key, value) => chrome.storage.local.set({ [key]: value });
   const toggles = {
     playerToggle: EXTRA_KEYS.player,
+    catchUpToggle: EXTRA_KEYS.catchUp,
     hideNewToggle: EXTRA_KEYS.hideNew,
     smoothToggle: EXTRA_KEYS.smooth,
     wheelVolumeToggle: EXTRA_KEYS.wheelVolume,
+    volumeBoostToggle: EXTRA_KEYS.volumeBoost,
     hiddenViewersToggle: EXTRA_KEYS.hiddenViewers,
     compressorToggle: EXTRA_KEYS.compressor,
     vodToggle: EXTRA_KEYS.vodDownload,
-    modLogToggle: EXTRA_KEYS.modLog,
-    keepBannedToggle: EXTRA_KEYS.keepBanned,
+    modVisibilityToggle: EXTRA_KEYS.modVisibility,
+    dimDeletedToggle: EXTRA_KEYS.dimDeleted,
+    sendKeepToggle: EXTRA_KEYS.sendKeep,
+    repeatMessageToggle: EXTRA_KEYS.repeatMessage,
     typingToggle: EXTRA_KEYS.typing,
     bulkModToggle: EXTRA_KEYS.bulkMod,
     charCounterToggle: EXTRA_KEYS.charCounter,
@@ -976,19 +1108,9 @@ function wireExtras() {
   });
 
   wireCmd();
+  wireModes(save);
 
-  // Hotkeys is a page of its own in the sidebar (no fold-out)
-  document.addEventListener("keydown", onRecordKey, true);
-  document.addEventListener(
-    "click",
-    (event) => {
-      if (recording && !event.target.closest?.(".is-listening")) {
-        stopRecording(); // a click elsewhere gives up
-      }
-    },
-    true
-  );
-
+  KickModHotkeys.wire();
   wireBackup();
   byId("importFile").addEventListener("change", async (event) => {
     await importSettings(event.target.files[0]);
@@ -1000,6 +1122,11 @@ function wireExtras() {
     if (area === "local") {
       [
         ["hiddenViewersToggle", EXTRA_KEYS.hiddenViewers, true],
+        ["sendKeepToggle", EXTRA_KEYS.sendKeep, false],
+        ["repeatMessageToggle", EXTRA_KEYS.repeatMessage, false],
+        ["wheelVolumeToggle", EXTRA_KEYS.wheelVolume, false],
+        ["volumeBoostToggle", EXTRA_KEYS.volumeBoost, true],
+        ["catchUpToggle", EXTRA_KEYS.catchUp, false],
         ["compressorToggle", EXTRA_KEYS.compressor, false],
         ["vodToggle", EXTRA_KEYS.vodDownload, true],
         ["bulkModToggle", EXTRA_KEYS.bulkMod, false],
@@ -1011,6 +1138,19 @@ function wireExtras() {
           byId(id).checked = typeof value === "boolean" ? value : fallback;
         }
       });
+      if (changes[EXTRA_KEYS.modSteps]) {
+        const next = changes[EXTRA_KEYS.modSteps].newValue;
+        if (String(next) !== String(modSteps)) {
+          modSteps = KickModFeatures.cleanSteps(next);
+          renderModSteps();
+        }
+      }
+      if (changes[EXTRA_KEYS.delay]) byId("catchDelay").value = changes[EXTRA_KEYS.delay].newValue ?? "auto";
+      if (changes[EXTRA_KEYS.modStyle] && changes[EXTRA_KEYS.modStyle].newValue !== selectedStyle()) {
+        setStyle(changes[EXTRA_KEYS.modStyle].newValue);
+        showTrial();
+      }
+      if (changes[EXTRA_KEYS.catchUp]) byId("catchDelay").disabled = !byId("catchUpToggle").checked;
       if (changes[EXTRA_KEYS.cmdResponder]) {
         syncCmd();
       }

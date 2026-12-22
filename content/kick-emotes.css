@@ -25,11 +25,6 @@
   pointer-events: none;
 }
 
-/* pictures take no line-through, so a deleted message's emotes fade instead */
-#chatroom-messages .line-through .km-emote {
-  opacity: 0.45;
-}
-
 .km-emote-tip {
   pointer-events: none;
 }
@@ -37,6 +32,21 @@
 /* the button copies Kick's own button classes, hover and press included; only the icon is ours */
 #chat-input-wrapper .km-7tv-button {
   cursor: pointer;
+  transition-property: background-color, color, scale, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--default-transition-timing-function, cubic-bezier(.4, 0, .2, 1));
+}
+#chat-input-wrapper .km-7tv-button[aria-expanded="true"] {
+  background-color: var(--color-surface-bg-highest, #23272b);
+}
+@media (hover: hover) and (pointer: fine) {
+  #chat-input-wrapper .km-7tv-button:active { scale: .95; }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  #chat-input-wrapper .km-7tv-button:active { scale: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chat-input-wrapper .km-7tv-button { transition: none; }
 }
 
 #chat-input-wrapper .km-7tv-button svg {
@@ -44,20 +54,73 @@
   height: 16px;
 }
 
-/* the picker, above the chat input */
+/* Keep the bottom edge fixed. The surface slides inside this rounded viewport
+   so the grid keeps its real size throughout the reveal, even mid-reversal. */
 .km-7tv-panel {
   position: fixed;
   z-index: 2147483000;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  background: #14181d;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-2xl, 16px);
+  pointer-events: none;
   color: #f4f6f8;
   font: 500 13px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.km-7tv-surface {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: var(--color-surface-bg-default, #181b1f);
+  transform-origin: bottom center;
+  transition:
+    transform 230ms cubic-bezier(.22, .82, .28, 1),
+    opacity 135ms cubic-bezier(.23, 1, .32, 1);
+}
+.km-7tv-panel:not([inert]) .km-7tv-surface {
+  pointer-events: auto;
+}
+.km-7tv-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: opacity 165ms cubic-bezier(.23, 1, .32, 1) 12ms;
+}
+
+/* Leave a tab strip's height at the anchor. Fade the contents first on exit. */
+.km-7tv-panel[inert] .km-7tv-surface {
+  transform: translateY(calc(100% - 42px));
+  opacity: 0;
+  transition-duration: 180ms, 150ms;
+  transition-delay: 0ms, 30ms;
+}
+.km-7tv-panel[inert] .km-7tv-content {
+  opacity: 0;
+  transition-duration: 125ms;
+  transition-timing-function: ease;
+  transition-delay: 0ms;
+}
+@starting-style {
+  .km-7tv-surface { transform: translateY(calc(100% - 42px)); opacity: 0; }
+  .km-7tv-content { opacity: 0; }
+}
+/* Replacing Kick's open picker keeps an opaque surface over the chat. */
+.km-7tv-panel[data-handoff] .km-7tv-surface {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.km-7tv-panel[data-handoff] .km-7tv-content { transition-delay: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  .km-7tv-panel .km-7tv-surface,
+  .km-7tv-panel[inert] .km-7tv-surface {
+    transform: none;
+    transition: opacity 125ms ease;
+  }
+  .km-7tv-panel .km-7tv-content,
+  .km-7tv-panel[inert] .km-7tv-content { transition: none; opacity: 1; }
 }
 
 .km-7tv-tabs {
@@ -160,7 +223,7 @@
   width: 100%;
   padding: 8px 4px 6px;
   border: 0;
-  background: #14181d;
+  background: var(--color-surface-bg-default, #181b1f);
   color: #8e98a4;
   font: 700 11px/14px inherit;
   letter-spacing: 0.06em;
@@ -283,4 +346,7 @@
 
 .km-7tv-search:focus {
   border-color: #53fc18;
+}
+.km-7tv-search::placeholder {
+  color: #a1acb5;
 }

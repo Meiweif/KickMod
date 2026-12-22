@@ -8,14 +8,8 @@
  * Numbers come from an open KickMod statistics tab for that channel; with no such
  * tab there is nothing to show, so no badge appears.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } = life;
   const HOST_ATTR = "data-kickmod-counter";
   const SETTING_KEY = "kickmod:followCounter";
   const LANG_KEY = "kickmod:lang";
@@ -27,11 +21,6 @@
   const POLL_MS = 3000;
   // Follow renders after the top bar: wait this long before deciding a page has none
   const NO_FOLLOW_MS = 1500;
-  const RESERVED = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
 
   const HIDE_KEY = "kickmod:hide";
   let enabled = false;
@@ -44,11 +33,10 @@
   let asking = false;
   let noFollow = { slug: null, since: 0 };
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
 
   function channelSlug() {
-    const first = location.pathname.split("/")[1]?.toLowerCase() || "";
-    return /^[a-z0-9][a-z0-9_.-]{1,31}$/.test(first) && !RESERVED.has(first) ? first : null;
+    return KickModRoutes.channel();
   }
 
   function createBadge() {
@@ -353,7 +341,7 @@
     } catch {
       /* keep the defaults */
     }
-    chrome.storage.onChanged.addListener((changes, area) => {
+    life.changes((changes, area) => {
       if (area !== "local") {
         return;
       }
@@ -384,11 +372,13 @@
     });
     observer = new MutationObserver(onPageChange);
     observer.observe(document.documentElement, { childList: true, subtree: true });
-    window.addEventListener("resize", scheduleDraw);
-    document.addEventListener("visibilitychange", poll);
+    life.listen(window, "resize", scheduleDraw);
+    life.listen(document, "visibilitychange", poll);
     timer = setInterval(poll, POLL_MS);
     poll();
   }
 
   start();
-})();
+
+  return shutdown;
+});

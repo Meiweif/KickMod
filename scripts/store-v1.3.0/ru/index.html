@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KICKMOD · Все для чата и модерации на Kick</title>
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="store.css">
+  <script src="media/type.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const banner = Math.max(0, Math.min(7, parseInt(params.get("banner"), 10) || 0));
+    if(banner===1)document.documentElement.dataset.cover='';
+    if(banner===2)document.documentElement.dataset.picker='';
+    if(banner>5)document.documentElement.dataset.tile=banner===6?'small':'marquee';
+    document.documentElement.dataset.mode = banner ? 'banner' : params.has('film') ? 'film' : 'preview';
+  </script>
+</head>
+<body>
+  <main>
+    <div id="screen">
+      <div id="art">
+        <img id="silk" src="media/silk.png" alt="" width="1920" height="1200">
+        <div class="mast">
+          <div class="brand"><img src="media/icon.png" width="36" height="36" alt="">KICKMOD</div>
+          <span id="ver" class="version">v1.3.0</span>
+        </div>
+        <template id="scenes">
+          <section id="intro" class="bookend">
+            <div class="lockup"><div class="signature"><img src="media/icon.png" width="120" height="120" alt=""><h1>KICKMOD<i></i></h1></div>
+            </div>
+          </section>
+          <section id="overview" data-still="1" data-only>
+            <div class="copy">
+              <h1><span>Все для чата</span> <span>и модерации</span> <span><strong>на Kick</strong><i></i></span></h1>
+              <p>Отвечайте зрителям в один клик<br>и следите за порядком в чате.</p>
+              <ul><li>Смайлы и пикер 7TV</li><li>Пауза чата по ALT</li><li>Быстрые кнопки</li><li>Статистика банов</li></ul>
+            </div>
+            <figure class="picture">
+              <img src="media/menuHover.png" width="1200" height="1605" alt="Меню быстрых кнопок и вопрос зрителя в чате">
+            </figure>
+          </section>
+          <section id="stats" data-still="4">
+            <div class="copy">
+              <h1 data-film><span>Все для чата</span> <span>и модерации</span> <span><strong>на Kick</strong><i></i></span></h1>
+              <h1 data-banner><span>Статистика</span> <span>и счетчики</span> <span><strong>банов</strong><i></i></span></h1>
+              <p>Смотрите баны и тайм-ауты<br>за сессию вместе или по отдельности.</p>
+              <img class="launcher" src="media/launcher.png" width="1005" height="563" alt="Настройки счётчика и выбор канала">
+              <div class="counter"><span>На странице канала</span><img src="media/counter.png" width="538" height="90" alt="7 банов и 10 тайм-аутов"></div>
+            </div>
+            <figure class="picture">
+              <img src="media/summary.png" width="2180" height="1560" alt="Сводка и график активности">
+              <img class="layer bans" src="media/bans.png" width="2180" height="1560" alt="Баны за сессию">
+              <img class="layer timeouts" src="media/timeouts.png" width="2180" height="1560" alt="Тайм-ауты за сессию">
+            </figure>
+          </section>
+          <section id="emotes" data-still="2">
+            <div class="copy">
+              <h1><span>Смайлы</span> <span>и пикер <strong>7TV</strong><i></i></span></h1>
+              <p>Выберите смайл из недавних<br>или найдите его по названию.</p>
+              <img data-banner class="result" src="media/emoteRow.png" width="1200" height="75" alt="Вот это да! Смайл 7TV в отправленном сообщении">
+              <img data-film class="result" src="media/emoteRowFilm.png" width="1200" height="75" alt="Вот это да! Смайл 7TV в отправленном сообщении">
+            </div>
+            <figure class="picture">
+              <img src="media/reply.png" width="1200" height="1605" alt="">
+              <div class="layer typing"><img src="media/typing.png" width="1200" height="3900" alt="Вот это да!"></div>
+              <img class="layer draft" src="media/draft.png" width="1200" height="1605" alt="">
+              <img class="layer opened" src="media/picker.png" width="1200" height="1605" alt="Смайлы 7TV">
+              <img class="layer choice" src="media/choice.png" width="1200" height="1605" alt="Смайл из раздела «Недавние»">
+              <img class="layer picked" src="media/picked.png" width="1200" height="1605" alt="Смайл в поле ввода">
+              <img class="layer empty" src="media/empty.png" width="1200" height="1605" alt="">
+              <img class="layer emote" src="media/emoteSent.png" width="1200" height="1605" alt="Вот это да! Смайл в чате">
+            </figure>
+          </section>
+          <section id="hold" data-still="3">
+            <div class="copy">
+              <h1><span>Зажмите <strong>ALT</strong></span> <span>для паузы</span> <span>в чате<i></i></span></h1>
+              <p>Пока держите клавишу, чат стоит на месте.<br>Отпустите её, чтобы увидеть новые сообщения.</p>
+            </div>
+            <figure class="picture">
+              <img src="media/running.png" width="1200" height="1605" alt="">
+              <div class="feed"><img src="media/tape.png" width="1200" height="2200" alt=""></div>
+              <img class="layer frozen" src="media/paused.png" width="1200" height="1605" alt="Лента остановлена, внизу видна надпись «Чат на паузе»">
+            </figure>
+          </section>
+          <section id="watch">
+            <div class="copy">
+              <h1><span>Смотрите</span> <span><strong>с комфортом</strong><i></i></span></h1>
+              <div class="step speed">
+                <p>Ускорьте запись и вернитесь<br>на 10 секунд назад.</p>
+                <div class="setting"><img src="media/rateSettingOn.png" width="880" height="114" alt="Кнопки скорости и перемотки в плеере"></div>
+              </div>
+              <div class="step reveal">
+                <p>Узнайте, сколько человек смотрят<br>эфир, если счётчик скрыт.</p>
+                <div class="setting">
+                  <img src="media/revealOff.png" width="880" height="236" alt="Показ скрытого числа зрителей выключен">
+                  <img class="layer" src="media/revealOn.png" width="880" height="236" alt="Показ скрытого числа зрителей включён">
+                </div>
+              </div>
+              <div class="step block">
+                <p>Включите блокировку рекламы<br>в эфирах и записях.</p>
+                <div class="setting">
+                  <img src="media/blockOff.png" width="880" height="114" alt="Блокировка рекламы выключена">
+                  <img class="layer" src="media/blockOn.png" width="880" height="114" alt="Блокировка рекламы включена">
+                </div>
+              </div>
+              <div class="step activity">
+                <p>Наведите курсор на число зрителей,<br>чтобы увидеть активность чата.</p>
+                <div class="setting"><img src="media/activityOn.png" width="880" height="274" alt="Статистика чата в эфире"></div>
+              </div>
+            </div>
+            <figure class="picture">
+              <div class="window">
+                <div class="recording" aria-hidden="true">
+                  <img src="media/sky.png" width="960" height="736" alt="">
+                  <img class="sun" src="media/sun.png" width="800" height="800" alt="">
+                  <img class="ranges" src="media/ranges.png" width="1280" height="736" alt="">
+                  <img class="pines" src="media/pines.png" width="1600" height="736" alt="">
+                </div>
+                <img class="layer normal" src="media/playNormal.png" width="960" height="856" alt="Кнопки перемотки на 5 и 10 секунд и выбор скорости">
+                <img class="layer rates" src="media/playMenu.png" width="960" height="856" alt="Меню скорости воспроизведения">
+                <img class="layer faster" src="media/playChoice.png" width="960" height="856" alt="Выбор скорости 1,5">
+                <img class="layer fast" src="media/playFast.png" width="960" height="856" alt="Скорость 1,5">
+                <img class="layer back" src="media/playSeek.png" width="960" height="856" alt="На 10 секунд назад">
+                <img class="layer audience" src="media/audience.png" width="960" height="856" alt="Под плеером показано число зрителей">
+                <img class="layer skipped" src="media/skipped.png" width="960" height="736" alt="Реклама пропущена">
+                <img class="layer tip" src="media/activityTip.png" width="960" height="856" alt="Зрители за сеанс и сообщения в минуту">
+                <img class="layer updated" src="media/activityNext.png" width="960" height="856" alt="Изменилась статистика сообщений">
+              </div>
+            </figure>
+          </section>
+          <section id="roles" data-still="5">
+            <div class="copy">
+              <h1><span>Бейдж</span> <span>и <strong>оформление</strong><i></i></span></h1>
+              <p>Покажите бейджи и цвета ников<br>других пользователей KICKMOD.</p>
+              <div class="preference">
+                <img src="media/badgeOff.png" width="1455" height="168" alt="Бейджи других пользователей выключены">
+                <img class="layer enabled" src="media/badgeOn.png" width="1455" height="168" alt="Бейджи других пользователей включены">
+              </div>
+              <div class="tiers">
+                <span>Время на каналах Kick</span>
+                <ol>
+                  <li><img src="media/scout.png" alt="">Сразу</li>
+                  <li><img src="media/hyper.png" alt="">24 часа</li>
+                  <li><img src="media/mod.png" alt="">7 дней</li>
+                  <li><img src="media/godmode.png" alt="">30 дней</li>
+                </ol>
+              </div>
+            </div>
+            <figure class="picture">
+              <img src="media/plain.png" width="1200" height="1605" alt="">
+              <img class="layer styled" src="media/badges.png" width="1200" height="1605" alt="Бейджи KICKMOD, цвета ников и подсветка сообщений по ролям">
+            </figure>
+          </section>
+          <section id="outro" class="bookend">
+            <div class="lockup"><div class="signature"><img src="media/icon.png" width="120" height="120" alt=""><h1>KICKMOD<i></i></h1></div>
+              <div class="install"><img alt="" src="media/chrome.svg" width="32" height="32">Установить в Chrome</div>
+              <div class="domain">kickmod.dev</div>
+            </div>
+          </section>
+          <section id="small" class="bookend" data-still="6" data-only><div class="signature"><img src="media/icon.png" width="120" height="120" alt=""><h1>KICKMOD<i></i></h1></div></section>
+          <section id="marquee" class="bookend" data-still="7" data-only><div class="signature"><img src="media/icon.png" width="120" height="120" alt=""><h1>KICKMOD<i></i></h1></div></section>
+        </template>
+        <template id="pointer">
+          <svg class="cursor" aria-hidden="true" viewBox="0 0 26 32" width="26" height="32"><path d="M2 2L2 25.5 8.3 19.3 13 30 18 27.6 13.2 17.4 23.8 17.4Z" fill="#fff" stroke="#070a0c" stroke-width="2.1" stroke-linejoin="round"/></svg>
+        </template>
+        <script>
+          // Mount the requested still or the first frame before the player downloads.
+          const art=document.getElementById('art'), screenBox=document.getElementById('screen');
+          const fit=()=>{art.style.transform='scale('+screenBox.getBoundingClientRect().width/art.offsetWidth+')'};
+          fit();
+          new ResizeObserver(fit).observe(screenBox);
+          const panels=document.getElementById('scenes').content.children;
+          if(banner){
+            const shot=[...panels].find(n=>Number(n.dataset.still)===banner);
+            shot.querySelector('[data-film]')?.remove();
+            const view=shot.querySelector('.picture');
+            const single={2:'.choice',3:'.frozen',5:'.styled'}[banner];
+            if(banner===4)view.querySelectorAll('.layer').forEach(n=>n.remove());
+            if(single)view.replaceChildren(view.querySelector(single));
+            art.append(shot);
+            if(banner<6){
+              const url=document.createElement('span');
+              url.className='domain';url.textContent='kickmod.dev';
+              document.querySelector('.mast').after(url);
+            }
+          }else{
+            for(const scene of [...panels]){
+              if(scene.hasAttribute('data-only'))continue;
+              scene.querySelector('[data-banner]')?.remove();
+              scene.hidden=scene.id!=='intro';
+              art.append(scene);
+            }
+          }
+        </script>
+      </div>
+    </div>
+    <nav aria-label="Управление просмотром">
+      <button id="play" type="button" aria-label="Смотреть ролик" disabled>Смотреть</button>
+      <input id="seek" type="range" min="0" max="40" value="0" step="0.016666666667" aria-label="Перемотка" aria-valuetext="0:00 из 0:40" disabled>
+      <output id="time" for="seek" aria-live="off">0:00 / 0:40</output>
+      <select aria-label="Перейти к сцене" id="chapters" disabled>
+        <option value="0">KICKMOD</option><option value="0.8">Статистика</option>
+        <option value="6.5">Смайлы 7TV</option><option value="12.5">Пауза по ALT</option>
+        <option value="17.5">Просмотр</option><option value="32.5">Бейджи</option>
+        <option value="36.5">Установка</option>
+      </select>
+    </nav>
+    <audio id="music" preload="none" src="media/beat.m4a"></audio>
+  </main>
+  <script src="media/gsap.min.js"></script>
+  <script src="media/shots.js"></script>
+  <script src="media/stats.js"></script>
+  <script src="media/badge.js"></script>
+  <script src="media/viewer.js"></script>
+  <script src="motion.js"></script>
+</body>
+</html>

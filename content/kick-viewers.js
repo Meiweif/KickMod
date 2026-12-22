@@ -9,18 +9,12 @@
  * hidden by an attribute, and KickMod's own elements (Shadow DOM) sit beside it. Everything is
  * taken away again when the switch is turned off, the page is restricted or the extension reloads.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } = life;
   if (window.top !== window || globalThis.__kickmodViewers) {
     return;
   }
-  globalThis.__kickmodViewers = true;
+  life.provide("__kickmodViewers", true);
 
   const SETTING_KEY = "kickmod:hiddenViewers";
   const LANG_KEY = "kickmod:lang";
@@ -35,11 +29,6 @@
   const PARALLEL = 2; // requests in flight at once
   const START_DELAY_MS = 2500; // after the DOM is ready: React has hydrated, nothing to fight over
   const GREEN = "#53fc18";
-  const RESERVED = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "video", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
   // what Kick writes instead of a number, in the languages it is shown in (fallback only)
   const LIVE_WORDS = /^(live|en vivo|en directo|ao vivo|canlı|直播|直播中|ライブ|مباشر|na żywo|в эфире|live now)$/i;
 
@@ -54,7 +43,7 @@
   const queue = [];
   let active = 0;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const text = (key, vars) => KickModText.get(lang, key, vars);
   const visible = (element) => element.getClientRects().length > 0;
   const exact = (n) => n.toLocaleString("en-US");
@@ -64,16 +53,17 @@
   function slugOf(path) {
     const parts = path.split("?")[0].split("/").filter(Boolean);
     const first = parts[0]?.toLowerCase() || "";
-    return parts.length === 1 && /^[a-z0-9][a-z0-9_.-]{1,31}$/.test(first) && !RESERVED.has(first) ? first : null;
+    return parts.length === 1 && /^[a-z0-9][a-z0-9_.-]{1,31}$/.test(first) && KickModRoutes.valid(first) ? first : null;
   }
 
   // ---------------------------------------------------------------- numbers
 
   function pump() {
-    while (active < PARALLEL && queue.length) {
+    while (life.active && active < PARALLEL && queue.length) {
       const { slug, resolve } = queue.shift();
       active += 1;
       fetch(`https://kick.com/api/v2/channels/${encodeURIComponent(slug)}/livestream`, {
+        signal: life.signal,
         credentials: "omit",
         headers: { Accept: "application/json" }
       })
@@ -163,6 +153,7 @@
     root.append(style, count, tip);
 
     const show = () => {
+      if (host.hasAttribute("data-km-stats-anchor")) return;
       const box = count.getBoundingClientRect();
       tip.classList.add("show");
       const width = tip.offsetWidth;
@@ -204,7 +195,7 @@
     return link.nextElementSibling?.matches("div") ? link.nextElementSibling : link;
   }
 
-  globalThis.KickModChannel = { metadataEnd };
+  life.provide("KickModChannel", { metadataEnd });
 
   function syncPlayer() {
     const slug = slugOf(location.pathname);
@@ -405,7 +396,7 @@
 
   globalThis.KickModPageState?.onChange((blocked) => (blocked ? stop() : start()));
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -429,7 +420,7 @@
     if (document.readyState !== "loading") {
       resolve();
     } else {
-      document.addEventListener("DOMContentLoaded", resolve, { once: true });
+      life.listen(document, "DOMContentLoaded", resolve, { once: true });
     }
   }).then(() => new Promise((resolve) => setTimeout(resolve, START_DELAY_MS)));
 
@@ -437,13 +428,17 @@
     chrome.storage.local
       .get([SETTING_KEY, LANG_KEY])
       .then((data) => {
+        if (!life.active) return;
         enabled = data[SETTING_KEY] !== false;
         lang = KickModText.language(data[LANG_KEY]);
       })
       .catch(() => {}),
     ready
   ]).then(() => {
-    document.addEventListener("visibilitychange", tick);
+    if (!life.active) return;
+    life.listen(document, "visibilitychange", tick);
     start();
   });
-})();
+
+  return shutdown;
+});

@@ -13,14 +13,8 @@
  * is that message: redrawing it, or Kick rewriting its text, never plays the tone twice. Rows
  * mounted while you scroll the chat are old messages coming back into view, not new ones.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, setInterval, clearInterval } = life;
   const KEYS = {
     on: "kickmod:chatHighlights",
     keywords: "kickmod:hlKeywords",
@@ -55,7 +49,7 @@
   let scrolledAt = 0;
   let toneAt = 0; // when the last queued tone plays
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const split = (text) =>
     String(text || "")
       .split(",")
@@ -120,7 +114,7 @@
   }
 
   function scan() {
-    if (!active() || location.pathname === "/") {
+    if (!active() || (!KickModRoutes.ownerDashboard() && !KickModRoutes.channel())) {
       clearAll();
       return;
     }
@@ -206,6 +200,7 @@
   function stop() {
     observer?.disconnect();
     observer = null;
+    ["wheel", "touchmove", "keydown", "pointerdown"].forEach((type) => list?.removeEventListener(type, onUserScroll, true));
     list = null;
     clearInterval(listTimer);
   }
@@ -229,6 +224,7 @@
   function refresh() {
     load()
       .then(() => {
+        if (!life.active) return;
         watch();
         if (list) {
           scan();
@@ -237,12 +233,17 @@
       .catch(() => {});
   }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area === "local" && Object.values(KEYS).some((key) => changes[key])) {
       refresh();
     }
   });
-  KickModSounds.unlockOnGesture();
+  KickModSounds.unlockOnGesture(life.signal);
   listTimer = setInterval(watch, 1000);
   refresh();
-})();
+
+  return () => {
+    stop();
+    clearAll();
+  };
+});

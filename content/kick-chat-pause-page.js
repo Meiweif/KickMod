@@ -7,14 +7,7 @@
  *  - Kick's attempts to scroll are ignored; correcting them afterwards would show for a frame.
  * The user's wheel and the extension's own corrections are not affected.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModPageRuntime.mount(({ listen, signal }) => {
   const FREEZE = "kickmod:freeze-chat";
   const THAW = "kickmod:thaw-chat";
   const METHODS = ["scrollTo", "scroll", "scrollBy"];
@@ -160,7 +153,7 @@
     rows.forEach((row) => virtualizer?.measureElement(row));
   }
 
-  document.addEventListener(
+  listen(document,
     "scroll",
     (event) => {
       const chat = event.target;
@@ -172,7 +165,7 @@
     { capture: true, passive: true }
   );
 
-  document.addEventListener(
+  listen(document,
     FREEZE,
     (event) => {
       const chat = event.target;
@@ -206,7 +199,7 @@
   );
 
   // you scrolled up yourself (kick-chat-flow-page.js): Kick's button must be there at once
-  document.addEventListener(
+  listen(document,
     "kickmod:hand-scroll",
     (event) => {
       stopReturning();
@@ -215,14 +208,14 @@
     true
   );
 
-  document.addEventListener(
+  listen(document,
     THAW,
     (event) => {
       // removing the own properties uncovers the normal ones again
       ["scrollTop", ...METHODS].forEach((name) => delete event.target[name]);
       const chat = event.target;
       frozen.delete(chat);
-      queueMicrotask(() => repairRows(chat));
+      queueMicrotask(() => !signal.aborted && repairRows(chat));
       chat.removeEventListener("wheel", scrolledUp);
       const still =
         held &&
@@ -233,11 +226,18 @@
       if (still) {
         // queued before React's own work, and after the other listeners of this event
         const { height } = held;
-        queueMicrotask(() => holdWhileSettling(chat, height));
+        queueMicrotask(() => !signal.aborted && holdWhileSettling(chat, height));
       }
       kickPause(chat)?.setIsPaused(false);
       showWhenGone(chat);
     },
     true
   );
-})();
+
+  return () => {
+    clearTimeout(repairTimer);
+    endSettling?.();
+    if (returning) showIndicators(returning.chat, true);
+    stopReturning();
+  };
+});

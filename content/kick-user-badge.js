@@ -6,14 +6,8 @@
  * people's come from the badge server through the background worker (see scripts/badge-server.js).
  * The signed-in name is read from the avatar in the top bar; the login itself is never touched.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = life;
   const KEYS = {
     showOwn: "kickmod:badgeShowOwn",
     showOthers: "kickmod:badgeShowOthers",
@@ -40,11 +34,6 @@
   const SYSTEM_NOTICE = ".bg-surface-bg-highest";
   // The account dialog trigger beside the balance carries the public display name.
   const ACCOUNT = 'header [data-testid="kicks-top-nav"] + button[aria-haspopup="dialog"][aria-label]';
-  const NOT_CHANNELS = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
 
   let settings = { showOwn: true, showOthers: true, color: null, tier: 0, highlight: {}, colors: {} };
   let others = new Map(); // lower-case username -> { badge, color, tier }
@@ -57,7 +46,7 @@
   let timer = null;
   let reloadTimer = null;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const validColor = (value) => (KickModLook.validNameStyle(value) ? value : null);
   const validTier = (value) => (KickModLook.TIERS[value] ? value : 0);
 
@@ -92,18 +81,8 @@
   }
 
   function currentChannel() {
-    const [first = "", second] = location.pathname.split("/").filter(Boolean);
-    if (first === "popout" && second) {
-      return slug(second);
-    }
-    if (DASHBOARD) {
-      if (first === "moderator" && second) {
-        return slug(second);
-      }
-      // your own stream
-      return first === "stream" && ownName() ? slug(ownName()) : null;
-    }
-    return first && !NOT_CHANNELS.has(first.toLowerCase()) ? slug(first) : null;
+    const name = KickModRoutes.ownerDashboard() ? ownName() : KickModRoutes.channel();
+    return name && KickModRoutes.valid(name) ? slug(name) : null;
   }
 
   function createBadge() {
@@ -354,7 +333,7 @@
   }
 
   async function sync() {
-    const target = channel;
+    const target = currentChannel();
     const username = ownName();
     syncedAt = Date.now();
     sentName = username;
@@ -368,7 +347,7 @@
     const sharing = settings.showOwn || Boolean(settings.color);
     // one more report after switching both off, so the server drops us at once
     const share =
-      username && (sharing || shared)
+      username && (sharing || shared) && !KickModPrivacy.matchesUser(username)
         ? { username, badge: settings.showOwn, color: settings.color, tier: settings.tier }
         : null;
     if (!share && !settings.showOthers) {
@@ -388,7 +367,7 @@
       /* the extension was reloaded or the worker is gone */
     }
     // a failed call (server down, rate limit) keeps what is shown instead of wiping everyone's badges
-    if (target === channel && !result?.failed) {
+    if (life.active && target === channel && target === currentChannel() && !result?.failed) {
       show(result?.users || []);
     }
   }
@@ -438,8 +417,8 @@
     publishBadgeImages();
     observer = new MutationObserver(draw);
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-    document.addEventListener("pointerover", onPointerOver, true);
-    document.addEventListener("scroll", onScroll, true);
+    life.listen(document, "pointerover", onPointerOver, true);
+    life.listen(document, "scroll", onScroll, true);
     draw();
   }
 
@@ -478,17 +457,17 @@
   }
 
   // for kick-typing.js
-  globalThis.KickModChat = { channel: () => channel, name: () => ownName() };
+  life.provide("KickModChat", { channel: currentChannel, name: () => ownName() });
 
   function start() {
     timer = setInterval(check, NAV_CHECK_MS);
     // Kick navigates without reloading: notice it at once where the browser says so
-    globalThis.navigation?.addEventListener("navigatesuccess", check);
-    window.addEventListener("popstate", check);
+    life.listen(globalThis.navigation, "navigatesuccess", check);
+    life.listen(window, "popstate", check);
     check(); // wakes the page watch when this is a channel
   }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     // the seconds tick all the time; only a new tier changes anything
     const newTier = changes[ACTIVE_KEY] && KickModLook.tierFor(changes[ACTIVE_KEY].newValue) !== settings.tier;
     const newName = changes[OWN_KEY] && changes[OWN_KEY].newValue !== savedName; // seen in another tab
@@ -504,6 +483,7 @@
       reloadTimer = setTimeout(() => {
         load()
           .then(() => {
+            if (!life.active) return;
             draw();
             return sync();
           })
@@ -513,5 +493,12 @@
   });
   load()
     .catch(() => {})
-    .finally(start);
-})();
+    .finally(() => life.active && start());
+
+  return () => {
+    shutdown();
+    const root = document.documentElement;
+    root.removeAttribute("data-km-home");
+    for (let i = 0; i < 4; i++) root.style.removeProperty("--km-badge-" + i);
+  };
+});

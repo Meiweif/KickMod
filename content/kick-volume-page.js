@@ -3,18 +3,9 @@
  * <video> alone does not last: Kick's player puts its own volume back. So the player object behind
  * the video is told, and Kick's volume slider too when it is on screen, so its saved volume follows.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
-  const REQUEST = "kickmod:volume-step";
-  const REPLY = "kickmod:volume-set";
+KickModPageRuntime.mount(({ listen }) => {
+  const REQUEST = "kickmod:volume-native";
   const SLIDER = '[role="slider"][aria-label="Volume"]';
-  const silenced = new WeakSet(); // videos we turned all the way down
   const players = new WeakMap(); // video -> Kick's player object
 
   const reactKey = (element) => Object.keys(element).find((name) => name.startsWith("__reactFiber$"));
@@ -87,39 +78,29 @@
     return null;
   }
 
-  document.addEventListener(
+  listen(document,
     REQUEST,
     (event) => {
       const video = event.target;
       if (!(video instanceof HTMLVideoElement)) {
         return;
       }
-      const step = Number(event.detail);
+      const to = event.detail;
+      if (!Number.isInteger(to) || to < 0 || to > 100) return;
       const player = playerFor(video);
       const target = player || {
         setVolume: (value) => (video.volume = value),
         setMuted: (value) => (video.muted = value)
       };
-      const muted = video.muted || video.volume === 0;
-      // scrolling down while muted changes nothing
-      if (muted && step < 0) {
-        document.dispatchEvent(new CustomEvent(REPLY, { detail: 0 }));
-        return;
-      }
-      const from = muted && silenced.has(video) ? 0 : Math.round(video.volume * 100);
-      const to = Math.min(100, Math.max(0, from + step));
       if (to > 0) {
         target.setVolume(to / 100);
         target.setMuted(false);
         video.muted = false; // a muted autoplay is held on the element itself
-        silenced.delete(video);
       } else {
         target.setMuted(true);
-        silenced.add(video);
       }
       slider(video)?.([to]);
-      document.dispatchEvent(new CustomEvent(REPLY, { detail: to }));
     },
     true
   );
-})();
+});

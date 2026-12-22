@@ -34,20 +34,7 @@
  * is handed over on <html data-kickmod-vod-manifest> with a "kickmod:vod-manifest" event, together
  * with the page it belongs to. Only that one JSON field is read; headers are never touched.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
-  if (window.__kickmodAdblockPage) {
-    return;
-  }
-  // run-once mark: non-enumerable, so it never shows up when the page lists window's keys
-  Object.defineProperty(window, "__kickmodAdblockPage", { value: true });
-
+KickModPageRuntime.mount(({ signal }) => {
   const FLAG_KEY = "kickmod:adblock";
   const PLAYBACK = /\/api\/v\d+\/stream\/[0-9a-f-]+\/playback(?:[?#]|$)/i;
   const VOD_SESSION = /\/api\/v\d+\/stream\/vod_session(?:[?#/]|$)/i;
@@ -61,11 +48,6 @@
   const EXTRA_SECONDS = 1.5; // stitched playlist this much longer than the origin one: an ad was in it
   const AD_SEGMENT_HOST = /^https?:\/\/[^/]*mediatailor[^/]*\//i;
   const AD_MARKER = /^#EXT-X-(?:CUE-OUT|CUE-IN|CUE-OUT-CONT)\b|^#EXT-X-DATERANGE:.*(?:SCTE35|CLASS="[^"]*ad[^"]*")/i;
-  // one-segment paths that are not channels: no live swap there (a VOD must never get a live stream)
-  const NOT_CHANNELS = new Set([
-    "video", "videos", "clips", "clip", "category", "categories", "browse", "following", "search",
-    "drops", "rewards-hub", "events", "subscriptions", "messages", "dashboard", "settings", "api", "popout", "help", "about"
-  ]);
 
   const enabled = () => {
     try {
@@ -79,12 +61,14 @@
   if (typeof nativeFetch !== "function") {
     return;
   }
-  const quietFetch = (url) => nativeFetch.call(window, url, { credentials: "omit", cache: "no-store" });
+  const quietFetch = (url) => nativeFetch.call(window, url, { credentials: "omit", cache: "no-store", signal });
 
   /** The channel slug of a live channel page (kick.com/<slug>), else "". */
   function channelSlug() {
     const parts = location.pathname.split("/").filter(Boolean);
-    return parts.length === 1 && !NOT_CHANNELS.has(parts[0].toLowerCase()) ? parts[0] : "";
+    const channelPage = parts.length === 1 &&
+      !document.dispatchEvent(new Event("kickmod:channel-route", { cancelable: true }));
+    return channelPage ? parts[0] : "";
   }
 
   /** The channel's ad opt-out stream address from Kick's public channel endpoint (cached a minute). */
@@ -274,6 +258,7 @@
 
   /** Hand the VOD's playlist address to content/kick-vod.js; never changes Kick's answer. */
   async function shareVodManifest(response) {
+    if (signal.aborted) return;
     if (!response.ok) {
       return;
     }
@@ -283,6 +268,7 @@
       return;
     }
     const detail = JSON.stringify({ path: location.pathname, manifest, origin: originManifest(manifest), at: Date.now() });
+    if (signal.aborted) return;
     document.documentElement.setAttribute(VOD_MANIFEST_ATTR, detail);
     document.dispatchEvent(new CustomEvent(VOD_MANIFEST_EVENT, { detail }));
   }
@@ -297,6 +283,7 @@
 
   function kickmodFetch(input, init) {
     const pending = nativeFetch.apply(this, arguments);
+    if (signal.aborted) return pending;
     const url = requestUrl(input);
     if (VOD_SESSION.test(url)) {
       // a copy of Kick's answer, read on the side: the player gets its answer without waiting
@@ -310,8 +297,17 @@
       return pending;
     }
     // any failure of ours hands Kick its own answer: playback is never worse than without KickMod
-    return pending.then((response) => edit(response).catch(() => response));
+    return pending.then(async (response) => {
+      if (signal.aborted) return response;
+      const edited = await edit(response).catch(() => response);
+      return signal.aborted ? response : edited;
+    });
   }
 
   window.fetch = kickmodFetch;
-})();
+
+  return () => {
+    if (window.fetch === kickmodFetch) window.fetch = nativeFetch;
+    document.documentElement.removeAttribute(VOD_MANIFEST_ATTR);
+  };
+});

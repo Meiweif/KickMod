@@ -1,12 +1,6 @@
 /* KickMod's launcher opens kick-settings-modal.js from Kick's responsive site header. */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame } = life;
   // The old "Ban & Timeout Statistics" button is switched off for now; set to true to show it again
   // next to the launcher (on channel pages only, as before). Statistics stay reachable from the
   // settings window's Moderator Suite.
@@ -15,11 +9,6 @@
   const HOST_ATTR = "data-kickmod-button";
   const DESKTOP_ROW = ":scope > nav[data-header-scroll-nav] + div";
   const MOBILE_ROW = ":scope > p[aria-hidden='true'] + div";
-  const RESERVED = new Set([
-    "browse", "following", "categories", "category", "search", "settings", "dashboard",
-    "subscriptions", "transactions", "clips", "videos", "auth", "login", "signup", "wallet",
-    "drops", "rewards-hub", "events", "about", "help", "terms-of-service", "privacy-policy", "community-guidelines"
-  ]);
 
   let host = null;
   let headers = [];
@@ -39,13 +28,12 @@
   let hydrationWait = 0;
 
   const hydrated = (element) => !element.dispatchEvent(new CustomEvent(HYDRATION_ASK, { cancelable: true }));
-  globalThis.KickModHydrated = hydrated;
+  life.provide("KickModHydrated", hydrated);
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
 
   function channelSlug() {
-    const first = location.pathname.split("/")[1]?.toLowerCase() || "";
-    return /^[a-z0-9][a-z0-9_.-]{1,31}$/.test(first) && !RESERVED.has(first) ? first : null;
+    return KickModRoutes.channel();
   }
 
   const visible = (el) => el.offsetWidth > 0 && !el.closest("[inert]") && getComputedStyle(el).visibility === "visible";
@@ -267,7 +255,6 @@
     clearTimeout(hydrationWait);
     cancelAnimationFrame(frame);
     window.removeEventListener("resize", schedule);
-    if (alive()) chrome.storage.onChanged.removeListener(onStorage);
     host?.remove();
   }
 
@@ -294,12 +281,12 @@
   }
 
   // The optional channel counter uses the same visible header, even with the launcher off.
-  globalThis.KickModTopBar = {
+  life.provide("KickModTopBar", {
     anchors() {
       const anchor = host?.isConnected && visible(host) ? host : target()?.anchor;
       return anchor ? [anchor] : [];
     }
-  };
+  });
 
   function onStorage(changes, area) {
     if (area !== "local") return;
@@ -332,8 +319,8 @@
 
   function start() {
     if (!alive()) return;
-    window.addEventListener("resize", schedule);
-    chrome.storage.onChanged.addListener(onStorage);
+    life.listen(window, "resize", schedule);
+    life.changes(onStorage);
     observer = new MutationObserver((records) => {
       const added = records.some((r) => r.type === "childList" && !r.target.closest("header") &&
         [...r.addedNodes].some((el) => el.nodeType === 1 && (el.matches("header") || el.querySelector("header"))));
@@ -351,8 +338,11 @@
   chrome.storage.local
     .get(SETTING_KEY)
     .then((data) => {
+      if (!life.active) return;
       enabled = data[SETTING_KEY] !== false;
     })
     .catch(() => {})
-    .finally(start);
-})();
+    .finally(() => life.active && start());
+
+  return shutdown;
+});

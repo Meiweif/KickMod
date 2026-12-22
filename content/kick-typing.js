@@ -4,14 +4,8 @@
  * box, where "Send a message" stands. Channel and username come from kick-user-badge.js.
  * With the switch off nothing is sent and nothing is asked for or shown.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setInterval, clearInterval } = life;
   const SETTING_KEY = "kickmod:typingIndicator"; // the switch: show others, and tell them about you
   const LANG_KEY = "kickmod:lang";
   const INPUT = '[data-testid="chat-input"]';
@@ -35,7 +29,7 @@
   let watched = null; // the input box being observed
   const moderated = new Set();
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const slug = (name) => String(name || "").toLowerCase().replace(/_/g, "-");
   const textOf = (input) => input.textContent.replace(/​/g, "").trim();
 
@@ -56,7 +50,7 @@
       return;
     }
     const username = KickModChat.name();
-    if (username) {
+    if (username && !KickModPrivacy.matchesUser(username)) {
       send({ type: "KICKMOD_TYPING_SEND", channel, username, typing });
     }
     typingIn = typing ? channel : null;
@@ -126,7 +120,7 @@
   async function poll(channel) {
     polledAt = Date.now();
     const result = await send({ type: "KICKMOD_TYPING_LIST", channel });
-    if (KickModChat.channel() !== channel || result?.failed) {
+    if (!life.active || KickModChat.channel() !== channel || result?.failed) {
       return;
     }
     const own = KickModChat.name().toLowerCase();
@@ -179,11 +173,12 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       show = data[SETTING_KEY] === true;
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
@@ -196,4 +191,11 @@
       render();
     }
   });
-})();
+
+  return () => {
+    observer.disconnect();
+    show = false;
+    others = [];
+    render();
+  };
+});

@@ -23,20 +23,7 @@
  * "kickmod:7tv-input" event; an empty list switches all of this off and turns every picture in the
  * box back into text.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
-  if (window.__kickmod7tvInput) {
-    return;
-  }
-  // run-once mark: non-enumerable, so it never shows up when the page lists window's keys
-  Object.defineProperty(window, "__kickmod7tvInput", { value: true });
-
+KickModPageRuntime.mount(({ listen }) => {
   const EDITOR = '[data-lexical-editor="true"][contenteditable="true"]';
   const WRAPPER = "#chat-input-wrapper";
   const MARK = "--km-7tv"; // in the style of every node made here, with the emote's name
@@ -51,7 +38,8 @@
   let emotes = new Map(); // name -> { i: id, r: width / height, c: a channel emote }
   let names = []; // every name, for the suggestions
   let ambiguous = new Set(); // names another, longer name starts with: they wait for a space
-  const hooked = new WeakMap(); // Lexical editor -> [unregister functions]
+  // Editors can disappear before shutdown when Kick swaps channels.
+  const hooked = new Map(); // Lexical editor -> unregister functions
 
   const cdn = (id, scale) => `https://cdn.7tv.app/emote/${id}/${scale}x.webp`;
   const nameOf = (style) => {
@@ -177,14 +165,14 @@
   }
 
   /** Look at all the text again: new emotes known, or none any more (switched off). */
-  function revisit(editor) {
+  function revisit(editor, clear = false) {
     try {
       editor.update(() => {
         textNodes(editor).forEach((node) => {
           if (!node.isAttached()) {
             return;
           }
-          if (isOurs(node) && !emotes.size) {
+          if (isOurs(node) && (clear || !emotes.size)) {
             toText(node);
           } else {
             node.markDirty(); // the transform runs on it again
@@ -431,19 +419,32 @@
     if (!TextNode || typeof editor.registerNodeTransform !== "function") {
       return;
     }
+    const offs = [];
     try {
-      const offs = [editor.registerNodeTransform(TextNode, (node) => transform(node, editor))];
+      offs.push(editor.registerNodeTransform(TextNode, (node) => transform(node, editor)));
       if (typeof editor.registerUpdateListener === "function") {
         offs.push(editor.registerUpdateListener(({ editorState }) => onEditorUpdate(editor, element, editorState)));
       }
-      const onBlur = () => setTimeout(() => document.activeElement !== element && suggest?.root === element && closeSuggest(), 120);
+      let blurTimer;
+      const onBlur = () => {
+        clearTimeout(blurTimer);
+        blurTimer = setTimeout(() => document.activeElement !== element && suggest?.root === element && closeSuggest(), 120);
+      };
       element.addEventListener("blur", onBlur);
+      offs.push(() => clearTimeout(blurTimer));
       offs.push(() => element.removeEventListener("blur", onBlur));
       hooked.set(editor, offs);
       revisit(editor);
     } catch {
-      /* a Lexical this does not know */
+      offs.forEach((off) => off());
     }
+  }
+
+  function unhook(editor) {
+    const offs = hooked.get(editor);
+    hooked.delete(editor);
+    offs.forEach((off) => off());
+    revisit(editor, true);
   }
 
   /** Kick's chat boxes on screen; a channel switch brings a new one. */
@@ -451,17 +452,18 @@
     if (suggest && !suggest.root.isConnected) {
       closeSuggest();
     }
-    if (!emotes.size) {
-      return;
+    const elements = emotes.size ? [...document.querySelectorAll(EDITOR)] : [];
+    for (const editor of hooked.keys()) {
+      if (!elements.some((element) => element.__lexicalEditor === editor)) unhook(editor);
     }
-    document.querySelectorAll(EDITOR).forEach(hook);
+    elements.forEach(hook);
   }
 
   function editors() {
     return [...document.querySelectorAll(EDITOR)].map((element) => element.__lexicalEditor).filter(Boolean);
   }
 
-  document.addEventListener("kickmod:7tv-input", (event) => {
+  listen(document, "kickmod:7tv-input", (event) => {
     let list = [];
     try {
       list = JSON.parse(event.detail);
@@ -487,9 +489,16 @@
     editors().forEach((editor) => hooked.has(editor) && revisit(editor));
   });
 
-  addEventListener("keydown", onKey, true);
-  addEventListener("resize", () => suggest && drawSuggest(), { passive: true });
-  setInterval(findEditors, FIND_MS);
+  listen(window, "keydown", onKey, true);
+  listen(window, "resize", () => suggest && drawSuggest(), { passive: true });
+  const timer = setInterval(findEditors, FIND_MS);
   // the extension's side may have been waiting for this script: ask it for the emotes
   document.dispatchEvent(new CustomEvent("kickmod:7tv-input-ask"));
-})();
+
+  return () => {
+    clearInterval(timer);
+    closeSuggest();
+    emotes.clear();
+    for (const editor of hooked.keys()) unhook(editor);
+  };
+});

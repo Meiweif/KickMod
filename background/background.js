@@ -4,8 +4,12 @@ if (typeof importScripts === "function") {
   importScripts(
     "../lib/constants.js",
     "../lib/languages.js",
+    "../lib/look.js",
+    "../lib/features.js",
     "../lib/net-rules.js",
     "../lib/kick-api.js",
+    "../lib/vendor/noble-sha256.js",
+    "../lib/privacy-filter.js",
     "../lib/moderation-parser.js",
     "seventv.js"
   );
@@ -31,7 +35,7 @@ async function badgeSync({ channel, share, list }) {
   const base = KickModConstants.BADGE_SERVER_URL;
   const options = () => ({ credentials: "omit", signal: AbortSignal.timeout(BADGE_TIMEOUT_MS) });
   try {
-    if (share) {
+    if (share && !KickModPrivacy.matchesUser(share.username)) {
       const sent = await fetch(`${base}/heartbeat`, {
         ...options(),
         method: "POST",
@@ -285,6 +289,15 @@ async function dropsChannel(slug) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const type = message?.type;
 
+  if (type === "KICKMOD_WELCOME" && sender.id === chrome.runtime.id && sender.frameId === 0 &&
+      sender.tab?.active && sender.url?.startsWith("https://kick.com/")) {
+    // Two windows may both have a visible Kick tab. Serialize the read and
+    // write in the worker, including across simultaneous page loads.
+    welcomeQueue = welcomeQueue.then(claimWelcome).catch(() => null);
+    welcomeQueue.then(sendResponse);
+    return true;
+  }
+
   if (type === "KICKMOD_DROPS_CAMPAIGNS") {
     dropCampaigns().then(sendResponse, () => sendResponse({ ok: false }));
     return true;
@@ -317,6 +330,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (type === "KICKMOD_TYPING_SEND") {
     const { channel, username, typing } = message;
+    if (KickModPrivacy.matchesUser(username)) {
+      sendResponse({ users: [] });
+      return false;
+    }
     typingRequest("/typing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -448,7 +465,6 @@ const DEFAULTS_KEY = "kickmod:defaultsVersion";
 const OLD_DEFAULTS = {
   "kickmod:followCounter": true,
   "kickmod:wheelVolume": true,
-  "kickmod:modLog": true,
   "kickmod:typingIndicator": true,
   "kickmod:hideNewMessages": false
 };
@@ -459,12 +475,19 @@ async function keepOldDefaults(reason) {
   if (reason !== "install" && reason !== "update") {
     return;
   }
-  const data = await chrome.storage.local.get([DEFAULTS_KEY, HIGHLIGHT_KEY, ...Object.keys(OLD_DEFAULTS)]);
-  if (data[DEFAULTS_KEY]) {
-    return;
+  const legacy = ["kickmod:modLog", "kickmod:keepBanned"];
+  const data = await chrome.storage.local.get([DEFAULTS_KEY, HIGHLIGHT_KEY, ...Object.keys(OLD_DEFAULTS),
+    ...legacy, "kickmod:modVisibility", "kickmod:hotkeys", WELCOME]);
+  const write = {};
+  const upgrading = reason === "update" && !(data[DEFAULTS_KEY] >= 3);
+  if (!(data[DEFAULTS_KEY] >= 3)) write[DEFAULTS_KEY] = 3;
+  if (reason === "install" && !data[WELCOME]) {
+    // Store Viewer before the first Kick tab starts, even if setup never opens.
+    Object.assign(write, KickModFeatures.profilePreset("viewer"));
+    write[WELCOME] = "pending";
   }
-  const write = { [DEFAULTS_KEY]: 2 };
-  if (reason === "update") {
+  if (reason === "update" && !data[DEFAULTS_KEY]) {
+    data["kickmod:modLog"] ??= true;
     Object.entries(OLD_DEFAULTS).forEach(([key, value]) => {
       if (data[key] === undefined) {
         write[key] = value;
@@ -472,7 +495,57 @@ async function keepOldDefaults(reason) {
     });
     write[HIGHLIGHT_KEY] = { ...OLD_HIGHLIGHT, ...data[HIGHLIGHT_KEY] };
   }
-  await chrome.storage.local.set(write);
+  if (upgrading && data["kickmod:modVisibility"] === undefined) {
+    write["kickmod:modVisibility"] = KickModFeatures.legacyVisibility(data);
+  }
+  const bindings = data["kickmod:hotkeys"];
+  if (bindings?.modLog || bindings?.keepBanned) {
+    const { modLog, keepBanned, ...rest } = bindings;
+    rest.modVisibility ??= modLog || keepBanned;
+    write["kickmod:hotkeys"] = rest;
+  }
+  if (Object.keys(write).length) await chrome.storage.local.set(write);
+  if (upgrading) await chrome.storage.local.remove(legacy);
+  if (write[WELCOME]) await startOpenTabs();
+}
+
+const WELCOME = "kickmod:welcome";
+let welcomeQueue = Promise.resolve();
+
+async function claimWelcome() {
+  const data = await chrome.storage.local.get([WELCOME, "kickmod:enabled", "kickmod:lang"]);
+  if (data[WELCOME] !== "pending" || data["kickmod:enabled"] === false) return null;
+  const lang = KickModLang.resolve(data["kickmod:lang"] || chrome.i18n.getUILanguage());
+  const locale = lang === "zh" ? "zh_CN" : lang;
+  const url = chrome.runtime.getURL(`_locales/${locale}/messages.json`);
+  const messages = await fetch(url).then((response) => response.json());
+  const text = Object.fromEntries(Object.entries(messages)
+    .filter(([key]) => key.startsWith("welcome")).map(([key, item]) => [key, item.message]));
+  await chrome.storage.local.set({ [WELCOME]: "shown" });
+  return { lang, text };
+}
+
+// Declarative scripts don't run retroactively. Start the same top-frame
+// modules on already loaded Kick documents, without reloading their streams.
+async function startOpenTabs() {
+  const tabs = await chrome.tabs.query({ url: "https://kick.com/*" });
+  const scripts = chrome.runtime.getManifest().content_scripts.filter((item) => item.matches.includes("https://kick.com/*"));
+  // A playing stream can keep tabs.Tab.status at "loading" even after the
+  // document is complete. Let the default document_idle injection wait.
+  await Promise.allSettled(tabs.filter((tab) => !tab.discarded).map(async (tab) => {
+    const [page] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => location.origin === "https://kick.com" && !globalThis.KickModRuntime
+    });
+    if (!page?.result) return;
+    const target = { tabId: tab.id };
+    if (page.documentId) target.documentIds = [page.documentId];
+    await chrome.scripting.insertCSS({ target, files: scripts.flatMap((item) => item.css || []) });
+    for (const world of ["MAIN", "ISOLATED"]) {
+      const files = scripts.filter((item) => (item.world || "ISOLATED") === world).flatMap((item) => item.js);
+      await chrome.scripting.executeScript({ target, world, files: [...new Set(files)] });
+    }
+  }));
 }
 
 // removed features: their stored values are dropped

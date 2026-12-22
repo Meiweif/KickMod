@@ -10,12 +10,10 @@ const KICK_PAGE = /^https:\/\/kick\.com\//;
 
 const TEXT = {
   en: {
-    welcomeTitle: "Welcome to KickMod",
     welcomeText: "Moderation tools, live analytics and a better chat for Kick.",
-    master: "KickMod",
+    master: "Extension",
     on: "On — running on Kick",
     off: "Off — nothing runs on Kick",
-    reload: "Open Kick tabs reload to apply",
     language: "Language",
     open: "Open Settings",
     openHint: "Opens right on your Kick tab",
@@ -23,12 +21,10 @@ const TEXT = {
     review: "Leave a review"
   },
   ru: {
-    welcomeTitle: "Добро пожаловать в KickMod",
     welcomeText: "Инструменты модерации, живая статистика и удобный чат для Kick.",
-    master: "KickMod",
+    master: "Расширение",
     on: "Включён — работает на Kick",
     off: "Выключен — на Kick ничего не работает",
-    reload: "Открытые вкладки Kick перезагрузятся",
     language: "Язык",
     open: "Настройки",
     openHint: "Откроются прямо на вкладке Kick",
@@ -36,12 +32,10 @@ const TEXT = {
     review: "Оставить отзыв"
   },
   tr: {
-    welcomeTitle: "KickMod'a hoş geldiniz",
     welcomeText: "Kick için moderasyon araçları, canlı analiz ve daha iyi bir sohbet.",
-    master: "KickMod",
+    master: "Uzantı",
     on: "Açık — Kick'te çalışıyor",
     off: "Kapalı — Kick'te hiçbir şey çalışmıyor",
-    reload: "Açık Kick sekmeleri yeniden yüklenir",
     language: "Dil",
     open: "Ayarlar",
     openHint: "Doğrudan Kick sekmenizde açılır",
@@ -49,12 +43,10 @@ const TEXT = {
     review: "Yorum bırak"
   },
   zh: {
-    welcomeTitle: "欢迎使用 KickMod",
     welcomeText: "为 Kick 提供管理工具、实时统计和更好的聊天体验。",
-    master: "KickMod",
+    master: "扩展程序",
     on: "已开启 — 正在 Kick 上运行",
     off: "已关闭 — 不在 Kick 上运行",
-    reload: "已打开的 Kick 标签页将重新加载",
     language: "语言",
     open: "打开设置",
     openHint: "直接在 Kick 标签页中打开",
@@ -62,12 +54,10 @@ const TEXT = {
     review: "留下评价"
   },
   ja: {
-    welcomeTitle: "KickMod へようこそ",
     welcomeText: "Kick のためのモデレーションツール、ライブ統計、快適なチャット。",
-    master: "KickMod",
+    master: "拡張機能",
     on: "オン — Kick で動作中",
     off: "オフ — Kick では何も動作しません",
-    reload: "開いている Kick タブが再読み込みされます",
     language: "言語",
     open: "設定を開く",
     openHint: "Kick のタブ上で開きます",
@@ -75,12 +65,10 @@ const TEXT = {
     review: "レビューを書く"
   },
   es: {
-    welcomeTitle: "Bienvenido a KickMod",
     welcomeText: "Herramientas de moderación, estadísticas en vivo y un chat mejor para Kick.",
-    master: "KickMod",
+    master: "Extensión",
     on: "Activado — funcionando en Kick",
     off: "Desactivado — nada se ejecuta en Kick",
-    reload: "Las pestañas de Kick abiertas se recargan",
     language: "Idioma",
     open: "Abrir ajustes",
     openHint: "Se abre en tu pestaña de Kick",
@@ -88,12 +76,10 @@ const TEXT = {
     review: "Dejar una reseña"
   },
   ar: {
-    welcomeTitle: "مرحبًا بك في KickMod",
     welcomeText: "أدوات إشراف وإحصاءات مباشرة ودردشة أفضل على Kick.",
-    master: "KickMod",
+    master: "الإضافة",
     on: "مُفعّل — يعمل على Kick",
     off: "متوقف — لا شيء يعمل على Kick",
-    reload: "ستُعاد تحميل علامات تبويب Kick المفتوحة",
     language: "اللغة",
     open: "فتح الإعدادات",
     openHint: "تُفتح مباشرة في علامة تبويب Kick",
@@ -101,12 +87,10 @@ const TEXT = {
     review: "اترك تقييمًا"
   },
   pl: {
-    welcomeTitle: "Witaj w KickMod",
     welcomeText: "Narzędzia moderacji, statystyki na żywo i lepszy czat dla Kick.",
-    master: "KickMod",
+    master: "Rozszerzenie",
     on: "Włączony — działa na Kick",
     off: "Wyłączony — nic nie działa na Kick",
-    reload: "Otwarte karty Kick zostaną przeładowane",
     language: "Język",
     open: "Otwórz ustawienia",
     openHint: "Otworzy się na karcie Kick",
@@ -119,37 +103,19 @@ const byId = (id) => document.getElementById(id);
 let lang = "en";
 let enabled = true;
 let kickTab = null; // the active tab, when it is a Kick page
-let changedHere = false; // the switch was flipped in this popup: say that tabs reload
 
 const t = (key) => TEXT[lang]?.[key] || TEXT.en[key] || key;
-
-/** The review page in the store this browser installs from: no extension id is written into the code. */
-function storePageUrl() {
-  const agent = navigator.userAgent;
-  if (/OPR\//.test(agent)) {
-    return "https://addons.opera.com/extensions/search/?query=KickMod";
-  }
-  if (/Firefox\//.test(agent)) {
-    return "https://addons.mozilla.org/firefox/search/?q=KickMod";
-  }
-  if (/Edg\//.test(agent)) {
-    return `https://microsoftedge.microsoft.com/addons/detail/${chrome.runtime.id}`;
-  }
-  return `https://chromewebstore.google.com/detail/${chrome.runtime.id}`;
-}
 
 function render() {
   const info = KickModLang.LANGUAGES.find((item) => item.code === lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = info?.rtl ? "rtl" : "ltr";
-  byId("welcomeTitle").textContent = t("welcomeTitle");
   byId("welcomeText").textContent = t("welcomeText");
   byId("versionChip").textContent = `v${chrome.runtime.getManifest().version}`;
   byId("masterLabel").textContent = t("master");
   byId("langLabel").textContent = t("language");
   byId("openSettingsLabel").textContent = t("open");
   byId("reviewLabel").textContent = t("review");
-  byId("reviewLink").href = storePageUrl();
   renderLangPicker();
   renderState();
 }
@@ -157,7 +123,7 @@ function render() {
 function renderState() {
   byId("masterToggle").checked = enabled;
   document.body.classList.toggle("is-off", !enabled);
-  byId("masterState").textContent = changedHere ? `${t(enabled ? "on" : "off")} · ${t("reload")}` : t(enabled ? "on" : "off");
+  byId("masterState").textContent = t(enabled ? "on" : "off");
   byId("openNote").textContent = kickTab && enabled ? t("openHint") : t("openTab");
 }
 
@@ -218,26 +184,11 @@ function outside(event) {
   }
 }
 
-/** Open toward the side with more room inside the window; past that, the list scrolls. */
-function placeMenu() {
-  const GAP = 6 + 8; // from the button, and from the window edge
-  const box = trigger.getBoundingClientRect();
-  const below = document.documentElement.clientHeight - box.bottom - GAP;
-  const above = box.top - GAP;
-  picker.style.setProperty("--menu-max", "none");
-  const wanted = menu.scrollHeight;
-  const up = wanted > below && above > below;
-  picker.classList.toggle("opens-up", up);
-  const room = up ? above : below;
-  picker.style.setProperty("--menu-max", wanted > room ? `${Math.max(80, Math.floor(room))}px` : "none");
-}
-
 function openMenu() {
-  placeMenu();
   picker.classList.add("is-open");
   trigger.setAttribute("aria-expanded", "true");
   document.addEventListener("pointerdown", outside, true);
-  (options.find((option) => option.classList.contains("is-selected")) || options[0]).focus();
+  (options.find((option) => option.classList.contains("is-selected")) || options[0]).focus({ preventScroll: true });
 }
 
 async function chooseLang(code) {
@@ -291,9 +242,7 @@ menu.addEventListener("keydown", (event) => {
 // ---------- master switch ----------
 byId("masterToggle").addEventListener("change", async (event) => {
   enabled = event.target.checked;
-  changedHere = true;
   renderState();
-  // content/kick-runtime-gate.js in every Kick tab sees this and reloads the tab
   await chrome.storage.local.set({ [ENABLED_KEY]: enabled });
 });
 
@@ -355,4 +304,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+// Use the last language for the first paint while storage and the tab resolve.
+lang = KickModLang.resolve(localStorage.getItem(LANG_KEY) || chrome.i18n.getUILanguage());
+render();
 init();

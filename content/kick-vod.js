@@ -17,18 +17,12 @@
  * remuxing). Only a recording made of fragmented MP4 (#EXT-X-MAP) is saved as .mp4, because joining
  * its pieces already is a valid MP4 file.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } = life;
   if (window.top !== window || globalThis.__kickmodVod) {
     return;
   }
-  globalThis.__kickmodVod = true;
+  life.provide("__kickmodVod", true);
 
   const SETTING_KEY = "kickmod:vodDownload";
   const LANG_KEY = "kickmod:lang";
@@ -58,7 +52,7 @@
   const reported = new Map(); // pathname -> { manifest, origin } Kick gave the player on that page
   const BUTTON_BG = "rgb(58, 61, 67)"; // the button's own colour; the dropdown uses exactly this
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
   const text = (key, vars) => KickModText.get(lang, key, vars);
   const visible = (element) => element.getClientRects().length > 0;
   const findVideo = () => document.getElementById("video-player") || document.querySelector("video");
@@ -146,7 +140,7 @@
     if (current) {
       takeReport(current);
     }
-    document.addEventListener(MANIFEST_EVENT, onManifest);
+    life.listen(document, MANIFEST_EVENT, onManifest);
   }
 
   /** The playlist Kick gave the player on this page; waits a moment for a player still starting. */
@@ -162,7 +156,7 @@
       };
       const check = () => reported.has(path) && done();
       const timer = setTimeout(done, MANIFEST_WAIT_MS);
-      document.addEventListener(MANIFEST_EVENT, check); // after onManifest, so the map is filled
+      life.listen(document, MANIFEST_EVENT, check); // after onManifest, so the map is filled
       signal?.addEventListener("abort", done, { once: true });
     });
   }
@@ -615,6 +609,7 @@
       return;
     }
     const { host, onKey, onDown, onMove, loading } = modal;
+    modal.resize.disconnect();
     modal = null;
     loading?.abort();
     host.remove();
@@ -659,13 +654,14 @@
       }
     };
     const onMove = () => placeMenu();
-    document.addEventListener("keydown", onKey, true);
-    document.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("scroll", onMove, { capture: true, passive: true });
-    window.addEventListener("resize", onMove);
+    life.listen(document, "keydown", onKey, true);
+    life.listen(document, "pointerdown", onDown, true);
+    life.listen(window, "scroll", onMove, { capture: true, passive: true });
+    life.listen(window, "resize", onMove);
     document.body.appendChild(host);
-    modal = { host, root, panel, body, onKey, onDown, onMove, loading: null };
-    new ResizeObserver(onMove).observe(panel); // the list grows as it loads: stay in place
+    const resize = new ResizeObserver(onMove);
+    modal = { host, root, panel, body, onKey, onDown, onMove, resize, loading: null };
+    resize.observe(panel); // the list grows as it loads: stay in place
     if (job) {
       showProgress();
     } else {
@@ -761,7 +757,7 @@
       return;
     }
     job = { variant, controller, sink, running: true, done: 0, total: 0, bytes: 0, started: performance.now(), samples: [], result: null };
-    window.addEventListener("beforeunload", onBeforeUnload);
+    life.listen(window, "beforeunload", onBeforeUnload);
     showProgress();
     render();
     try {
@@ -844,13 +840,20 @@
   // ---------------------------------------------------------------- the page button
 
   const BUTTON_STYLE = `
-    :host { display: inline-flex; flex: none; }
+    :host { display: inline-flex; flex: none; align-self: center; min-inline-size: max-content; }
     button {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
-      height: var(--h, 48px); padding: var(--p, 12px 16px); margin: 0; border: 0; border-radius: var(--r, 8px);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+      height: var(--h, 48px); min-width: max-content; padding: 0 14px; margin: 0; border: 0; border-radius: var(--r, 8px);
       background: ${BUTTON_BG}; color: #fff; cursor: pointer; white-space: nowrap;
-      font: 600 var(--fs, 16px)/24px Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font: 600 min(var(--fs, 16px), 16px)/1.25 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
       transition: background-color .15s ease, transform .1s ease;
+    }
+    @media (max-width: 1280px) {
+      button { gap: 4px; padding-inline: 10px; font-size: min(var(--fs, 14px), 14px); }
+    }
+    @media (max-width: 480px) {
+      :host { order: 1; }
+      button { padding-inline: 8px; font-size: 13px; }
     }
     button:hover { background: rgb(72, 76, 83); }
     button:active { transform: scale(.98); }
@@ -858,6 +861,21 @@
     button.busy { color: ${GREEN}; }
     svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   `;
+
+  // Kick can resize the same toolbar in place or swap in its mobile toolbar.
+  function sizeButton(host, like) {
+    const look = getComputedStyle(like);
+    host.style.setProperty("--h", look.height);
+    host.style.setProperty("--r", look.borderRadius);
+    host.style.setProperty("--fs", look.fontSize);
+  }
+
+  const buttonSize = new ResizeObserver(([entry]) => {
+    const host = pageButton();
+    if (host && entry.contentRect.height && entry.target.parentElement === host.parentElement) {
+      sizeButton(host, entry.target);
+    }
+  });
 
   function createButton(like) {
     const host = document.createElement("span");
@@ -872,14 +890,8 @@
     button.setAttribute("aria-expanded", "false");
     button.addEventListener("click", toggleModal);
     root.append(style, button);
-    // the size of Kick's own Subscribe / Gift Subs button next to it
-    if (like) {
-      const look = getComputedStyle(like);
-      host.style.setProperty("--h", look.height);
-      host.style.setProperty("--p", look.padding);
-      host.style.setProperty("--r", look.borderRadius);
-      host.style.setProperty("--fs", look.fontSize);
-    }
+    sizeButton(host, like);
+    buttonSize.observe(like);
     return host;
   }
 
@@ -918,12 +930,14 @@
     const group = like?.parentElement || null;
     document.querySelectorAll(`[${BUTTON_ATTR}]`).forEach((host) => {
       if (host.parentElement !== group) {
+        buttonSize.disconnect();
         host.remove();
       }
     });
     if (group && !group.querySelector(`:scope > [${BUTTON_ATTR}]`)) {
-      const sub = group.querySelector('[data-testid="sub-button"]') || like;
-      group.appendChild(createButton(sub));
+      const sub = group.querySelector('[data-testid="sub-button"]');
+      buttonSize.disconnect();
+      group.appendChild(createButton(sub && visible(sub) ? sub : like));
       render();
     }
   }
@@ -937,6 +951,7 @@
   // ---------------------------------------------------------------- lifecycle
 
   function stop() {
+    buttonSize.disconnect();
     observer?.disconnect();
     observer = null;
     cancelAnimationFrame(frame);
@@ -953,6 +968,7 @@
     clearInterval(aliveTimer);
     window.removeEventListener("beforeunload", onBeforeUnload);
     document.removeEventListener("durationchange", schedule, true);
+    window.removeEventListener("resize", schedule);
   }
 
   function start() {
@@ -968,7 +984,8 @@
   watchManifests();
   globalThis.KickModPageState?.onChange((blocked) => (blocked ? stop() : start()));
   // a live stream reports an endless duration: the button goes as soon as that is known
-  document.addEventListener("durationchange", schedule, true);
+  life.listen(document, "durationchange", schedule, true);
+  life.listen(window, "resize", schedule);
   aliveTimer = setInterval(() => {
     if (!alive()) {
       shutdown();
@@ -977,7 +994,7 @@
     }
   }, 2000);
 
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local" || !alive()) {
       return;
     }
@@ -997,9 +1014,12 @@
   chrome.storage.local
     .get([SETTING_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       enabled = data[SETTING_KEY] !== false;
       lang = KickModText.language(data[LANG_KEY]);
     })
     .catch(() => {})
-    .finally(start);
-})();
+    .finally(() => life.active && start());
+
+  return shutdown;
+});

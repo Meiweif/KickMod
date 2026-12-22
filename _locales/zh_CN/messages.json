@@ -10,5 +10,245 @@
   "extShortName": {
     "message": "KickMod",
     "description": "Short name"
+  },
+  "popupExtension": {
+    "message": "扩展程序"
+  },
+  "chatWidth": {
+    "message": "聊天栏宽度"
+  },
+  "chatWidthHint": {
+    "message": "调整桌面端聊天侧栏的宽度。小屏幕保留 Kick 原有布局。"
+  },
+  "chatWidthReset": {
+    "message": "恢复 Kick 默认宽度"
+  },
+  "chatWidthDefault": {
+    "message": "默认"
+  },
+  "sendKeep": {
+    "message": "发送并保留文本 (Ctrl+Enter)"
+  },
+  "sendKeepHint": {
+    "message": "按 Ctrl+Enter 发送消息后，输入框会保留原文，方便修改或再次发送。"
+  },
+  "repeatMessage": {
+    "message": "允许重复发送消息"
+  },
+  "repeatMessageHint": {
+    "message": "连续发送相同消息时会添加一个不可见字符。聊天限制仍然有效。"
+  },
+  "modEdit": {
+    "message": "编辑时长（分钟）"
+  },
+  "modInvalid": {
+    "message": "请输入 1 至 10,080 之间的整数。"
+  },
+  "modRange": {
+    "message": "可设置 1 至 10,080 分钟，最多 5 项，按时长递增排列。"
+  },
+  "dimDeleted": {
+    "message": "调暗已删除的消息"
+  },
+  "dimDeletedHint": {
+    "message": "消息被删除或用户被禁言、封禁后，整行会略微变暗，包括徽章和用户名。"
+  },
+  "sessionStatsHint": {
+    "message": "将鼠标悬停在观众人数上，查看最近 15 分钟的聊天人数和每分钟消息数。切换频道后重新计数。"
+  },
+  "catchUpLive": {
+    "message": "追赶直播进度"
+  },
+  "catchUpHint": {
+    "message": "落后时略微加快音视频播放速度。网络不稳定时，KickMod 会保留更多缓冲以避免卡顿。"
+  },
+  "modStyle": {
+    "message": "管理操作方式"
+  },
+  "modStandard": {
+    "message": "标准"
+  },
+  "modSlider": {
+    "message": "滑动"
+  },
+  "modStandardHint": {
+    "message": "使用消息旁的 Kick 按钮删除消息、禁言或封禁用户。"
+  },
+  "modStyleHint": {
+    "message": "向右拖动，依次选择删除、禁言或永久封禁。松开确认。拖回原位、上下移动或按 Esc 取消。"
+  },
+  "modTryTitle": {
+    "message": "试一试"
+  },
+  "modTryHint": {
+    "message": "仅供练习，操作不会发送到 Kick。"
+  },
+  "modReplay": {
+    "message": "重置聊天"
+  },
+  "modSampleHello": {
+    "message": "这场结尾太精彩了！"
+  },
+  "modSampleSpam": {
+    "message": "免费领奖！快点我的头像！"
+  },
+  "modSampleOwn": {
+    "message": "请不要在聊天中发链接。"
+  },
+  "modSampleQuestion": {
+    "message": "再来一局吗？"
+  },
+  "modYou": {
+    "message": "你"
+  },
+  "sliderHandle": {
+    "message": "拖动管理或点按查看操作"
+  },
+  "sliderDelete": {
+    "message": "删除"
+  },
+  "sliderTimeout": {
+    "message": "禁言"
+  },
+  "sliderBan": {
+    "message": "封禁"
+  },
+  "volumeBoost": {
+    "message": "音量增强至 200%"
+  },
+  "volumeBoostHint": {
+    "message": "在支持的视频上，按住 Shift 并滚动鼠标滚轮可将音量调至 100% 以上。橙色表示已增强音量。"
+  },
+  "welcomeTitle": {
+    "message": "欢迎使用 KickMod"
+  },
+  "welcomeHint": {
+    "message": "更改会立即保存。未选择身份就关闭窗口时，将使用观众配置。"
+  },
+  "welcomeViewer": {
+    "message": "观众"
+  },
+  "welcomeViewerHint": {
+    "message": "观看直播并参与聊天，预览表情，按角色高亮显示消息。"
+  },
+  "welcomeModerator": {
+    "message": "版主"
+  },
+  "welcomeModeratorHint": {
+    "message": "聊天界面更简洁，可快速禁言 10 分钟。"
+  },
+  "welcomePrivacy": {
+    "message": "徽章隐私"
+  },
+  "welcomeOwn": {
+    "message": "在聊天中显示我的 KickMod 徽章"
+  },
+  "welcomeOwnHint": {
+    "message": "其他 KickMod 用户将看到你昵称旁的徽章。"
+  },
+  "welcomeOthers": {
+    "message": "显示其他用户的 KickMod 徽章"
+  },
+  "welcomeOthersHint": {
+    "message": "在聊天昵称旁查看其他用户的等级徽章。"
+  },
+  "welcomeDone": {
+    "message": "完成"
+  },
+  "welcomeClose": {
+    "message": "关闭设置向导"
+  },
+  "modVisibility": {
+    "message": "显示已删除的消息和管理操作"
+  },
+  "modVisibilityHint": {
+    "message": "保留已删除的消息以及被封禁或禁言用户的消息。实时显示封禁、禁言和解封通知。"
+  },
+  "modVisibilityMixed": {
+    "message": "之前的两项设置不同。开启可同时显示消息和通知，关闭则同时隐藏。"
+  },
+  "release130Timeout": {
+    "message": "编辑禁言时长 — 在设置中点击任一现有禁言预设的分钟数，即可直接修改时长。"
+  },
+  "release130Slider": {
+    "message": "拖动管理聊天 — 向右拖动消息即可删除消息、禁言或封禁发送者。可设置最多五种禁言时长，并在示例聊天中试用。"
+  },
+  "release130Profiles": {
+    "message": "观众和管理员配置 — 首次设置时，可根据观看或管理直播的需要选择配置，并决定在聊天中显示谁的 KickMod 徽章。"
+  },
+  "release130Width": {
+    "message": "聊天栏宽度 — 在电脑上可将聊天栏宽度设为 300 至 600 像素，也可恢复 Kick 的默认宽度。"
+  },
+  "release130Keep": {
+    "message": "发送并保留文本 — 按 Ctrl+Enter 发送消息后，文字会保留在输入框中，方便修改或再次发送。"
+  },
+  "release130Repeat": {
+    "message": "重复发送消息 — 可以连续两次发送相同的消息。频道的聊天限制仍然有效。"
+  },
+  "release130Dim": {
+    "message": "调暗已删除的消息 — 可稍微调暗已删除消息所在的整行，包括用户名和徽章，不再标红。"
+  },
+  "release130Keyboard": {
+    "message": "交互式键盘 — 选择按键即可查看或分配操作。Kick 播放器的默认快捷键会单独标出。"
+  },
+  "release130CatchUp": {
+    "message": "追上直播进度 — 落后于直播时，播放器会稍微加速，缓冲不足时会降低速度。可选择自动调整或将延迟设为 2 至 5 秒。"
+  },
+  "release130Boost": {
+    "message": "音量增强 — 在支持的视频上，使用屏幕上的滑块或按住 Shift 滚动鼠标滚轮，可将音量提高到 200%。超过 100% 时，音量指示器会变为橙色。"
+  },
+  "release130Toggle": {
+    "message": "即时开关 — 在所有已打开的 Kick 标签页中启用或停用 KickMod，无需重新加载直播。"
+  },
+  "release130Visibility": {
+    "message": "已删除的消息和管理通知 — 现在可用一个开关控制消息和管理通知的显示。切换前会保留原来的设置。"
+  },
+  "release130Metrics": {
+    "message": "聊天活跃度 — 将鼠标悬停在观众人数上，即可查看最近 15 分钟的独立发言人数和每分钟的消息数。"
+  },
+  "release130Picker": {
+    "message": "7TV 表情 — 表情面板会在输入框上方平滑展开和收起，切换 Kick 和 7TV 表情时也一样。"
+  },
+  "release130Settings": {
+    "message": "Kick 页面内的设置 — 设置窗口更高、背景更暗，拖动时颜色保持不变。首页的保存、加载和重置按钮现在集中在一起。"
+  },
+  "release130Moderation": {
+    "message": "管理设置 — 快速禁言时长已移至标准管理模式下。频道输入框和打开统计页面的按钮并排显示在封禁计数器下方。"
+  },
+  "release130Popup": {
+    "message": "扩展菜单 — 扩展状态和设置按钮更加醒目。打开语言列表时，窗口大小保持不变。"
+  },
+  "release130Statistics": {
+    "message": "频道统计 — 当前频道显示在顶部。在窄屏上也能轻松查看活跃度图表、管理员排名和操作日志。"
+  },
+  "release130Widgets": {
+    "message": "奖励、掉宝和活动 — 侧栏面板采用新布局，方便查看倒计时、奖励进度和正在进行的活动。"
+  },
+  "release130Speed": {
+    "message": "播放速度 — 倍速菜单的外观与 Kick 播放器设置保持一致。"
+  },
+  "release130Following": {
+    "message": "关注频道排序 — 在 Kick 新版侧栏中可以再次按观众人数排序。启用排序后，鼠标悬停时按钮仍会高亮。"
+  },
+  "release130Toolbar": {
+    "message": "聊天工具栏 — 刷新页面后，搜索、快捷按钮和批量封禁工具的顺序保持不变。"
+  },
+  "release130Alt": {
+    "message": "按 Alt 暂停聊天 — 打开聊天设置或身份菜单时，按住 Alt 不再暂停聊天。"
+  },
+  "release130Seek": {
+    "message": "快进或后退后的空格键 — 点击快进或后退按钮后，按空格键会暂停或继续播放直播或回放，不会再次跳转。"
+  },
+  "release130Download": {
+    "message": "下载回放 — 窄屏上也能完整显示下载回放按钮的文字。"
+  },
+  "release130PlayerKeys": {
+    "message": "播放器快捷键 — 自定义快捷键不再覆盖 Kick 播放器的默认按键，例如按 M 静音、按 F 全屏。"
+  },
+  "release130Presence": {
+    "message": "频道识别 — KickMod 不再将奖励中心、设置等页面识别为频道，也不会在这些页面显示正在输入的提示。"
+  },
+  "release130Review": {
+    "message": "评价链接 — 点击扩展菜单中的评价按钮即可打开 KickMod 在 Chrome 应用商店的页面。"
   }
 }

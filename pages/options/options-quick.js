@@ -176,11 +176,15 @@ function openTemplates() {
   }
 }
 
-/** Put the stored values into the controls. Called by reloadSettings() in popup.js. */
-function applyQuick(data) {
-  const on = data[QUICK_KEY] !== false;
+function syncQuickToggle(value) {
+  const on = value === true;
   byId("quickButtonsToggle").checked = on;
   byId("quickSetting").classList.toggle("is-off", !on);
+}
+
+/** Put the stored values into the controls. Called by reloadSettings() in popup.js. */
+function applyQuick(data) {
+  syncQuickToggle(data[QUICK_KEY]);
   quickPresets = KickModFeatures.cleanPresets(data[QUICK_PRESETS_KEY], true);
   // presets saved with more than 3 repeats are brought down to 3, and saved that way
   const over = quickPresets.filter((preset) => preset.count > QUICK_MAX_COUNT);
@@ -198,7 +202,10 @@ function wireQuick() {
 
   byId("quickButtonsToggle").addEventListener("change", (event) => {
     chrome.storage.local.set({ [QUICK_KEY]: event.target.checked });
-    byId("quickSetting").classList.toggle("is-off", !event.target.checked);
+    syncQuickToggle(event.target.checked);
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[QUICK_KEY]) syncQuickToggle(changes[QUICK_KEY].newValue);
   });
   byId("quickPresetsTrigger").addEventListener("click", () => {
     setQuickPanel(!byId("quickSetting").classList.contains("open"));

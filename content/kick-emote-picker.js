@@ -6,14 +6,8 @@
  * Kick's input is a Lexical editor, which undoes edits made to its nodes. So an emote's name is
  * typed in, the way a keyboard would: focus, caret, insertText.
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, requestAnimationFrame } = life;
   const RECENT_KEY = "kickmod:7tvRecent";
   const EMOJI_RECENT_KEY = "kickmod:emojiRecent";
   const LANG_KEY = "kickmod:lang";
@@ -28,7 +22,7 @@
   const BODY_PAD_PX = 8;
   const HEAD_PX = 28;
   const WARM_GLYPHS = 160; // about the Emoji tab's first screen and a half
-  const WARM_BATCH = 40; // glyphs drawn per idle moment
+  const WARM_BATCH = 5; // keep first-time colour glyph layout within an idle frame
   const WRAPPER = "#chat-input-wrapper";
   const NATIVE = '[data-ds-icon="Smile"]'; // the icon of Kick's own emote button
   const EDITOR = '[data-lexical-editor="true"][contenteditable="true"]';
@@ -57,7 +51,7 @@
   let emojiCache = null; // { lang, names, sections }: the Emoji tab's category grids, kept between switches
   let emojiWarm = false; // the glyphs of the Emoji tab's first screen have been drawn once on this page
   let mode = "emotes";
-  let panel = null; // { root, tabs, body, rail, search, button, sections, shown, loader, aim }
+  let panel = null; // Kept during exit so another click can reverse it in place.
   let caret = null; // where the cursor last was in Kick's input
   let typing = Promise.resolve();
   const collapsed = new Set();
@@ -107,7 +101,7 @@
 
   function insert(text, word, keepOpen) {
     const editor = editorNear(panel?.button);
-    typing = typing.then(() => typeText(editor, text, word)).catch(() => {});
+    typing = typing.then(() => life.active && typeText(editor, text, word)).catch(() => {});
     if (!keepOpen) {
       close();
     }
@@ -451,7 +445,9 @@
    * draws it, so the switch then has nothing left to do.
    */
   function prepareEmoji() {
-    const waiting = () => panel && mode === "emotes";
+    if (mode !== "emotes") return;
+    const owner = panel;
+    const waiting = () => panel === owner && !owner.motion && mode === "emotes";
     if (emojiCache?.lang !== lang) {
       whenIdle(() => waiting() && emojiCategories());
     }
@@ -508,7 +504,8 @@
   }
 
   function place() {
-    const wrapper = panel.button.closest(WRAPPER);
+    const wrapper = panel?.button.closest(WRAPPER);
+    if (!wrapper) return;
     const rect = wrapper.getBoundingClientRect();
     const width = Math.min(Math.max(rect.width, 320), 380, innerWidth - 16);
     const style = panel.root.style;
@@ -518,10 +515,13 @@
     style.height = `${Math.max(240, Math.min(440, rect.top - 16))}px`; // the same on both tabs
   }
 
-  function open(button) {
+  function buildPanel(button, handoff) {
     const root = element("div", "km-7tv-panel");
+    root.toggleAttribute("data-handoff", handoff);
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", t("stvButton"));
+    const surface = element("div", "km-7tv-surface");
+    const content = element("div", "km-7tv-content");
 
     const tabBar = element("div", "km-7tv-tabs");
     tabBar.setAttribute("role", "tablist");
@@ -548,7 +548,9 @@
     search.type = "text";
     search.autocomplete = "off";
     search.spellcheck = false;
-    root.append(tabBar, main, search);
+    content.append(tabBar, main, search);
+    surface.append(content);
+    root.append(surface);
 
     // clicks inside keep the cursor where it is; the search box takes the focus, and the grid's
     // scrollbar has to get its press to be dragged
@@ -562,47 +564,98 @@
       filter();
     });
 
-    panel = { root, tabs, body, rail, search, button, sections: [] };
-    (document.fullscreenElement || document.body).appendChild(root);
-    button.setAttribute("aria-expanded", "true");
-    button.dataset.state = "open"; // Kick's own classes draw the pressed-in look from this
+    panel = { root, surface, content, tabs, body, rail, search, button, sections: [], motion: null };
     place();
+    (document.fullscreenElement || document.body).appendChild(root);
     fill();
-    window.addEventListener("resize", place);
-    search.focus({ preventScroll: true });
-    prepareEmoji();
+    life.listen(window, "resize", place);
   }
 
-  function close() {
-    if (!panel) {
-      return;
+  // Only watch our two layers, never animated emotes. Reversing replaces the
+  // pending job. A cancelled exit cannot remove a panel that has reopened.
+  const transitions = () => [...panel.surface.getAnimations(), ...panel.content.getAnimations()];
+  function afterMotion(done) {
+    const motion = Promise.allSettled(transitions().map((animation) => animation.finished));
+    panel.motion = motion;
+    motion.then(() => {
+      if (panel?.motion !== motion) return;
+      panel.motion = null;
+      done();
+    });
+  }
+
+  function activeNative(button) {
+    const native = button.closest(WRAPPER)?.querySelector(NATIVE)?.closest("button");
+    return native?.matches('[aria-expanded="true"], [data-state="open"], [data-state="active"]') ? native : null;
+  }
+
+  function open(button, switching) {
+    // Kick may already have dismissed its picker on the outside pointerdown.
+    const native = activeNative(button);
+    const handoff = switching || Boolean(native);
+    native?.click();
+    if (panel && panel.button !== button) destroyPanel();
+    if (panel) {
+      panel.root.toggleAttribute("data-handoff", handoff);
+      panel.root.inert = false;
+      place();
+    } else {
+      buildPanel(button, handoff);
     }
+    button.setAttribute("aria-expanded", "true");
+    button.dataset.state = "open";
+    panel.search.focus({ preventScroll: true });
+    // Keep glyph layout and construction of the Emoji tab off the opening frames.
+    afterMotion(prepareEmoji);
+  }
+
+  function destroyPanel() {
+    if (!panel) return;
     window.removeEventListener("resize", place);
     panel.loader?.stop();
     panel.button.setAttribute("aria-expanded", "false");
-    delete panel.button.dataset.state;
+    panel.button.dataset.state = "closed";
     panel.root.remove();
     panel = null;
     KickModEmotes.hideTip();
   }
 
+  function close() {
+    if (!panel || panel.root.inert) return;
+    const { root, button } = panel;
+    button.setAttribute("aria-expanded", "false");
+    button.dataset.state = "closed";
+    root.removeAttribute("data-handoff");
+    root.inert = true;
+    KickModEmotes.hideTip();
+
+    afterMotion(destroyPanel);
+  }
+
   // ---------- the button ----------
   function createButton(native) {
-    // Kick's classes bring its size, hover, press and open looks
+    // Reuse the native state layer and focus ring without copying IDs or listeners.
     const button = element("button", `${native.className} ${BUTTON}`);
     button.type = "button";
     button.innerHTML = ICON; // constant markup
     button.setAttribute("aria-haspopup", "dialog");
+    button.dataset.state = "closed";
     button.setAttribute("aria-expanded", "false");
     button.addEventListener("mousedown", (event) => event.preventDefault()); // the cursor stays in the input
-    button.addEventListener("click", () => (panel?.button === button ? close() : open(button)));
+    let switching = false;
+    button.addEventListener("pointerdown", () => { switching = Boolean(activeNative(button)); });
+    button.addEventListener("click", (event) => {
+      if (panel?.button === button && !panel.root.inert) close();
+      else open(button, event.detail > 0 && switching);
+      switching = false;
+    });
     return button;
   }
 
   /** Put the button where it belongs, or take it away. Kick redraws the input now and then. */
   function mount() {
     if (!KickModEmotes.channel()) {
-      close();
+      destroyPanel();
       document.querySelectorAll(`.${BUTTON}`).forEach((button) => button.remove());
       return;
     }
@@ -615,6 +668,9 @@
       if (!button) {
         button = createButton(native);
       }
+      // Kick replaces the trigger when its design variant or breakpoint changes.
+      const classes = `${native.className} ${BUTTON}`;
+      if (button.className !== classes) button.className = classes;
       if (button.nextElementSibling !== native) {
         native.before(button);
       }
@@ -625,13 +681,13 @@
       }
     });
     if (panel && !panel.button.isConnected) {
-      close();
+      destroyPanel();
     } else if (panel && mode === "emotes" && panel.shown !== KickModEmotes.sets()) {
       fill(); // the sets arrived, or changed
     }
   }
 
-  document.addEventListener(
+  life.listen(document,
     "selectionchange",
     () => {
       const selection = getSelection();
@@ -642,7 +698,7 @@
     }
   );
   // anywhere else closes it, Kick's own emote button included
-  document.addEventListener(
+  life.listen(document,
     "pointerdown",
     (event) => {
       if (panel && !panel.root.contains(event.target) && !panel.button.contains(event.target)) {
@@ -651,10 +707,17 @@
     },
     true
   );
-  window.addEventListener(
+  // Kick takes over the same space on activation. Finish the outgoing surface
+  // before the next paint, including on keyboard clicks without a pointerdown.
+  life.listen(document, "click", (event) => {
+    if (!panel || !event.target.closest?.(`${WRAPPER} button`)?.querySelector(NATIVE)) return;
+    close();
+    transitions().forEach((animation) => animation.finish());
+  }, true);
+  life.listen(window,
     "keydown",
     (event) => {
-      if (panel && event.key === "Escape") {
+      if (panel && !panel.root.inert && event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         const editor = editorNear(panel.button);
@@ -671,13 +734,14 @@
   chrome.storage.local
     .get([RECENT_KEY, EMOJI_RECENT_KEY, LANG_KEY])
     .then((data) => {
+      if (!life.active) return;
       recent = list(data[RECENT_KEY]).filter((emote) => emote?.n && emote.i);
       emojiRecent = list(data[EMOJI_RECENT_KEY]);
       lang = KickModText.language(data[LANG_KEY]);
       mount();
     })
     .catch(() => {});
-  chrome.storage.onChanged.addListener((changes, area) => {
+  life.changes((changes, area) => {
     if (area !== "local") {
       return;
     }
@@ -689,8 +753,13 @@
     }
     if (changes[LANG_KEY]) {
       lang = KickModText.language(changes[LANG_KEY].newValue);
-      close();
+      destroyPanel();
       mount();
     }
   });
-})();
+
+  return () => {
+    destroyPanel();
+    document.querySelectorAll("." + BUTTON).forEach((button) => button.remove());
+  };
+});

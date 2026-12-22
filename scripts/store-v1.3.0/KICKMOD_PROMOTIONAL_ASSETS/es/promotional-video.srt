@@ -1,0 +1,49 @@
+1
+00:00:00,000 --> 00:00:00,800
+KICKMOD
+
+2
+00:00:00,800 --> 00:00:06,500
+Consulta los baneos y las expulsiones
+temporales juntos o por separado.
+
+3
+00:00:06,500 --> 00:00:12,500
+Elige un emote reciente de 7TV
+o búscalo por su nombre.
+
+4
+00:00:12,500 --> 00:00:17,500
+Mantén pulsada ALT para pausar el chat.
+Suéltala para ver los mensajes nuevos.
+
+5
+00:00:17,500 --> 00:00:22,450
+Acelera la grabación a 1,5×
+y retrocede 10 segundos.
+
+6
+00:00:22,450 --> 00:00:25,550
+Ve el número de espectadores
+aunque esté oculto.
+
+7
+00:00:25,550 --> 00:00:28,880
+Bloquea los anuncios en directos
+y grabaciones.
+
+8
+00:00:28,880 --> 00:00:32,500
+Pasa el cursor por el contador
+para ver la actividad del chat.
+
+9
+00:00:32,500 --> 00:00:36,500
+Muestra las insignias y el color
+de los nombres de otros usuarios.
+
+10
+00:00:36,500 --> 00:00:40,000
+Añade KICKMOD a Chrome
+kickmod.dev
+

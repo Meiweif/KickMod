@@ -14,14 +14,8 @@
  *   blocked          true while the page is restricted
  *   onChange(fn)     fn(blocked) on every change; returns a function that unsubscribes
  */
-(() => {
-  try {
-    if (localStorage.getItem("kickmod:off") === "1") {
-      return; // KickMod is switched off in the popup (see kick-runtime-gate.js)
-    }
-  } catch {
-    /* no page storage (sandboxed frame): run as usual */
-  }
+KickModRuntime.mount((life) => {
+  const { setTimeout, clearTimeout, requestAnimationFrame } = life;
   if (globalThis.KickModPageState) {
     return;
   }
@@ -95,7 +89,7 @@
   let checkTimer = 0;
   let host = null;
 
-  const alive = () => Boolean(globalThis.chrome?.runtime?.id);
+  const alive = () => life.active && Boolean(globalThis.chrome?.runtime?.id);
 
   // ---------- detection ----------
   /** The document's own answer was 403 (only true for the URL the tab was first loaded at). */
@@ -242,7 +236,7 @@
     checkTimer = 0;
   }
 
-  globalThis.KickModPageState = {
+  life.provide("KickModPageState", {
     get blocked() {
       return blocked;
     },
@@ -250,7 +244,7 @@
       listeners.add(fn);
       return () => listeners.delete(fn);
     }
-  };
+  });
 
   // a 403 document is known at once, before any module starts
   blocked = loadedAs403();
@@ -259,12 +253,13 @@
   }
 
   startWatching();
-  window.addEventListener("pageshow", schedule);
+  life.listen(window, "pageshow", schedule);
 
   if (alive()) {
     chrome.storage.local
       .get(LANG_KEY)
       .then((data) => {
+        if (!life.active) return;
         const code = String(data[LANG_KEY] || navigator.language || "").toLowerCase().slice(0, 2);
         lang = TEXT[code] ? code : "en";
         if (host) {
@@ -273,7 +268,7 @@
         }
       })
       .catch(() => {});
-    chrome.storage.onChanged.addListener((changes, area) => {
+    life.changes((changes, area) => {
       if (area === "local" && changes[LANG_KEY] && alive()) {
         const code = String(changes[LANG_KEY].newValue || navigator.language || "").toLowerCase().slice(0, 2);
         lang = TEXT[code] ? code : "en";
@@ -287,6 +282,13 @@
 
   if (blocked) {
     // the body may not exist yet at document_start
-    document.addEventListener("DOMContentLoaded", showPanel, { once: true });
+    life.listen(document, "DOMContentLoaded", showPanel, { once: true });
   }
-})();
+
+  return () => {
+    stopWatching();
+    hidePanel();
+    listeners.clear();
+    document.documentElement.removeAttribute("data-kickmod-restricted");
+  };
+});
