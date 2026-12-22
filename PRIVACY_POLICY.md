@@ -1,248 +1,245 @@
-# KickMod — Chat & Mod Analytics — Privacy Policy / Политика конфиденциальности
+# KickMod — Chat & Mod Analytics — Privacy Policy
 
-**Last updated / Дата обновления:** December 22, 2026 / 22 декабря 2026 г.  
-**Extension version / Версия расширения:** 1.3.0  
-**Developer / Разработчик:** Meiweif — meiweif@proton.me  
-**Website / Сайт:** https://kickmod.dev
+**Last updated:** December 22, 2026  
+**Extension version:** 1.3.0  
 
 ---
 
-## English
+## Overview
 
-### Overview
+KickMod — Chat & Mod Analytics (“the Extension”) is a free browser extension for Chrome, Microsoft Edge, Opera, and Firefox that adds moderation tools, live statistics, video player controls, and chat improvements to [Kick.com](https://kick.com).
 
-KickMod — Chat & Mod Analytics (“the Extension”) is a free browser extension for Chrome, Microsoft Edge, Opera and Firefox that adds moderation tools, live statistics and chat improvements to [Kick.com](https://kick.com). No KickMod account is needed. Sending messages and moderating through Kick require the appropriate permissions on Kick.
+No KickMod account is required. Sending messages and performing moderation actions through Kick require the appropriate permissions on Kick.
 
-### What the Extension reads
+## What the Extension Reads
 
-- **Public Kick data**: public channel information, public user profiles and the channel's public chat events (messages, bans, timeouts, unbans), requested from Kick without cookies (`credentials: "omit"`). The Extension also removes any `cookie` header from its own requests to kick.com.
-- **Kick pages you open**: it reads the visible chat and page elements to add badges, colours, notices and to hide the elements you choose. KickMod processes the visible chat locally and does not send its text to the developer.
-- **Your public username** comes from the Kick account button when available. It supports local display, role checks and optional presence and typing features.
+- **Public Kick data** — Public channel information, public user profiles, and public chat events, including messages, bans, timeouts, unbans, and timeout removals. The Extension requests public API data without cookies (`credentials: "omit"`) and removes Cookie headers from its own matching requests to Kick.
+- **Kick pages you open** — The Extension reads visible chat messages and page elements to display badges, colors, notifications, and other features, and to hide interface elements you choose. KickMod processes visible chat locally and does not send its text to the developer.
+- **Your public username** — The Extension reads your public Kick username from the account button when available. It supports local display, role checks, and optional presence and typing features.
 
-The statistics tab receives chat events from an open Kick tab or directly from Kick’s realtime provider. KickMod adds notices to the local chat view. It does not publish these notices in public chat or upload chat text, moderation history or rankings to the KickMod server.
+The statistics tab receives chat events from an open Kick tab or directly from Kick’s realtime provider.
 
-### What is stored on your device
+KickMod adds moderation notices to your local chat interface. It does not publish these notices in public chat or upload chat text, moderation history, or rankings to the KickMod server.
 
-The extension uses local browser storage (`chrome.storage.local`) for the following data. The sections below describe network requests and exports.
+## What Is Stored on Your Device
+
+The Extension uses local browser storage (`chrome.storage.local`) for the following data. The sections below describe network requests and exports.
 
 | Data | Purpose |
 |------|---------|
-| Interface language, on/off switches, hidden-element choices, quick-timeout length, default ban reason, smoothness level | Remember your settings |
-| Hotkey bindings and their display names | Custom hotkeys |
-| Nickname colour/effect, badge and highlight choices | Appearance of your chat name |
-| Your Kick username (as seen on the page) | Dashboard pages have no avatar, so it is remembered |
-| Recent channels and timestamped ban and timeout totals for statistics pages | Quick access and counters |
-| Seconds spent on Kick channel pages | Decides your badge tier (Scout → Godmode) |
-| Copies of 7TV emote lists, recently used emotes and emoji | Show emotes quickly and fill the picker |
-| Quick button presets, command replies and cooldowns | Quick buttons by the chat title |
-| Highlight keywords, highlighted usernames, outline colour and alert sound | Keyword alerts |
-| Pinned channels and sort order of the Following list | Following tools |
-| Reward names, states and reset times read from Kick's rewards window | Rewards countdown |
-| Minutes watched per drop campaign | Drops widget progress estimate |
-| Last list of live events and per-game viewer totals | Events widget opens with numbers at once |
+| Interface language, feature switches, hidden-element choices, quick-timeout duration, default ban reason, and scroll smoothness | Remember your settings |
+| Hotkey bindings and their display names | Custom keyboard shortcuts |
+| Nickname color or effect, badge settings, and highlight preferences | Customize chat appearance |
+| Your public Kick username as displayed on the page | Maintain functionality on dashboard pages where the account avatar may be unavailable |
+| Recent channels and timestamped ban and timeout totals | Quick access to statistics and channel counters |
+| Time spent on visible Kick channel pages with chat | Calculate your badge tier (Scout → Hyper → Mod → Godmode) |
+| Cached 7TV emote lists, recently used emotes, and emoji | Display emotes efficiently and populate the picker |
+| Quick Button presets, repeat counts, command replies, and cooldowns | Saved messages and automatic command responses |
+| Highlight keywords, highlighted usernames, outline colors, and alert sounds | Keyword and username alerts |
+| Pinned channels and sorting preferences | Customize the Following list |
+| Reward names, states, and reset times read from Kick’s rewards window | Display reward countdowns |
+| Minutes watched per Drops campaign | Estimate Drops progress |
+| Cached live events and per-game viewer totals | Display Events statistics efficiently |
 
-The Ad blocking switch is also copied to kick.com's own `localStorage` (`kickmod:adblock` = `1` or `0`), because the script that runs in the page cannot read extension storage. It holds only that on/off value.
+The Ad Blocking switch is also copied to Kick’s own `localStorage` (`kickmod:adblock` = `1` or `0`) because the script running within the page cannot directly access extension storage. This entry contains only the on/off value.
 
-The search and session statistics tools in Kick chat read messages on that page. They do not save a permanent chat transcript.
+The chat search and session statistics tools process messages on the current page. They do not save a permanent chat transcript.
 
-The statistics tab keeps detailed chat and moderation history in memory for the life of that page. Closing or reloading it ends that session. Closing the Kick tab alone may leave the statistics tab running.
+The statistics tab keeps detailed chat and moderation history in memory for the lifetime of that page. Closing or reloading the statistics tab ends that session. Closing the Kick tab alone may leave the statistics tab running.
 
-Extension storage keeps up to 12 recent channels and writes each channel’s ban and timeout totals with an update time. KickMod requests removal of the counters when the statistics page closes. An interrupted close can leave them on the device.
+Extension storage keeps up to 12 recent statistics channels and stores each channel’s ban and timeout totals with an update timestamp. KickMod requests removal of these counters when the statistics page closes. An interrupted close may leave them on your device.
 
-The Kick tab’s `sessionStorage` can keep the settings window position and a bulk moderation task, including the channel, action, usernames, reason and results. The task can survive a reload.
+The Kick tab’s `sessionStorage` may retain the settings window position and a bulk moderation task, including the channel, action, usernames, reason, and results. These tasks can survive a page reload.
 
-The moderation list copies or saves affected usernames, excluding the acting moderator field. A separate user card can export public profile details as TXT or JSON. Files, clipboard contents and copies on other devices can outlive the session. KickMod cannot remotely clear them.
+The moderation list allows users to copy or save affected usernames, excluding the acting moderator field. A separate user card can export public profile details as TXT or JSON.
 
-### What is sent to the KickMod server (`https://api.kickmod.dev`)
+Exported files, clipboard contents, and copies on other devices may remain available after a session ends. KickMod cannot remotely delete these copies.
 
-Both new installation profiles start with your badge, other users’ badges, custom name color and typing indicators off. You can enable them independently. Updates can retain previous choices and older defaults.
+## What Is Sent to the KickMod Server (`https://api.kickmod.dev`)
 
-When you share a badge or name color on a channel, the extension sends your public username, the channel, badge visibility, tier and color or effect about every 15 seconds. Displaying other users’ badges requests the channel’s presence list.
+Both new installation profiles, Viewer and Moderator, start with the following features disabled:
 
-The optional typing indicator sends the channel, moderator or streamer name and typing status. It sends no draft text. The public API lists current presence and typing names by channel. The service does not verify usernames.
+- Your KickMod badge.
+- Other users’ KickMod badges.
+- Custom nickname colors and effects.
+- Typing indicators.
 
-The service keeps these entries in memory. Presence expires after 90 seconds without an update and typing status after 4 seconds. Expired entries no longer appear in results. The service removes them on lookup or during cleanup scheduled every 10 seconds. Removal can occur after expiration.
+These features can be enabled independently. Updates may retain previously saved preferences and older defaults.
 
-The service counts requests by IP address and temporarily stores the IP with each presence entry to limit abuse. Web server and Cloudflare logs may separately retain IP addresses, request times and paths. These logs have their own retention settings.
+### Badges and Nickname Effects
 
-The developer does not sell personal data, share it for advertising or use it for server-side analytics or profiling.
+When you share a badge or custom nickname color on a channel, the Extension sends the following information approximately every 15 seconds:
 
-### 7TV emotes
+- Your public Kick username.
+- The current channel name.
+- Badge visibility.
+- Badge tier.
+- Selected nickname color or effect.
 
-While “7TV emotes” is on (it is on by default) and you are on a page with a channel chat, the Extension requests the global emote set and the channel's set from `https://7tv.io` (by the channel owner's public Kick user id), and your browser loads emote pictures from `https://cdn.7tv.app`. No username, message text or cookie is sent by the Extension; as with any web request, 7TV sees your IP address. 7TV is a third-party service with its own privacy policy. Switching the option off stops these requests.
+Displaying other users’ badges and nickname effects requests the presence list for the current channel.
 
-### Other network access
+### Typing Indicator
 
-- `kick.com` and its subdomains (including `web.kick.com` and `platform.kick.com`): channel lookup, public data, chat connection and Kick's own embedded player on the statistics page.
-- Kick's realtime chat servers over WebSocket (`wss://*.platform.kick.com`, and the provider Kick points to, such as Pusher).
+The optional typing indicator sends the following information:
 
-### Ad blocking (off by default)
+- The current channel name.
+- The moderator’s or broadcaster’s public username.
+- Typing status.
 
-While “Block ads in streams & VODs” is on and you open a live stream or VOD on kick.com, a script in the page changes Kick's own playback answer before Kick's player reads it, so the player loads Kick's ad-free stream instead of the one with ads stitched in. For this the Extension makes these requests to Kick, without cookies:
+The typing indicator does not transmit draft text or the contents of the message being composed.
 
-- **Live streams**: the channel's public information from `https://kick.com/api/v2/channels/<channel>`, to get the same stream's ad-free address.
-- **VODs**: the video's playlist files from `https://stream.kick.com`, to check that the ad-free version exists and, after playback starts, to compare it with the playlist Kick sent (playlist text only; no video segments are downloaded).
+The public API makes current presence information and typing usernames available by channel. The service does not verify ownership of reported usernames.
 
-Kick receives the requested address and your IP address. This feature does not contact third-party ad or filter-list services. If an ad still plays, the video is muted until it ends. Turning the switch off stops all of this on the next stream you open.
+### Data Retention
 
-### Drops and Events widgets (off in both fresh-install profiles)
+The presence service keeps active records in server memory.
 
-When a widget is enabled and you hover the Drops or Events link in Kick's sidebar, the Extension requests Kick's public lists, without cookies and without your login:
+| Data | Expiration |
+|------|------------|
+| Badge and nickname presence | 90 seconds without an update |
+| Typing status | 4 seconds without an update |
 
-- **Drops**: running drop campaigns from `https://web.kick.com/api/v1/drops/campaigns`, refreshed at most every 5 minutes. Reward pictures load from `https://ext.cdn.kick.com`. Your own drop progress is **not** requested from Kick (that would need your login); it is estimated in your browser from the minutes you watch and from the progress text Kick shows on its Drops page, and stored on your device.
-- **Events**: live events from `https://web.kick.com/api/v1/events/browse`, and per game its viewer total and live count from `https://web.kick.com/api/v1/livestreams` and `https://kick.com/api/v1/subcategories/`, refreshed about every 3 minutes.
+Expired entries are excluded from results. The service removes expired records during lookups or scheduled cleanup approximately every 10 seconds. Physical removal may occur after the expiration threshold.
 
-Your username, the channels you watch and your watch time are not sent in these requests. Each widget has its own switch in the popup.
+### Abuse Prevention and Infrastructure Logs
 
-### Other features in the page
+The service counts requests by IP address and temporarily stores the IP address associated with each presence entry to limit abuse.
 
-Chat search, session chat stats, keyword alerts, following tools (sort and pins) and the rewards countdown only read what Kick has already shown on the page. They make no requests. Quick Buttons can send messages and commands through Kick. Configured replies can post automatically, including a mention of the sender. Bulk moderation runs ban and unban commands. Timeout and ban tools can change durations or reasons on outgoing requests. Auto-Accept Chat Rules can press Kick’s own acceptance button. Kick controls permissions and its own records.
+Web server and Cloudflare logs may separately retain IP addresses, request times, and request paths. These infrastructure logs have their own retention settings.
 
-### Permissions
+The developer does not sell personal data, share it for advertising, or use it for server-side analytics or profiling.
 
-- **storage** — save your settings (see above).
-- **scripting** — activate KickMod and its one-time setup on already open Kick.com pages on first installation.
-- **tabs** — find open Kick.com tabs for setup, open or focus the statistics page of a channel and read the address of the extension's own statistics tabs.
-- **declarativeNetRequestWithHostAccess** — set the `Origin`/`Referer` of the Extension's own requests to Kick's realtime servers and remove cookies from them. It does not affect your normal browsing.
-- **Host access** to `*.kick.com`, `wss://*.platform.kick.com` and `https://api.kickmod.dev` — the connections described above.
+## 7TV Emotes
 
-The Extension loads **no remote code** and uses no analytics or advertising SDK.
+The 7TV emotes feature is enabled by default.
 
-### Your choices
+When you visit a page containing a channel chat with this feature enabled, the Extension requests the global emote set and the channel’s emote set from `https://7tv.io`, using the channel owner’s public Kick user ID.
 
-To stop sharing presence, turn off both your badge and name color. KickMod attempts to withdraw your entry. Without an update it expires after 90 seconds. Disable other users’ badges, typing and 7TV separately to stop those lookups.
+Your browser loads emote images from `https://cdn.7tv.app`.
 
-Uninstalling clears extension storage. Site storage, exports, other devices and infrastructure logs are separate.
+The Extension does not send your username, chat message text, or cookies to 7TV. As with other web requests, 7TV receives your IP address.
 
-### Children
+7TV is a third-party service with its own privacy policy. Disabling the 7TV feature stops these requests.
 
-The Extension is not directed at children under 13 and does not knowingly collect their data.
+## Other Network Access
 
-### Changes
+The Extension communicates with the following services to provide its functionality:
 
-If the Extension changes how it handles data, this policy and its date will be updated.
+- `kick.com` and its subdomains, including `web.kick.com` and `platform.kick.com`, for channel lookups, public data, chat connections, and Kick’s embedded player on the statistics page.
+- Kick’s realtime chat servers over WebSocket (`wss://*.platform.kick.com`) and realtime providers specified by Kick, such as Pusher.
+- Kick’s media hosts for playback information, video playlists, and requested video downloads.
 
-### Contact
+Public realtime chat connections may require temporary connection tokens issued by Kick’s realtime infrastructure. These are separate from the user’s Kick account login credentials.
 
-Developer: **Meiweif** — **meiweif@proton.me**
+When you choose to download a supported VOD, the Extension requests the selected playlist and video segments directly from the relevant media hosts. These video files are not uploaded to the KickMod server.
 
----
+## Ad Blocking (Off by Default)
 
-## Русский
+When “Block ads in streams & VODs” is enabled and you open a live stream or recorded video on Kick.com, a script running within the page adjusts Kick’s playback responses to attempt to load an ad-free version of the stream.
 
-### Обзор
+For this purpose, the Extension makes the following requests to Kick without cookies:
 
-**KickMod — Chat & Mod Analytics** («Расширение») — бесплатное расширение для Chrome, Microsoft Edge, Opera и Firefox, которое добавляет инструменты модерации, живую статистику и улучшения чата на [Kick.com](https://kick.com). Для просмотра статистики аккаунт KickMod не нужен. Отправка сообщений и модерация требуют соответствующих прав на Kick.
+- **Live streams** — Public channel information from `https://kick.com/api/v2/channels/<channel>` to locate an alternative playback address for the same stream.
+- **VODs** — Playlist files from `https://stream.kick.com` to check whether an ad-free version is available and compare it with the original playlist after playback starts.
 
-### Что читает Расширение
+The ad-blocking playlist checks process playlist text only. They do not download video segments as part of those checks.
 
-- **Публичные данные Kick**: сведения о каналах, публичные профили и публичные события чата (сообщения, баны, тайм-ауты, разбаны). Запросы идут без cookies (`credentials: "omit"`), а заголовок `cookie` из собственных запросов расширения к kick.com удаляется.
-- **Открытые страницы Kick**: видимый чат и элементы страницы читаются, чтобы добавлять значки, цвета, уведомления и скрывать выбранные вами элементы. KickMod обрабатывает видимый чат в браузере и не отправляет его текст разработчику.
-- **Публичный ник** берётся с кнопки аккаунта Kick, когда она доступна. Он нужен для локального отображения, проверки роли, а также для дополнительных функций присутствия и набора текста.
+Kick receives the requested address and your IP address. This feature does not contact third-party advertising or filter-list services.
 
-Вкладка статистики получает события из открытой вкладки Kick или напрямую от сервиса чата Kick. Расширение добавляет уведомления в чат только в вашем браузере. Оно не публикует эти уведомления в общем чате и не отправляет текст чата, историю действий или рейтинги на сервер KickMod.
+If an advertisement still plays and is detected, the Extension can temporarily mute the video until the advertisement ends.
 
-### Что хранится на устройстве
+Disabling Ad Blocking stops this behavior on the next stream or video you open.
 
-Расширение использует локальное хранилище браузера (`chrome.storage.local`) для следующих данных. Сетевые запросы и экспорт описаны ниже.
+## Drops and Events Widgets (Off in Both Fresh-Install Profiles)
 
-| Данные | Зачем |
-|--------|-------|
-| Язык, переключатели, скрытые элементы, длительность быстрого тайм-аута, причина бана по умолчанию, уровень плавности | Запомнить настройки |
-| Горячие клавиши и их названия | Свои горячие клавиши |
-| Цвет/эффект ника, настройки значка и подсветки | Внешний вид имени в чате |
-| Ваш никнейм Kick (как на странице) | В дашбордах нет аватара, поэтому ник запоминается |
-| Недавние каналы, суммы банов и тайм-аутов по каналам и время обновления | Быстрый доступ и счётчики |
-| Секунды на страницах каналов Kick | Определяют уровень значка (Scout → Godmode) |
-| Копии списков смайлов 7TV, недавние смайлы и эмодзи | Быстрый показ смайлов и заполнение окна выбора |
-| Шаблоны быстрых кнопок, ответы на команды и интервалы между ними | Быстрые кнопки у заголовка чата |
-| Слова для подсветки, выбранные ники, цвет рамки и звук | Оповещения по словам |
-| Закреплённые каналы и порядок сортировки списка подписок | Инструменты подписок |
-| Названия наград, их состояние и время сброса из окна наград Kick | Отсчёт наград |
-| Просмотренные минуты по кампаниям дропсов | Примерный прогресс в виджете дропсов |
-| Последний список событий в эфире и число зрителей по играм | Виджет событий сразу показывает цифры |
+When enabled, the Drops and Events widgets request public information from Kick without cookies or account login credentials.
 
-Переключатель блокировки рекламы также копируется в `localStorage` самого kick.com (`kickmod:adblock` = `1` или `0`), потому что скрипт внутри страницы не может читать хранилище расширения. Там хранится только это значение «вкл/выкл».
+### Drops
 
-Поиск и статистика в чате Kick читают сообщения на открытой странице. Эти инструменты не сохраняют постоянную копию переписки.
+The Extension retrieves active Drops campaigns from:
 
-Вкладка статистики хранит сообщения и подробный журнал модерации в памяти до закрытия или перезагрузки этой страницы. Если закрыть только вкладку Kick, вкладка статистики может продолжить работу.
+`https://web.kick.com/api/v1/drops/campaigns`
 
-В локальном хранилище расширения остаются до 12 недавних каналов. Туда же записываются суммарные числа банов и тайм-аутов по каналу и время обновления. При закрытии страницы статистики расширение запрашивает удаление счётчиков. При аварийном завершении они могут остаться на устройстве.
+Campaign information is normally refreshed at most once every five minutes. Reward images are loaded from `https://ext.cdn.kick.com`.
 
-В `sessionStorage` вкладки Kick могут оставаться положение окна настроек и задание массовой модерации, включая канал, действие, ники, причину и результаты. Задание может сохраниться при перезагрузке страницы.
+The Extension may also request public information about the current channel from `https://kick.com/api/v2/channels/<channel>` to determine whether the stream is live and eligible for a Drops campaign.
 
-В буфер обмена или TXT из журнала попадают ники получателей действий. Поле с именем модератора исключено. Из карточки пользователя можно отдельно выгрузить открытые данные профиля в TXT или JSON. Файлы, буфер обмена и копии на других устройствах могут сохраниться после сеанса. KickMod не может удалить их удалённо.
+While the feature is enabled and a live stream is playing, KickMod periodically checks campaign eligibility and estimates viewing progress.
 
-### Что отправляется на сервер KickMod (`https://api.kickmod.dev`)
+Your private account-level Drops progress is not requested through an authenticated Kick API. Progress is estimated locally from viewing time and the progress information displayed by Kick, then stored on your device.
 
-При новой установке в обоих профилях выключены свой и чужие значки, собственный цвет ника и индикатор набора. Их можно включить отдельно. При обновлении могут сохраниться прежние настройки и старые значения по умолчанию.
+### Events
 
-Если на канале включён ваш значок или цвет ника, примерно раз в 15 секунд передаются публичный ник, канал, видимость и уровень значка, цвет или эффект. Для показа чужих значков запрашивается список присутствующих на канале.
+The Extension retrieves live events and category statistics from:
 
-Индикатор набора передаёт канал, ник модератора или стримера и статус набора без текста черновика. Через публичный API можно узнать, кто сообщает о присутствии и наборе текста в канале. Сервис не подтверждает подлинность ников.
+- `https://web.kick.com/api/v1/events/browse`
+- `https://web.kick.com/api/v1/livestreams`
+- `https://kick.com/api/v1/subcategories/`
 
-Сервис хранит записи в оперативной памяти. Без обновлений статус присутствия истекает через 90 секунд, а статус набора текста через 4 секунды. Просроченные записи исчезают из выдачи. Сервис удаляет их при запросе списка или при очистке, запланированной каждые 10 секунд. Фактическое удаление может произойти позже истечения срока.
+Event information and per-category viewer and stream counts are refreshed approximately every three minutes.
 
-Для защиты от злоупотреблений сервис считает запросы по IP-адресу и временно хранит IP вместе с записью о присутствии. Веб-сервер и Cloudflare могут отдельно сохранять IP, время и путь запроса в журналах. Сроки хранения зависят от настроек этих систем.
+These widgets do not send your personal watch-time history or account credentials to KickMod. Public channel lookups may include the current channel name in requests to Kick.
 
-Разработчик не продаёт персональные данные, не передаёт их для рекламы и не использует их для серверной аналитики или профилирования.
+Each widget has its own switch in the Extension settings.
 
-### Смайлы 7TV
+## Other Features on Kick Pages
 
-Пока включены «Смайлы 7TV» (по умолчанию включены) и вы на странице с чатом канала, расширение запрашивает у `https://7tv.io` общий набор смайлов и набор канала (по публичному ID владельца канала на Kick), а браузер загружает картинки смайлов с `https://cdn.7tv.app`. Расширение не отправляет никнейм, текст сообщений и cookies; как при любом веб-запросе, 7TV видит ваш IP-адрес. 7TV — сторонний сервис со своей политикой конфиденциальности. Выключение опции прекращает эти запросы.
+Chat search, session chat statistics, keyword alerts, Following tools, and reward countdowns process information already displayed by Kick. These features do not independently request external data.
 
-### Прочий сетевой доступ
+Other features may interact with Kick through its existing interface:
 
-- `kick.com` и поддомены (включая `web.kick.com` и `platform.kick.com`): поиск канала, публичные данные, подключение к чату и встроенный плеер Kick на странице статистики.
-- Realtime-серверы чата Kick по WebSocket (`wss://*.platform.kick.com` и провайдер, на который указывает Kick, например Pusher).
+- **Quick Buttons** can send saved messages and commands through Kick’s chat.
+- **Command Auto-Responder** can automatically post configured replies, including a mention of the sender.
+- **Bulk Moderation** can execute ban and unban commands using your existing Kick permissions.
+- **Timeout and Ban Tools** can adjust durations or reasons in outgoing moderation requests.
+- **Auto-Accept Chat Rules** can activate Kick’s own rules acceptance button.
 
-### Блокировка рекламы (по умолчанию выключена)
+Sending messages and performing moderation actions use your existing signed-in Kick session. Kick controls account permissions and maintains its own platform records.
 
-Пока включено «Блокировать рекламу в эфирах и записях» и вы открываете трансляцию или запись на kick.com, скрипт на странице меняет собственный ответ Kick о воспроизведении до того, как его прочитает плеер, и плеер загружает версию потока Kick без вшитой рекламы. Для этого расширение делает такие запросы к Kick, без cookies:
+## Permissions
 
-- **Трансляции**: публичные сведения о канале из `https://kick.com/api/v2/channels/<канал>`, чтобы получить адрес того же потока без рекламы.
-- **Записи (VOD)**: файлы плейлистов с `https://stream.kick.com`, чтобы проверить, что версия без рекламы существует, и после начала просмотра сравнить её с плейлистом от Kick (только текст плейлистов, сегменты видео не скачиваются).
+The Extension requests the following permissions to provide its functionality:
 
-Kick получает адрес запрошенного ресурса и ваш IP-адрес. Функция не обращается к сторонним рекламным сервисам и спискам фильтров. Если реклама всё же началась, звук видео выключается до её конца. После выключения переключателя всё это прекращается со следующей открытой трансляции.
+| Permission | Purpose |
+|------------|---------|
+| `storage` | Save preferences, local feature data, and settings |
+| `scripting` | Activate KickMod and its one-time setup on already open Kick.com pages during initial installation |
+| `tabs` | Identify relevant Kick tabs, locate existing settings and statistics tabs, read statistics channel addresses, and avoid opening duplicate tabs |
+| `declarativeNetRequestWithHostAccess` | Configure the `Origin` and `Referer` headers for the Extension’s own matching realtime requests and remove Cookie headers from matching requests to Kick |
+| `*://*.kick.com/*` | Provide chat improvements, moderation tools, player controls, public data lookups, and other Kick-related features |
+| `wss://*.platform.kick.com/*` | Establish public realtime chat connections |
+| `https://api.kickmod.dev/*` | Provide optional badges, nickname effects, and typing indicators |
 
-### Виджеты дропсов и событий (выключены в обоих профилях при новой установке)
+The Extension’s network header rules are restricted to requests initiated by the Extension itself. They do not modify ordinary browsing requests.
 
-При включённом виджете и наведении на ссылки Drops или Events в боковой панели Kick расширение запрашивает публичные списки Kick, без cookies и без вашего входа:
+The Extension loads **no remotely hosted executable code** and uses no analytics or advertising SDKs.
 
-- **Дропсы**: активные кампании из `https://web.kick.com/api/v1/drops/campaigns`, не чаще раза в 5 минут. Картинки наград загружаются с `https://ext.cdn.kick.com`. Ваш собственный прогресс у Kick **не** запрашивается (для этого нужен вход); он оценивается в браузере по просмотренным минутам и по тексту прогресса, который Kick показывает на странице Drops, и хранится на устройстве.
-- **События**: события в эфире из `https://web.kick.com/api/v1/events/browse`, а для каждой игры число зрителей и трансляций из `https://web.kick.com/api/v1/livestreams` и `https://kick.com/api/v1/subcategories/`, примерно каждые 3 минуты.
+## Your Choices
 
-Ваш никнейм, просматриваемые каналы и время просмотра в этих запросах не передаются. У каждого виджета есть свой переключатель в окне расширения.
+You can control individual features through the KickMod settings.
 
-### Другие функции на странице
+- Disable both your badge and custom nickname color to stop sharing presence information.
+- Disable other users’ badges to stop requesting their presence information.
+- Disable the typing indicator to stop sending and requesting typing status.
+- Disable 7TV emotes to stop requests to 7TV services.
+- Disable Ad Blocking, Drops, Events, and other optional features independently.
 
-Поиск по чату, статистика чата за сессию, оповещения по словам, инструменты подписок (сортировка и закрепление) и отсчёт наград только читают то, что Kick уже показал на странице, и не делают запросов. Быстрые кнопки отправляют сообщения или команды через Kick. Настроенные ответы на команды могут публиковаться автоматически и упоминать отправителя. Массовая модерация выполняет команды бана и разбана. Инструменты модерации могут менять длительность или причину в исходящих запросах. Автопринятие правил нажимает кнопку согласия. Правами и собственными записями управляет Kick.
+When you disable both your badge and nickname color, KickMod attempts to withdraw your presence entry from the server. Without further updates, the entry expires after 90 seconds.
 
-### Разрешения
+Uninstalling the Extension removes its local extension storage. Website storage, exported files, copies on other devices, Kick’s own records, and infrastructure logs are managed separately.
 
-- **storage** — хранение настроек.
-- **scripting** — запустить KickMod и окно первоначальной настройки на уже открытых страницах Kick.com при первой установке.
-- **tabs** — найти открытые вкладки Kick.com при установке, открыть или показать страницу статистики канала и прочитать адрес собственных вкладок статистики.
-- **declarativeNetRequestWithHostAccess** — задать `Origin`/`Referer` собственным запросам к realtime-серверам Kick и убрать из них cookies. На обычный просмотр не влияет.
-- **Доступ к хостам** `*.kick.com`, `wss://*.platform.kick.com` и `https://api.kickmod.dev` — описанные выше соединения.
+## Children
 
-Удалённый код **не загружается**, аналитических и рекламных SDK нет.
+The Extension is not directed at children under 13 and does not knowingly collect their personal data.
 
-### Ваш выбор
+## Changes
 
-Чтобы перестать сообщать о присутствии, выключите свой значок и цвет ника. KickMod попытается отозвать запись. Без обновлений она истечёт через 90 секунд. Для прекращения остальных запросов отключите показ чужих значков, индикатор набора и 7TV по отдельности.
+If the Extension changes how it handles user data, this Privacy Policy and its last updated date will be revised accordingly.
 
-Удаление расширения очищает его собственное хранилище. Данные сайтов, выгрузки, копии на других устройствах и журналы инфраструктуры хранятся отдельно.
+## Contact
 
-### Дети
+For privacy-related questions, concerns, or requests, please contact the developer.
 
-Расширение не предназначено для детей младше 13 лет и не собирает их данные сознательно.
-
-### Изменения
-
-При изменении обработки данных эта политика и её дата будут обновлены.
-
-### Контакты
-
-Разработчик: **Meiweif** — **meiweif@proton.me**
+**Developer:** Meiweif  
+**Email:** [meiweif@proton.me](mailto:meiweif@proton.me)  
+**Website:** [https://kickmod.dev](https://kickmod.dev)
